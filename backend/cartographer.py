@@ -1,453 +1,381 @@
-import os
+"""Static source map. No source imports, compilation to bytecode or repository execution."""
+
+from __future__ import annotations
+
+import ast
 import re
-import json
-import logging
-import gc
-from typing import Dict, Any, List
-from collections import Counter
-from tree_sitter import Language, Parser
-import tree_sitter_python
+import threading
+import warnings
+from collections import defaultdict
+from pathlib import PurePosixPath
+from typing import Any
+
 import tree_sitter_javascript
-from config import PARSE_SIZE_LIMIT
+import tree_sitter_typescript
+from tree_sitter import Language, Parser
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+Record = dict[str, Any]
+_JS = Language(tree_sitter_javascript.language())
+_TS = Language(tree_sitter_typescript.language_typescript())
+_TSX = Language(tree_sitter_typescript.language_tsx())
+_IGNORED = {".git", ".venv", "venv", "__pycache__", "node_modules", "vendor", "dist", "build"}
+_MAX_FILE = 256 << 10
+_MAX_FEATURES = 4096
+_PARSE_LOCK = threading.Lock()
 
-# Load tree-sitter languages
-PY_LANGUAGE = Language(tree_sitter_python.language())
-JS_LANGUAGE = Language(tree_sitter_javascript.language())
 
-# Regex patterns for fast stat counting (used on ALL files regardless of size)
-# These count NAMED top-level declarations only — matches industry standard "function count"
-_PY_FUNC_RE = re.compile(r'^(?:async\s+)?def\s+\w+', re.MULTILINE)
-_PY_CLASS_RE = re.compile(r'^class\s+\w+', re.MULTILINE)
-_JS_FUNC_RE = re.compile(r'^(?:export\s+)?(?:async\s+)?function\s+\w+', re.MULTILINE)
-_JS_CLASS_RE = re.compile(r'^(?:export\s+)?class\s+\w+', re.MULTILINE)
-_JS_EXPORT_CONST_FN_RE = re.compile(r'^(?:export\s+)?const\s+\w+\s*=\s*(?:async\s*)?\(', re.MULTILINE)
+def _join(scope: str, name: str) -> str:
+    return f"{scope}.{name}" if scope else name
+
+
+def _define(data: Record, scope: str, name: str, kind: str, line: int, end: int) -> str:
+    qualified = _join(scope, name)
+    if len(qualified) > 400:
+        raise ValueError("Excessive qualification")
+    path = data["file"]
+    data["nodes"].append(
+        {
+            "id": f"{path}:{qualified}@{line}",
+            "name": name,
+            "path": path,
+            "qualified": qualified,
+            "type": kind,
+            "line": line,
+            "end": end,
+        }
+    )
+    return qualified
+
+
+def _budget(data: Record) -> None:
+    if sum(len(data[k]) for k in ("nodes", "calls", "imports", "blocked")) > _MAX_FEATURES:
+        raise ValueError("File feature budget")
+
+
+def _dotted(node: ast.expr) -> str:
+    attrs = []
+    while isinstance(node, ast.Attribute):
+        attrs.append(node.attr)
+        node = node.value
+    return ".".join([node.id, *reversed(attrs)]) if isinstance(node, ast.Name) else ""
+
+
+class _PythonMap(ast.NodeVisitor):
+    def __init__(self, data: Record, text: str):
+        self.data = data
+        self.path = data["file"]
+        self.scope = ""
+        self.lines = text.split("\n")
+        # Python's warning filters are process-global through 3.13. Serialize
+        # changes and limit suppression to our own synthetic parse filename.
+        with _PARSE_LOCK, warnings.catch_warnings():
+            for kind in (SyntaxWarning, DeprecationWarning):
+                warnings.filterwarnings("ignore", category=kind, module=r"^<groundwork-source>$")
+            tree = ast.parse(text, filename="<groundwork-source>")
+        self.visit(tree)
+
+    def _definition(self, node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        _budget(self.data)
+        kind = "class" if isinstance(node, ast.ClassDef) else "function"
+        outer = self.scope
+        for decorator in node.decorator_list:
+            self.visit(decorator)
+        if isinstance(node, ast.ClassDef):
+            for base in node.bases:
+                self.visit(base)
+        else:
+            # Defaults execute in the parent scope, not in the function body.
+            for default in [*node.args.defaults, *node.args.kw_defaults]:
+                if default is not None:
+                    self.visit(default)
+        self.scope = _define(
+            self.data, outer, node.name, kind, node.lineno, node.end_lineno or node.lineno
+        )
+        if not isinstance(node, ast.ClassDef):
+            args = node.args
+            positional = [*args.posonlyargs, *args.args]
+            for arg in [*positional, *args.kwonlyargs, args.vararg, args.kwarg]:
+                if arg is not None:
+                    self._block(arg.arg)
+            if positional and positional[0].arg in {"self", "cls"}:
+                self.data["nodes"][-1]["receiver"] = positional[0].arg
+        for item in node.body:
+            self.visit(item)
+        self.scope = outer
+
+    visit_ClassDef = visit_FunctionDef = visit_AsyncFunctionDef = _definition
+
+    def _block(self, name: str) -> None:
+        _budget(self.data)
+        self.data["blocked"].append((self.path, self.scope, name))
+
+    def visit_Name(self, node: ast.Name) -> None:
+        if isinstance(node.ctx, (ast.Store, ast.Del)):
+            self._block(node.id)
+
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        # A lambda is not an independently addressable declaration.
+        outer = self.scope
+        self.scope = _join(outer, f"<lambda@{node.lineno}>")
+        for arg in [*node.args.args, *node.args.posonlyargs, *node.args.kwonlyargs]:
+            self._block(arg.arg)
+        self.visit(node.body)
+        self.scope = outer
+
+    def visit_Import(self, node: ast.Import | ast.ImportFrom) -> None:
+        statement = self.lines[node.lineno - 1].strip()[:240]
+        for alias in node.names:
+            _budget(self.data)
+            if isinstance(node, ast.ImportFrom):
+                module = "." * node.level + (node.module or "")
+                member = alias.name
+                binding = alias.asname or alias.name
+            else:
+                module, member = alias.name, ""
+                binding = alias.asname or alias.name.split(".")[0]
+            self.data["imports"].append(
+                {
+                    "source": self.path,
+                    "scope": self.scope,
+                    "target_module": module,
+                    "member": member,
+                    "binding": binding,
+                    "aliased": bool(alias.asname),
+                    "line": node.lineno,
+                    "statement": statement,
+                }
+            )
+
+    visit_ImportFrom = visit_Import
+
+    def visit_Call(self, node: ast.Call) -> None:
+        _budget(self.data)
+        callee = _dotted(node.func)
+        self.data["calls"].append(
+            {
+                "caller_file": self.path,
+                "caller": self.scope,
+                "line": node.lineno,
+                "callee": callee if len(callee) < 400 else "",
+            }
+        )
+        self.generic_visit(node)
+
+
+def _javascript(data: Record, content: bytes) -> None:
+    """Named JS/TS definitions, imports and call sites. No dynamic dispatch inference."""
+    path = data["file"]
+    language = _TSX if path.endswith(".tsx") else _TS if path.endswith(".ts") else _JS
+    root = Parser(language).parse(content).root_node
+    if root.has_error:
+        raise SyntaxError("Invalid JS/TS")
+    stack = [(root, "")]
+    while stack:
+        node, scope = stack.pop()
+        _budget(data)
+        kind = node.type
+        line = node.start_point.row + 1
+        if kind == "variable_declarator":
+            value = node.child_by_field_name("value")
+            if value and value.type in {"arrow_function", "function_expression"}:
+                kind = "function_declaration"
+        if kind in {"class_declaration", "method_definition", "function_declaration"}:
+            name = node.child_by_field_name("name")
+            if name:
+                scope = _define(data, scope, name.text.decode(), kind, line, node.end_point.row + 1)
+        elif kind == "import_statement":
+            source = node.child_by_field_name("source")
+            if source:
+                data["imports"].append(
+                    {
+                        "source": path,
+                        "scope": scope,
+                        "line": line,
+                        "target_module": source.text.decode().strip("'\""),
+                        "statement": node.text.decode()[:240],
+                    }
+                )
+        elif kind == "call_expression":
+            target = node.child_by_field_name("function")
+            callee = target.text.decode() if target and target.end_byte - target.start_byte < 400 else ""
+            data["calls"].append({"caller_file": path, "caller": scope, "callee": callee, "line": line})
+        stack.extend((child, scope) for child in reversed(node.named_children))
+
+
+def _module(path: str) -> str:
+    name = path.removeprefix("src/").removesuffix(".py").replace("/", ".")
+    return name.removesuffix(".__init__")
+
+
+def _absolute(imp: Record) -> str:
+    module = imp["target_module"]
+    if not module.startswith("."):
+        return module
+    level = len(module) - len(module.lstrip("."))
+    package = _module(imp["source"]).split(".")
+    if not imp["source"].endswith("/__init__.py"):
+        package.pop()
+    if level > len(package):
+        return ""
+    return ".".join([*package[: len(package) - level + 1], *module[level:].split(".")]).rstrip(".")
+
+
+class _Linker:
+    """Resolve only unique declarations through explicit lexical bindings and imports."""
+
+    def __init__(self, index: Record):
+        self.modules = defaultdict(list)
+        self.defs = defaultdict(list)
+        self.imports = defaultdict(list)
+        self.blocked = set(index.pop("blocked", []))
+        self.edges: list[Record] = []
+        for path in index["files"]:
+            if path.endswith(".py"):
+                self.modules[_module(path)].append(path)
+        for node in index["nodes"]:
+            self.defs[node["path"], node["qualified"]].append(node)
+        for imp in index["imports"]:
+            if not imp["source"].endswith(".py"):
+                continue
+            name = _absolute(imp)
+            member = imp["member"]
+            key = (imp["source"], imp["scope"], imp["binding"])
+            if name and member and _join(name, member) in self.modules:
+                name, member = _join(name, member), ""
+            targets = self.modules.get(name, [])
+            target = targets[0] if len(targets) == 1 else None
+            self.imports[key].append((target, member, imp))
+            if target and target != imp["source"]:
+                self.edges.append(
+                    {"source": imp["source"], "target": target, "kind": "import", "line": imp["line"]}
+                )
+
+    def _unique(self, path: str, name: str) -> Record | None:
+        nodes = self.defs.get((path, name), [])
+        return nodes[0] if len(nodes) == 1 else None
+
+    def resolve(self, call: Record) -> Record | None:
+        path, scope = call["caller_file"], call["caller"]
+        if not path.endswith(".py") or not call["callee"]:
+            return None
+        base, _, attrs = call["callee"].partition(".")
+        while True:
+            container = self._unique(path, scope)
+            parent = scope.rpartition(".")[0]
+            if container and container.get("receiver") == base:
+                owner = self._unique(path, parent)
+                if attrs and owner and owner["type"] == "class":
+                    return self._unique(path, _join(parent, attrs))
+                return None
+            # Python method closures don't inherit the class namespace.
+            if not container or container["type"] != "class" or scope == call["caller"]:
+                key = (path, scope, base)
+                if key in self.blocked:
+                    return None
+                bound = self.imports.get(key, [])
+                local = _join(scope, base)
+                if (path, local) in self.defs:
+                    if bound or not self._unique(path, local):
+                        return None
+                    return self._unique(path, _join(scope, call["callee"]))
+                if bound:
+                    if len(bound) != 1 or bound[0][0] is None:
+                        return None
+                    target, member, imp = bound[0]
+                    # import pkg.mod binds pkg. Strip only that exact dotted prefix.
+                    module = imp["target_module"]
+                    if not imp["member"] and not imp["aliased"] and "." in module:
+                        if not call["callee"].startswith(module + "."):
+                            return None
+                        attrs = call["callee"][len(module) + 1 :]
+                    return self._unique(target, _join(member, attrs) if attrs else member)
+            if not scope:
+                return None
+            scope = parent
 
 
 class Cartographer:
-    def __init__(self):
-        self.parsers = {
-            "Python": Parser(PY_LANGUAGE),
-            "JavaScript": Parser(JS_LANGUAGE),
-            "TypeScript": Parser(JS_LANGUAGE)
-        }
-        # 1-second C-level parse timeout — prevents tree-sitter from busy-looping
-        for p in self.parsers.values():
-            if hasattr(p, 'timeout_micros'):
-                p.timeout_micros = 1_000_000
-
-    def determine_language(self, file_path: str) -> str:
+    @staticmethod
+    def determine_language(file_path: str) -> str:
         if file_path.endswith(".py"):
             return "Python"
-        elif file_path.endswith((".ts", ".tsx")):
+        if file_path.endswith((".ts", ".tsx")):
             return "TypeScript"
-        elif file_path.endswith((".js", ".jsx", ".mjs", ".cjs")):
+        if file_path.endswith((".js", ".mjs", ".jsx", ".cjs")):
             return "JavaScript"
         return "Unknown"
 
-    def count_stats(self, file_path: str, content_str: str) -> Dict[str, int]:
-        """
-        Fast, regex-based stat counting that runs on the FULL file content —
-        never truncated. Returns industry-standard metric counts:
-        - sloc: non-blank, non-comment lines (Source Lines of Code)
-        - public_functions: named top-level functions + classes (NOT arrow functions/callbacks)
-        """
-        lang = self.determine_language(file_path)
+    @staticmethod
+    def count_stats(file_path: str, content_str: str) -> dict[str, int]:
+        """Approximate counters retained for existing consumers."""
         lines = content_str.splitlines()
+        sloc = sum(
+            bool(line.strip()) and not line.lstrip().startswith(("#", "//", "/*", "*")) for line in lines
+        )
+        count = len(
+            re.findall(r"^(?:export )?(?:async )?(?:def|class|function) \w+", content_str, re.MULTILINE)
+        )
+        return {"sloc": sloc, "total_lines": len(lines), "public_functions": count}
 
-        # SLOC: non-blank, non-comment lines
-        sloc = 0
-        for line in lines:
-            stripped = line.strip()
-            if not stripped:
-                continue
-            # Skip pure comment lines
-            if stripped.startswith('#') or stripped.startswith('//') or stripped.startswith('*') or stripped.startswith('/*'):
-                continue
-            sloc += 1
-
-        # Public function count — named top-level declarations only
-        pub_funcs = 0
-        if lang == "Python":
-            pub_funcs = len(_PY_FUNC_RE.findall(content_str)) + len(_PY_CLASS_RE.findall(content_str))
-        elif lang in ("JavaScript", "TypeScript"):
-            pub_funcs = (
-                len(_JS_FUNC_RE.findall(content_str)) +
-                len(_JS_CLASS_RE.findall(content_str)) +
-                len(_JS_EXPORT_CONST_FN_RE.findall(content_str))
-            )
-
-        return {"sloc": sloc, "total_lines": len(lines), "public_functions": pub_funcs}
-
-    def parse_file(self, file_path: str, content: bytes) -> Dict[str, Any]:
-        """
-        Parses a file and extracts graph nodes and edges.
-        
-        IMPORTANT — two-pass design:
-        Pass 1 (always): count_stats() runs on the FULL content string for accurate metrics.
-        Pass 2 (AST): tree-sitter runs on content truncated to PARSE_SIZE_LIMIT to stay
-                      within Render's 512 MB RAM. This affects graph QUALITY only — never
-                      the headline stats shown to users.
-        """
-        import time
-        lang = self.determine_language(file_path)
-        parser = self.parsers.get(lang)
-        
-        nodes = []
-        imports = []
-        calls = []
-        entry_points = []
-        
-        # ── Guard: long-line check — skip minified files (virtually no newlines)
-        try:
-            if content.count(b'\n') < 3 and len(content) > 500:
-                parser = None
-            else:
-                text = content.decode('utf8', errors='ignore')
-                if any(len(line) > 1000 for line in text.splitlines()):
-                    parser = None
-        except Exception:
-            parser = None
-
-        if parser:
-            # Truncate for AST parsing only — stats were already computed from full content
-            parse_content = content[:PARSE_SIZE_LIMIT] if len(content) > PARSE_SIZE_LIMIT else content
-            was_truncated = len(content) > PARSE_SIZE_LIMIT
-
-            try:
-                deadline = time.monotonic() + 2.0  # 2-second wall-clock budget per file
-                tree = parser.parse(parse_content)
-                
-                # Iterative BFS traversal — avoids Python RecursionError on deep ASTs
-                stack = [tree.root_node]
-                while stack:
-                    if time.monotonic() > deadline:
-                        break
-                    node = stack.pop()
-                    if lang == "Python":
-                        self._extract_python_features(node, file_path, parse_content, nodes, imports, calls, entry_points)
-                    else:
-                        self._extract_js_features(node, file_path, parse_content, nodes, imports, calls, entry_points)
-                    stack.extend(reversed(node.children))
-
-                if was_truncated:
-                    logger.debug(f"AST truncated at {PARSE_SIZE_LIMIT//1024}KB for {file_path} (stats unaffected)")
-                    
-            except Exception as e:
-                logger.error(f"Tree-sitter failed on {file_path}: {e}")
-        else:
-            # Regex fallback for imports for unsupported languages (Java, Kotlin, Go, C++, etc)
-            text = content.decode('utf8', errors='ignore')
-            for i, line in enumerate(text.splitlines()):
-                line_str = line.strip()
-                if line_str.startswith("import ") or line_str.startswith("#include"):
-                    target = line_str.replace("import ", "").replace("#include ", "").replace(";", "").replace('"', '').replace('<', '').replace('>', '').strip()
-                    if target:
-                        imports.append({
-                            "source": file_path,
-                            "target_module": target,
-                            "statement": line_str,
-                            "line": i + 1
-                        })
-        
-        return {
+    def parse_file(self, file_path: str, content: bytes) -> Record:
+        language = self.determine_language(file_path)
+        data = {
             "file": file_path,
-            "language": lang,
-            "nodes": nodes,
-            "imports": imports,
-            "calls": calls,
-            "entry_points": entry_points
-        }
-
-    def _extract_python_features(self, node, file_path, content, nodes, imports, calls, entry_points):
-        # Functions and Classes
-        if node.type in ["function_definition", "class_definition"]:
-            name_node = node.child_by_field_name("name")
-            if name_node:
-                name = content[name_node.start_byte:name_node.end_byte].decode('utf8')
-                nodes.append({
-                    "id": f"{file_path}:{name}",
-                    "type": node.type,
-                    "name": name,
-                    "line": node.start_point[0] + 1
-                })
-                # Check for FastAPI/Flask decorators as entry points
-                if node.type == "function_definition":
-                    for child in node.children:
-                        if child.type == "decorator":
-                            entry_points.append({
-                                "id": f"{file_path}:{name}",
-                                "reason": "decorator_found",
-                                "decorator": content[child.start_byte:child.end_byte].decode('utf8')
-                            })
-                            
-        # Imports
-        elif node.type in ["import_statement", "import_from_statement"]:
-            modules = []
-            if node.type == "import_statement":
-                for child in node.children:
-                    if child.type == "dotted_name":
-                        modules.append(content[child.start_byte:child.end_byte].decode('utf8'))
-            elif node.type == "import_from_statement":
-                module_name_node = node.child_by_field_name("module_name")
-                if module_name_node:
-                    modules.append(content[module_name_node.start_byte:module_name_node.end_byte].decode('utf8'))
-                    
-            stmt = content[node.start_byte:node.end_byte].decode('utf8')
-            for mod in modules:
-                imports.append({
-                    "source": file_path,
-                    "target_module": mod,
-                    "statement": stmt,
-                    "line": node.start_point[0] + 1
-                })
-            if not modules:
-                imports.append({
-                    "source": file_path,
-                    "target_module": "",
-                    "statement": stmt,
-                    "line": node.start_point[0] + 1
-                })
-            
-        # Call graph edges
-        elif node.type == "call":
-            func_node = node.child_by_field_name("function")
-            if func_node:
-                callee_name = content[func_node.start_byte:func_node.end_byte].decode('utf8')
-                calls.append({
-                    "caller_file": file_path,
-                    "callee": callee_name,
-                    "line": node.start_point[0] + 1
-                })
-                
-        # Entry point: if __name__ == "__main__"
-        elif node.type == "if_statement":
-            condition = node.child_by_field_name("condition")
-            if condition:
-                cond_text = content[condition.start_byte:condition.end_byte].decode('utf8')
-                if "__name__" in cond_text and "__main__" in cond_text:
-                    entry_points.append({
-                        "id": f"{file_path}:main_block",
-                        "reason": "main_block",
-                        "line": node.start_point[0] + 1
-                    })
-
-    def _extract_js_features(self, node, file_path, content, nodes, imports, calls, entry_points):
-        # Named functions and classes ONLY — not bare arrow functions
-        if node.type in ["function_declaration", "class_declaration", "method_definition"]:
-            name_node = node.child_by_field_name("name")
-            name = "anonymous"
-            if name_node:
-                name = content[name_node.start_byte:name_node.end_byte].decode('utf8')
-            nodes.append({
-                "id": f"{file_path}:{name}",
-                "type": node.type,
-                "name": name,
-                "line": node.start_point[0] + 1
-            })
-
-        # Named arrow functions assigned to exported const — these ARE public API
-        elif node.type == "export_statement":
-            # export const fn = () => {}
-            for child in node.children:
-                if child.type == "lexical_declaration":
-                    for decl in child.children:
-                        if decl.type == "variable_declarator":
-                            name_node = decl.child_by_field_name("name")
-                            val_node = decl.child_by_field_name("value")
-                            if name_node and val_node and val_node.type in ("arrow_function", "function"):
-                                name = content[name_node.start_byte:name_node.end_byte].decode('utf8')
-                                nodes.append({
-                                    "id": f"{file_path}:{name}",
-                                    "type": "exported_function",
-                                    "name": name,
-                                    "line": node.start_point[0] + 1
-                                })
-            
-        # Imports
-        elif node.type == "import_statement":
-            source_node = node.child_by_field_name("source")
-            target_module = ""
-            if source_node:
-                target_module = content[source_node.start_byte:source_node.end_byte].decode('utf8').strip("'\"")
-            imports.append({
-                "source": file_path,
-                "target_module": target_module,
-                "statement": content[node.start_byte:node.end_byte].decode('utf8'),
-                "line": node.start_point[0] + 1
-            })
-            
-        # Calls
-        elif node.type == "call_expression":
-            func_node = node.child_by_field_name("function")
-            if func_node:
-                callee_name = content[func_node.start_byte:func_node.end_byte].decode('utf8')
-                calls.append({
-                    "caller_file": file_path,
-                    "callee": callee_name,
-                    "line": node.start_point[0] + 1
-                })
-                # Check Express routes: app.get, router.post, etc.
-                if "." in callee_name and any(m in callee_name for m in [".get", ".post", ".put", ".delete", ".use"]):
-                    entry_points.append({
-                        "id": f"{file_path}:{callee_name}",
-                        "reason": "express_route",
-                        "line": node.start_point[0] + 1
-                    })
-
-    def analyze_repo(self, files: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """
-        Analyzes ALL files in the repo. Two-pass design:
-        - Pass 1: count_stats() on full content → accurate SLOC + function counts
-        - Pass 2: tree-sitter AST on first 50KB → graph nodes/edges for topology
-        """
-        graph = {
-            "files": [],
+            "language": language,
             "nodes": [],
             "imports": [],
             "calls": [],
-            "entry_points": [],
-            "action_findings": [],
-            # Accurate aggregate stats — always computed from full file content
-            "total_sloc": 0,
-            "total_public_functions": 0,
-            "total_lines": 0,
+            "blocked": [],
         }
-        total_files = len(files)
-        log_interval = max(1, total_files // 10)
+        path = PurePosixPath(file_path)
+        if (
+            path.is_absolute()
+            or ".." in path.parts
+            or "\\" in file_path
+            or _IGNORED.intersection(path.parts)
+            or file_path.endswith(".min.js")
+        ):
+            return dict(data, error="excluded path")
+        if language == "Unknown":
+            return dict(data, error="unsupported language")
+        if not content or len(content) > _MAX_FILE or b"\0" in content:
+            return dict(data, error="empty, binary or oversized file")
+        try:
+            text = content.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+            if any(len(row) > 4000 for row in text.split("\n")):
+                return dict(data, error="long line limit")
+            if language == "Python":
+                _PythonMap(data, text)
+            else:
+                _javascript(data, text.encode())
+        except (SyntaxError, ValueError, RecursionError, OverflowError):
+            return {
+                "file": file_path,
+                "language": language,
+                "nodes": [],
+                "imports": [],
+                "calls": [],
+                "blocked": [],
+                "error": "parse error or complexity limit",
+            }
+        return data
 
-        for i, f in enumerate(files, 1):
-            path = f["path"]
-            if i == 1 or i == total_files or i % log_interval == 0:
-                logger.info(f"🗺️  [CARTOGRAPHER] Parsing AST: {i}/{total_files}...")
-            content_str = f.get("content", "")
-            content_bytes = content_str.encode('utf8')
-
-            # Pass 1: full-content stats (never truncated)
-            stats = self.count_stats(path, content_str)
-            graph["total_sloc"] += stats["sloc"]
-            graph["total_public_functions"] += stats["public_functions"]
-            graph["total_lines"] += stats["total_lines"]
-
-            # Pass 2: AST graph extraction (first 50KB)
-            file_data = self.parse_file(path, content_bytes)
-                
-            graph["files"].append(path)
-            graph["nodes"].extend(file_data.get("nodes", []))
-            graph["imports"].extend(file_data.get("imports", []))
-            graph["calls"].extend(file_data.get("calls", []))
-            graph["entry_points"].extend(file_data.get("entry_points", []))
-
-            # GC every 50 files to prevent memory build-up from tree-sitter C bindings
-            if i % 50 == 0:
-                gc.collect()
-
-        graph["security_findings"] = self.security_scan(files)
-        return graph
-
-    def security_scan(self, files: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Regex-based security scan: hardcoded secrets, eval usage, XSS risks etc."""
-        import re
-        findings = []
-        
-        # Code-only extensions — don't scan docs/configs for secrets
-        CODE_EXTS = {".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".go", ".rs", ".rb", ".php", ".cs"}
-        
-        patterns = [
-            ("TODO/FIXME", re.compile(r'\b(TODO|FIXME|HACK|XXX)\b', re.IGNORECASE), "info", "Technical debt can accumulate and cause maintenance issues over time.", "Track this debt in a ticketing system and assign it to a sprint."),
-            ("eval() usage", re.compile(r'\beval\s*\('), "high", "Execution of arbitrary code can lead to critical remote code execution (RCE) vulnerabilities.", "Replace eval() with safer alternatives like ast.literal_eval() or specific parsers."),
-            ("Hardcoded secret", re.compile(r'(?i)(password|secret|api_key|token|passwd)\s*=\s*["\'][^"\']{12,}["\']'), "critical", "Secrets in source code can be extracted by attackers.", "Move secrets to environment variables or a secure secret manager."),
-            ("SQL injection risk", re.compile(r'execute\s*\(\s*f["\']|execute\s*\(\s*".*%s'), "high", "Dynamic SQL queries can be manipulated by user input.", "Use parameterized queries or an ORM."),
-            ("Insecure hash", re.compile(r'\b(md5|sha1)\b', re.IGNORECASE), "medium", "Weak hashing algorithms are vulnerable to collision attacks.", "Upgrade to SHA-256 or bcrypt for passwords."),
-            ("XSS Vulnerability", re.compile(r'(?i)innerHTML\s*=|dangerouslySetInnerHTML'), "high", "Unescaped HTML can allow attackers to inject malicious scripts.", "Use textContent or sanitize HTML input using DOMPurify."),
-            ("Debug code", re.compile(r'\bpdb\.set_trace\(\)|debugger;'), "info", "Leftover debug code can halt production execution.", "Remove debug statements before committing."),
-        ]
-        # Cap to first 200 files to avoid O(files*lines*patterns) blowup
-        for f in files[:200]:
-            path = f["path"]
-            content = f.get("content", "")
-            if not content:
-                continue
-            # Skip non-code files (markdown, yaml, json, etc.) to reduce false positives
-            ext = "." + path.rsplit(".", 1)[-1] if "." in path else ""
-            if ext not in CODE_EXTS:
-                continue
-            for lines_idx, line in enumerate(content.splitlines(), 1):
-                for label, pattern, severity, impact, remediation in patterns:
-                    if pattern.search(line):
-                        # Extra filter: skip obvious template/example values
-                        if 'your_' in line.lower() or 'example' in line.lower() or 'placeholder' in line.lower():
-                            continue
-                        findings.append({
-                            "file": path, "line": lines_idx,
-                            "type": label, "severity": severity,
-                            "snippet": line.strip()[:120],
-                            "impact": impact,
-                            "remediation": remediation
-                        })
-                        if len(findings) >= 500:
-                            return findings
-        return findings
-
-    def pattern_scan(self, graph: Dict[str, Any], files: List[Dict[str, Any]]):
-        """Detects architectural patterns and anti-patterns."""
-        findings = []
-        actions = []
-        node_counts = Counter(n["id"].split(":")[0] for n in graph.get("nodes", []))
-        god_objects = [f for f, c in node_counts.items() if c > 15]
-        
-        if god_objects:
-            findings.append({"type": "God Object", "severity": "warning",
-                "file": god_objects[0], "detail": f"Files with too many responsibilities (15+ functions/classes). Consider splitting into smaller modules."})
-            actions.append({
-                "title": "Split Large Files",
-                "severity": "high",
-                "description": f"{len(god_objects)} files have too many functions. Split by responsibility.",
-                "action": "Group related functions and extract to separate modules",
-                "impact": "Improves code navigation and testing",
-                "target_file": god_objects[0]
-            })
-
-        # Highly coupled files
-        imported_by = Counter()
-        files_set = graph.get("files", [])[:100]
-        for imp in graph.get("imports", [])[:2000]:
-            tgt_mod = imp.get("target_module", "").replace(".", "/")
-            for fpath in files_set:
-                if tgt_mod and (fpath.endswith(tgt_mod + ".py") or fpath.endswith(tgt_mod + ".ts") or fpath.endswith(tgt_mod + ".tsx")):
-                    imported_by[fpath] += 1
-                    
-        highly_coupled = [f for f, c in imported_by.items() if c > 5]
-        if highly_coupled:
-            findings.append({"type": "Highly Coupled", "severity": "warning",
-                "file": highly_coupled[0], "detail": f"Files imported by 5+ other files. Consider if this is intentional."})
-            actions.append({
-                "title": "Reduce Coupling",
-                "severity": "medium",
-                "description": f"{len(highly_coupled)} files are imported by many others.",
-                "action": "Review if these should be split or if importers should be consolidated",
-                "impact": "Reduces blast radius of changes",
-                "target_file": highly_coupled[0]
-            })
-
-        # Long files
-        long_files = [f["path"] for f in files if (f.get("content") or "").count("\n") > 500]
-        if long_files:
-            findings.append({"type": "Long File", "severity": "warning",
-                "file": long_files[0], "detail": f"Files over 500 lines are harder to maintain. Consider breaking into smaller modules."})
-
-        if graph.get("security_findings"):
-            crit_high = [s for s in graph.get("security_findings", []) if s["severity"] in ("critical", "high")]
-            if crit_high:
-                actions.append({
-                    "title": "Fix Security Issues",
-                    "severity": "critical",
-                    "description": f"{len(crit_high)} high-severity security issues found.",
-                    "action": "Address hardcoded secrets, injection risks immediately",
-                    "impact": "Prevents potential security breaches",
-                    "target_file": crit_high[0]["file"]
-                })
-
-        return findings, actions
+    @staticmethod
+    def link(index: Record) -> None:
+        linker = _Linker(index)
+        index["unresolved"] = 0
+        for call in index["calls"]:
+            node = linker.resolve(call)
+            call.update(target_file=node and node["path"], target=node and node["qualified"])
+            if not node:
+                index["unresolved"] += 1
+            elif call["caller_file"] != node["path"]:
+                linker.edges.append(
+                    {
+                        "source": call["caller_file"],
+                        "target": node["path"],
+                        "kind": "call",
+                        "line": call["line"],
+                    }
+                )
+        index["edges"] = linker.edges
