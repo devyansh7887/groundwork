@@ -1,14 +1,8 @@
 """
 eval.py — Groundwork Accuracy Benchmark Harness
 
-Measures two metrics against hand-written ground truth files:
-  • Coverage  = % of ground truth facts that were successfully found & verified
-  • Precision = % of all Verified claims that match a ground truth fact
-
-Designed to run WITHOUT hitting quota limits:
-  1. Tier 1 — Free deterministic keyword matching.  Handles ~70% of cases.
-  2. Tier 2 — Groq LLM judge (14,400 req/day free tier) for ambiguous cases.
-             Gemini is intentionally NOT used here to avoid the 20 req/day cap.
+Estimates reference coverage by heuristic matching. Prediction precision
+requires independent labels for each atomic prediction and is unscored here.
 
 Ground truth file format (backend/ground_truths/<name>.json):
   {
@@ -83,10 +77,7 @@ def deterministic_match(fact: str, expected_file: str, claims: list[dict]) -> Op
 
     file_matched_claims = [
         c for c in claims
-        if c.get("status") in ("Verified", "Inferred") and (
-            expected_file in c.get("cited_file", "") or
-            c.get("cited_file", "").endswith(expected_file.split("/")[-1])
-        )
+        if c.get("status") in ("Verified", "Inferred") and expected_file == c.get("cited_file")
     ]
 
     if not file_matched_claims:
@@ -116,7 +107,7 @@ def llm_judge(fact: str, expected_file: str, claims: list[dict], judge_llm) -> b
     """Call Groq to semantically judge ambiguous cases."""
     candidates = [
         c for c in claims
-        if c.get("status") == "Verified" and expected_file in c.get("cited_file", "")
+        if c.get("status") in ("Verified", "Inferred") and expected_file == c.get("cited_file")
     ]
     if not candidates:
         return False
@@ -124,7 +115,7 @@ def llm_judge(fact: str, expected_file: str, claims: list[dict], judge_llm) -> b
     prompt = (
         f"Expected Ground Truth Fact: {fact}\n"
         f"Expected File: {expected_file}\n\n"
-        f"Candidate Verified Claims from the pipeline:\n"
+        f"Candidate Claims from the pipeline:\n"
     )
     for c in candidates:
         prompt += f"  - Claim: {c['claim']}\n    File: {c['cited_file']}\n"
@@ -177,25 +168,19 @@ async def evaluate_repo(gt_file: Path, judge_llm) -> dict:
     # Load from cache — never re-runs the pipeline if cached
     state = await _run_and_cache(repo_url, None, "technical", force_refresh=False)
     all_claims = state.get("claims", [])
-    # Count both Verified and Inferred — Inferred = file/symbol found by static analysis
-    # but LLM deep-check timed out. Still factually grounded for eval purposes.
-    verified_claims = [c for c in all_claims if c.get("status") in ("Verified", "Inferred")]
-    print(f"Verified/Inferred claims in pipeline output: {len(verified_claims)}")
-
-    if not verified_claims:
-        print("  [!] No verified claims found. Is this repo cached? Run with force_refresh=True to regenerate.")
-        return {}
+    candidates = [c for c in all_claims if c.get("status") in ("Verified", "Inferred")]
+    print(f"Candidate claims: {len(candidates)} of {len(all_claims)}")
 
     covered = 0
     llm_calls = 0
     det_calls = 0
 
-    for fact_obj in facts:
+    for fact_obj in (facts if candidates else []):
         fact = fact_obj["fact"]
         expected_file = fact_obj["expected_file"]
 
         # Tier 1 — free deterministic check
-        result = deterministic_match(fact, expected_file, verified_claims)
+        result = deterministic_match(fact, expected_file, candidates)
 
         if result is True:
             det_calls += 1
@@ -208,7 +193,7 @@ async def evaluate_repo(gt_file: Path, judge_llm) -> dict:
             # Tier 2 — Groq LLM judge for ambiguous cases
             if judge_llm:
                 llm_calls += 1
-                result = llm_judge(fact, expected_file, verified_claims, judge_llm)
+                result = llm_judge(fact, expected_file, candidates, judge_llm)
                 if result:
                     print(f"  [+] LLM  MATCH: {fact}")
                     covered += 1
@@ -217,21 +202,18 @@ async def evaluate_repo(gt_file: Path, judge_llm) -> dict:
             else:
                 print(f"  [?] SKIP (no LLM judge): {fact}")
 
-    coverage  = (covered / len(facts))  * 100 if facts else 0
-    precision = (covered / len(verified_claims)) * 100 if verified_claims else 0
+    from analysis_contract import score_claims
+    scores = score_claims(covered, len(facts), len(all_claims))
+    print(f"Reference matches: {covered}/{len(facts)} | Precision: unscored")
 
-    print(f"\n--- Results: {gt_file.stem} ---")
-    print(f"Coverage:   {coverage:.1f}%  ({covered}/{len(facts)} facts found)")
-    print(f"Precision:  {precision:.1f}%  ({covered}/{len(verified_claims)} verified claims are correct)")
     print(f"Det checks: {det_calls}  |  LLM calls: {llm_calls}")
 
     return {
         "repo": repo_url,
         "facts": len(facts),
-        "verified_claims": len(verified_claims),
+        "candidates": len(candidates),
         "covered": covered,
-        "coverage": round(coverage, 1),
-        "precision": round(precision, 1),
+        **scores,
         "llm_calls": llm_calls,
     }
 
@@ -270,7 +252,9 @@ async def main():
         print("-" * 72)
         for r in all_results:
             name = r["repo"].split("/")[-1]
-            print(f"{name:<40} {r['coverage']:>9.1f}% {r['precision']:>9.1f}% {r['llm_calls']:>10}")
+            value = r["coverage"]
+            label = "N/A" if value is None else f"{value:.1f}%"
+            print(f"{name:<40} {label:>10} {'unscored':>10} {r['llm_calls']:>10}")
 
 
 if __name__ == "__main__":

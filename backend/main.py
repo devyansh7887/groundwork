@@ -63,27 +63,10 @@ repo_cache: dict = {}
 cache_lock = threading.Lock()
 
 def _get_repo_state(repo_url: str) -> dict | None:
-    """Dynamically loads repo state from in-memory cache or SQLite disk cache."""
-    if repo_url in repo_cache:
-        return repo_cache[repo_url]
-    
-    try:
-        from urllib.parse import urlparse
-        parts = urlparse(repo_url).path.strip("/").split("/")
-        if len(parts) >= 2:
-            owner, repo = parts[-2], parts[-1]
-            state = cache_manager.find_any_cached(owner, repo)
-            if state:
-                # Add to in-memory cache and evict if needed
-                with cache_lock:
-                    if len(repo_cache) >= _CACHE_MAX_ENTRIES:
-                        oldest_key = next(iter(repo_cache))
-                        del repo_cache[oldest_key]
-                    repo_cache[repo_url] = state
-                return state
-    except Exception as e:
-        logger.warning(f"Failed to dynamically load cache for {repo_url}: {e}")
-    return None
+    """Follow-up requests require an active analysis, never an arbitrary disk snapshot."""
+    with cache_lock:
+        return repo_cache.get(repo_url)
+
 
 def _hydrate_cache_from_disk():
     # No longer eagerly loading all states into memory to prevent OOM
@@ -276,44 +259,23 @@ logging.getLogger().addHandler(queue_handler)
 async def _run_and_cache(repo_url: str, session_token: str | None, mode: str, force_refresh: bool = False) -> dict:
     """Full pipeline run with SHA-based cache check."""
     ingestor = Ingestor(session_token)
-    owner, repo_name = ingestor.parse_github_url(repo_url)
-
     try:
-        # Get metadata to find branch + current SHA
+        owner, repo_name = ingestor.parse_github_url(repo_url)
         metadata = await ingestor.get_repo_metadata(owner, repo_name)
-        branch = metadata["default_branch"]
+        sha = await ingestor.get_current_sha(owner, repo_name, metadata["default_branch"])
+    finally:
+        await ingestor.close()
 
-        logger.info(f"🔎  Checking for cached analysis...")
-        sha = await ingestor.get_current_sha(owner, repo_name, branch)
-    except Exception as e:
-        logger.warning(f"GitHub API failed: {e}. Attempting to load from cache offline.")
-        cached = cache_manager.find_any_cached(owner, repo_name)
-        if cached:
-            logger.info(f"⚡  Cache hit (offline fallback)! Loading previous analysis...")
-            with cache_lock:
-                repo_cache[repo_url] = cached
-            return cached
-        raise e
-
-    cached = None
-    if not force_refresh:
-        cached = cache_manager.load(owner, repo_name, sha)
-        if not cached:
-            # Fallback to any cached version for this repo (e.g. for the demo repo if it drifted)
-            cached = cache_manager.find_any_cached(owner, repo_name)
-
-    if cached:
-        logger.info(f"⚡  Cache hit! Loading previous analysis in milliseconds...")
-        with cache_lock:
-            repo_cache[repo_url] = cached
-        return cached
-
-    logger.info(f"🆕  No cache found — running full analysis (this takes ~60s the first time)...")
-    final_state = await pipeline.run(repo_url, session_token, mode)
-
-    # Persist to disk
-    cache_manager.save(owner, repo_name, sha, final_state)
-    final_state["sha"] = sha
+    from analysis_contract import cache_key
+    key = cache_key(sha, mode)
+    cached = None if force_refresh else cache_manager.load(owner, repo_name, key)
+    if cached and cached.get("sha") == sha and cached.get("mode") == mode:
+        logger.info("Exact analysis cache hit")
+        final_state = dict(cached, from_cache=True)
+    else:
+        final_state = await pipeline.run(repo_url, session_token, mode, revision=sha)
+        final_state.update(sha=sha, mode=mode, from_cache=False)
+        cache_manager.save(owner, repo_name, key, final_state)
 
     # Strip session_token from cached state to prevent cross-user data leaks
     cache_state = {k: v for k, v in final_state.items() if k != "session_token"}
@@ -438,7 +400,8 @@ async def analyze_repo(req: AnalyzeRequest, request: Request):
                 "readme": final_state.get("readme_content", ""),
                 "diagram": final_state.get("mermaid_diagram", ""),
                 "claims": final_state.get("claims", []),
-                "from_cache": "sha" in final_state,
+                "from_cache": final_state.get("from_cache", False),
+                "sha": final_state.get("sha"),
                 "graph": graph,
                 "security": final_state.get("security_findings", []),
                 "patterns": final_state.get("pattern_findings", []),

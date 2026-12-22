@@ -167,7 +167,8 @@ def prune(max_age_days: int = 7):
 
 def _build_payload(owner: str, repo: str, sha: str, state: Dict[str, Any]) -> Dict[str, Any]:
     return {
-        "sha": sha,
+        "sha": state.get("sha", sha),
+        "mode": state.get("mode"),
         "owner": owner,
         "repo": repo,
         "repo_metadata": state.get("repo_metadata", {}),

@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 
 class PipelineState(TypedDict):
     repo_url: str
+    revision: str
     repo_metadata: Dict[str, Any]
     downloaded_files: List[Dict[str, str]]
     graph: Dict[str, Any]
@@ -73,7 +74,7 @@ class Pipeline:
         
         # Instantiate Ingestor per request to use session_token if provided
         ingestor = Ingestor(state.get("session_token"))
-        repo_data = await ingestor.ingest_repository(state["repo_url"])
+        repo_data = await ingestor.ingest_repository(state["repo_url"], revision=state.get("revision"))
         
         files_to_download = repo_data["files"]
         downloaded = []
@@ -197,7 +198,7 @@ class Pipeline:
         if unverified:
             logger.info(f"⚠️   {len(unverified)} claim(s) need correction — routing back to AI...")
         else:
-            logger.info(f"✅  All claims verified against source code")
+            logger.info("Citation review complete. Inferences still require review.")
                 
         return {"claims": verified_claims, "verifier_feedback": feedback}
 
@@ -226,9 +227,10 @@ class Pipeline:
         logger.info("🎉  Analysis complete — results ready!")
         return {"readme_content": readme}
         
-    async def run(self, repo_url: str, session_token: str = None, mode: str = "technical") -> Dict[str, Any]:
+    async def run(self, repo_url: str, session_token: str = None, mode: str = "technical", *, revision: str = "") -> Dict[str, Any]:
         initial_state = {
             "repo_url": repo_url,
+            "revision": revision,
             "session_token": session_token,
             "mode": mode,
             "repo_metadata": {},

@@ -1,4 +1,4 @@
-import re
+from analysis_contract import exact_definition
 import asyncio
 import logging
 from typing import Dict, Any, List, Optional
@@ -41,27 +41,9 @@ class Verifier:
 
         # ── 1. Graph existence check ───────────────────────────────────────────
         file_in_graph = cited_file in graph.get("files", [])
-        symbol_in_graph = False
-
-        if cited_symbol:
-            target_id = f"{cited_file}:{cited_symbol}"
-            symbol_in_graph = any(n.get("id") == target_id for n in graph.get("nodes", []))
-            if not symbol_in_graph:
-                symbol_in_graph = any(
-                    cited_symbol in n.get("name", "") and cited_file in n.get("id", "")
-                    for n in graph.get("nodes", [])
-                )
-
-        # ── 2. Grep check on raw file content ──────────────────────────────────
-        file_content = ""
-        for f in downloaded_files:
-            if f["path"] == cited_file:
-                file_content = f.get("content") or ""
-                break
-
-        symbol_in_file = False
-        if cited_symbol and file_content:
-            symbol_in_file = bool(re.search(r'\b' + re.escape(cited_symbol) + r'\b', file_content))
+        symbol_in_graph = exact_definition(graph, cited_file, cited_symbol)
+        file_content = next((f.get("content") or "" for f in downloaded_files
+                             if f.get("path") == cited_file), "")
 
         # ── FAST PATH: definitively resolve without LLM ────────────────────────
 
@@ -70,15 +52,15 @@ class Verifier:
             return VerifierResult(
                 claim=claim_text, cited_file=cited_file, cited_symbol=cited_symbol,
                 status="Unverified",
-                reasoning=f"File '{cited_file}' was not found in the repository graph.",
+                reasoning=f"File '{cited_file}' was not found in the analysed subset.",
             )
 
-        # File + symbol both confirmed → definitively Verified
-        if symbol_in_graph or symbol_in_file:
+        # A definition establishes existence only.
+        if symbol_in_graph:
             return VerifierResult(
                 claim=claim_text, cited_file=cited_file, cited_symbol=cited_symbol,
-                status="Verified",
-                reasoning="File and symbol both confirmed by static analysis.",
+                status="Inferred",
+                reasoning="Definition located. The behavioural claim remains unproven.",
             )
 
         # File-level claim (no symbol) → Inferred without LLM
@@ -174,7 +156,7 @@ Do NOT add anything else."""
         # Parse the structured response
         upper = raw.upper()
         if upper.startswith("VERIFIED"):
-            status = "Verified"
+            status = "Inferred"
         elif upper.startswith("UNVERIFIED"):
             status = "Unverified"
         else:
@@ -238,8 +220,8 @@ Do NOT add anything else."""
             
         for claim in remaining:
             claim_data = claim.copy()
-            claim_data["status"] = "Inferred"
-            claim_data["reasoning"] = "Automatically inferred to prevent API timeouts."
+            claim_data["status"] = "Unverified"
+            claim_data["reasoning"] = "Not checked because the per-run review limit was reached."
             verified_claims.append(claim_data)
 
         return verified_claims

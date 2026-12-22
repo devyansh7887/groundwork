@@ -532,7 +532,7 @@ Provide the patch, test code, and PR description.
                 llm = llm_key_pool.get_llm(session_token, temperature=0.2)
                 structured_llm = llm.with_structured_output(DraftPatch)
                 chain = prompt | structured_llm
-                result: DraftPatch = chain.invoke({
+                result: DraftPatch = await chain.ainvoke({
                     "title": issue.get("title", ""),
                     "body": issue.get("body", "No description provided."),
                     "graph_summary": graph_summary,

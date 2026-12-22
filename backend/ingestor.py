@@ -225,14 +225,14 @@ class Ingestor:
         )
         return selected
 
-    async def ingest_repository(self, url: str) -> Dict[str, Any]:
+    async def ingest_repository(self, url: str, revision: Optional[str] = None) -> Dict[str, Any]:
         """Main entry point to ingest and validate a repository."""
         owner, repo = self.parse_github_url(url)
         logger.info(f"📡  Reaching out to GitHub for {owner}/{repo}...")
         
         # 1. Get metadata
         metadata = await self.get_repo_metadata(owner, repo)
-        branch = metadata["default_branch"]
+        branch = revision or metadata["default_branch"]
         logger.info(f"🌿  Found branch '{branch}' — scanning file tree...")
         
         # 2. Get tree
@@ -291,7 +291,10 @@ class Ingestor:
         url = f"https://api.github.com/repos/{owner}/{repo}/commits/{branch}"
         response = await self._fetch(url)
         response.raise_for_status()
-        return response.json().get("sha", "")[:12]  # short SHA is enough for cache key
+        sha = response.json().get("sha")
+        if not isinstance(sha, str) or len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
+            raise RepoScopeError("GitHub did not return a valid commit ID.")
+        return sha
 
 # For testing
 if __name__ == "__main__":
