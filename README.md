@@ -1,171 +1,88 @@
 # Groundwork
 
-**Groundwork** is a tool that reads a GitHub repository and automatically generates a working code patch for open issues — with a cited explanation of which files to change and why.
-Unlike typical AI assistants that guess how code works based on generic patterns or LLM hallucinations, Groundwork parses a repository into a strict Abstract Syntax Tree (AST) using `tree-sitter`. It then uses a **ReAct Agentic Loop** to actively explore, cross-reference, and verify the architecture before answering questions or drafting code patches.
+**Find where a GitHub issue needs fixing.** Paste a public issue URL, open the relevant source at a specific commit and inspect what each check actually established. Groundwork ranks likely edit locations. Python drafting is experimental and off by default.
 
-## Why Groundwork?
+![Groundwork showing Click issue 3903, the file and line in question, and the results of individual checks](frontend/evidence/desktop-home.png)
 
-When joining a new codebase, the hardest part isn't reading the syntax—it's understanding the architecture:
-- Where is the entry point?
-- What files are most central (have the highest "blast radius")?
-- Where do the boundaries of domains lie?
+[Mobile view](frontend/evidence/mobile-home.png) · [Recorded model draft](frontend/evidence/desktop-replay.png) · [Benchmark and raw results](docs/benchmark/README.md) · [Verification and release notes](docs/verification.md)
 
-Groundwork answers these questions via a **Grounded Verification Loop** and an **Agentic Drafter**.
+## Try it in a minute
 
-## System Architecture
+From the project root, use Node 24 and npm 11. Install packages once, then run the example with just `make demo`. The local frontend includes its fonts, example and source excerpts. The example requires no API, external network or model after install.
 
-```mermaid
-graph TD
-    classDef frontend fill:#0d1117,stroke:#58a6ff,stroke-width:2px,color:#c9d1d9
-    classDef backend fill:#0d1117,stroke:#3fb950,stroke-width:2px,color:#c9d1d9
-    classDef agent fill:#0d1117,stroke:#a371f7,stroke-width:2px,color:#c9d1d9
-    classDef ext fill:#161b22,stroke:#30363d,stroke-width:1px,color:#8b949e
-    
-    subgraph Frontend [Next.js Client]
-        UI[React UI]:::frontend
-        SSE[SSE Stream Receiver]:::frontend
-    end
-    
-    subgraph Backend [FastAPI Server]
-        API[API Endpoints]:::backend
-        Parser[Tree-sitter AST Parser]:::backend
-        Cache[Local Cache]:::backend
-    end
-    
-    subgraph ReActLoop [Agentic Subsystem]
-        LLM[Mixtral 8x7B LLM]:::agent
-        Tools{Agent Tools}:::agent
-        Search[search_codebase]:::agent
-        Read[read_file]:::agent
-    end
-    
-    GH[(GitHub API)]:::ext
-    
-    UI -- "1. POST /api/analyze" --> API
-    API -- "2. Fetch source" --> GH
-    GH -- "3. Downloaded files" --> Parser
-    Parser -- "4. Dependency Graph" --> Cache
-    API -- "5. Invoke Drafter" --> LLM
-    
-    LLM -- "6. Request context" --> Tools
-    Tools --> Search & Read
-    Search & Read -- "7. Return context" --> LLM
-    
-    LLM -. "8. Stream agent thoughts" .-> SSE
-    SSE -. "9. Real-time UI updates" .-> UI
+```sh
+(cd frontend && npm ci)
+make demo
 ```
 
-## Groundwork vs. Alternatives
+1. Open [the workbench](http://127.0.0.1:3001) and choose **Open example**. Click issue 3903 describes a failed write replacing the original file.
+2. Inspect `_AtomicFile.close` at lines 466–471. The signature takes `delete`. The body calls `os.replace` without reading it. Compare the next excerpt with the call site.
+3. Select **Draft diff** to inspect the proposed branch on `delete`. Open **Checks** on mobile. Git could apply this hand-authored change. No upstream tests ran. The data and [recording script](frontend/scripts/record_example.py) are separate from the model evaluation.
+4. Choose **New analysis**, then [**Model replay**](http://127.0.0.1:3001/#recording/0/code/diff). Inspect the actual Qwen draft from [pytest issue 6189](https://github.com/pytest-dev/pytest/issues/6189). It removes a string replacement at line 289. The offline download matches the [live API digest](docs/live-model.json). The issue and explanation are paraphrased. The first three pinned excerpts and the draft include [licensed pytest code](frontend/public/pytest-license.txt). No upstream test results are available.
 
-| Feature | Groundwork | Sweep | Copilot Workspace |
-|---------|------------|-------|-------------------|
-| **API Key Required** | Yes (Bring your own) | No (SaaS) | No (SaaS) |
-| **Server-Side PRs** | **No** (Read-only + patch) | Yes | Yes |
-| **Explains Reasoning** | **Yes** (Detailed citations) | Sometimes | Sometimes |
-| **Open Source** | **Yes** | No | No |
-| **Agentic Loop** | **Yes** (ReAct) | Yes | No (Linear generation) |
+The Click example uses a paraphrase, an authored diagnosis and a synthetic draft alongside real, [licensed](frontend/public/click-license.txt) source from [the pinned Click commit](https://github.com/pallets/click/tree/2247b35ea1c47c727d7a06e51fa280e12a863ff6). [See the recording details](frontend/README.md). The live workflow may rank different files.
 
-## Core Features
+## Analyze a public repository
 
-- **Agentic Contribution Drafter (ReAct Loop):** Groundwork doesn't just guess a patch in one shot. It uses a custom `ReAct` loop with `search_codebase` and `read_file` tools. If an issue mentions an obscure architecture pattern (e.g. "disconnected backends"), the agent searches the codebase, reads the implementations, and iterates until it understands the architecture perfectly. *Then* it generates the `.patch`.
-- **Maintainer-Safe Autonomy:** Groundwork automates the worst parts of OSS contribution (finding the files, writing the patch, and using the GitHub API to fork and branch the repo on your account). However, **it intentionally stops before creating the Pull Request**. The user must apply the patch and run tests locally. This deliberate architectural choice prevents AI spam and respects maintainer boundaries.
-- **Static Analysis Cartography:** Uses deterministic ASTs to map files, imports, and call graphs without hallucination risks.
-- **Grounded Q&A:** Answers natural language questions, badging each answer with its verifiable status and citation.
+Keep the web server running. In another terminal at the project root, use Git, Make and Python 3.11 with pip. Python 3.12 was also used for the original benchmark.
 
-## Performance Metrics
-
-| Metric | Typical Result (200-file repo) |
-|--------|--------------------------------|
-| **AST Parsing (Full Repo)** | ~2.5s |
-| **Cartography & Dependency Mapping** | ~4.0s |
-| **End-to-End Analysis (Cold Start)** | ~45s |
-| **End-to-End Analysis (Cache Hit)** | ~1s |
-| **Drafting a Patch (ReAct Loop)** | ~25s (2-4 iterations) |
-
-## Language Support — Two Tiers
-
-| Tier | Languages | Capability |
-|------|-----------|------------|
-| **Full AST** (tree-sitter) | Python, JavaScript, TypeScript | Dependency graph, call graph, entry points, function-level nodes |
-| **Import-only** (regex) | Java, Kotlin, Go, Rust, C/C++, Ruby, PHP, Swift, C#, Shell | Top-level import statements only; no call graph |
-
-## Grounded Accuracy Benchmark
-
-Groundwork is evaluated against hand-written ground truth files using a two-tier matching system (deterministic keyword + file-citation matching, falling back to a Groq `llama-3.1-8b-instant` judge for ambiguous cases).
-
-We benchmark the AST Cartography and Verification pipeline across **7 of the most popular open-source repositories**:
-
-| Repository | Facts | Coverage | Precision |
-|------------|-------|----------|-----------|
-| [encode/starlette](https://github.com/encode/starlette) | 5 | **100%** | **100%** |
-| [pallets/click](https://github.com/pallets/click) | 4 | **100%** | **100%** |
-| [lukeed/kleur](https://github.com/lukeed/kleur) | 3 | **100%** | **100%** |
-| [psf/requests](https://github.com/psf/requests) | 3 | **100%** | **100%** |
-| [expressjs/express](https://github.com/expressjs/express) | 4 | **100%** | **100%** |
-| [axios/axios](https://github.com/axios/axios) | 3 | **100%** | **100%** |
-| [chalk/chalk](https://github.com/chalk/chalk) | 2 | **100%** | **100%** |
-
-> Ground truth files are in [`backend/ground_truths/`](backend/ground_truths/). Run `python eval.py` to reproduce.
-
-## Responsible AI & Prompt Injection
-
-- **Read-Only Agent:** Groundwork's backend reads files and searches the codebase, but NEVER runs the user's code, avoiding sandbox escapes.
-- **Zero Server-Side PRs:** As mentioned, we never open PRs on behalf of the user. PR creation is always a prefilled GitHub URL opened in your browser — you make the final click.
-- **Verification First:** By forcing the LLM to provide file paths and independently verifying those paths with regex and graph lookups, we drastically reduce the surface area for hallucinations and injection attacks attempting to misdirect architectural truths.
-
-## Local Setup
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/devyansh7887/groundwork.git
-   cd groundwork
-   ```
-
-2. **Backend Setup**
-   ```bash
-   cd backend
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   
-   # Set API Keys in .env
-   # GEMINI_API_KEY=...
-   # GROQ_API_KEY=...
-   # GITHUB_TOKEN=...
-   
-   uvicorn main:app --reload
-   ```
-
-3. **Frontend Setup**
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-4. Open `http://localhost:3000` and start exploring codebases!
-
-## Use as MCP Server
-
-Groundwork can be run as a local Model Context Protocol (MCP) server, allowing AI assistants like Claude Desktop and Cursor to use its grounded architecture analysis tools directly.
-
-### Claude Desktop Configuration
-
-Add the following to your `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "groundwork": {
-      "command": "python",
-      "args": ["mcp_server.py"],
-      "cwd": "/absolute/path/to/GROUNDWORK/backend",
-      "env": {
-        "GEMINI_API_KEY": "your_key",
-        "GROQ_API_KEY": "your_key",
-        "GITHUB_TOKEN": "your_token"
-      }
-    }
-  }
-}
+```sh
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r backend/requirements.txt -r backend/bench/requirements.txt
+make api
 ```
+
+Open [the app](http://127.0.0.1:3001) and paste `https://github.com/pallets/click/issues/3903`. To repeat the live smoke test, enter `2247b35ea1c47c727d7a06e51fa280e12a863ff6` under **Options**. Leaving it blank resolves the current default branch. A repository URL also works, with an optional issue number. Only public repositories are supported. GitHub may rate-limit anonymous access.
+
+The API binds to [127.0.0.1 on port 8000](http://127.0.0.1:8000/api/health). The default web build calls `http://localhost:8000`. Set `NEXT_PUBLIC_API_URL` before building for another API origin and allow the exact web origin in `GROUNDWORK_ORIGINS`. Run the API from one process. Environment variables come from the server process. No dotenv file is loaded.
+
+### Optional local drafting
+
+Start a trusted loopback model following the [inference instructions](docs/benchmark/README.md#exact-inference-setup), then restart the API with its exact model alias. Groundwork uses structured JSON at `127.0.0.1:8089/v1/chat/completions`. Keep the model server local and stop it when finished.
+
+```sh
+mkdir -p .local
+GROUNDWORK_PROVIDER=local GROUNDWORK_MODEL=qwen2.5-coder-1.5b-q4_k_m \
+  GROUNDWORK_TRACE=../.local/trace.jsonl make api
+```
+
+The [server-only configuration](backend/.env.template) also supports an explicitly authorized paid OpenAI endpoint with [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). Paid requests require a separate opt-in, model and key. This path has no live validation here. Never put a secret in the browser or point an unauthenticated public API at billable inference.
+
+## What the evaluation found
+
+Out of 30 historical Python issues across five repositories, the first three files included an accepted edit location in **18 cases using lexical ranking**, 19 with graph expansion and 8 with keyword search. Five separate pilot issues preceded the comparison.
+
+| Question | Evidence | Decision |
+| --- | --- | --- |
+| Does the graph help? | Two wins and one loss against lexical ranking. The paired 95% interval spans −6.7 to +16.7 percentage points. | Default to lexical ranking. Keep graph expansion as a measured alternative. |
+| Is a matching quote enough? | All 90 lexical top-three quotes matched the archives. They showed only 25 of 205 original lines changed in the accepted patches. | Present the source as a lead. Report omissions and expose exact lines. |
+| Can Git prove a fix? | In one replay, nine edits applied. Source review found defects in all nine, including a new two-function cycle. | Reject those classes of edit. Keep application separate from reproduction, regression and suite results. |
+| How many issues are confirmed fixed? | Zero confirmed. None of the historical suites ran in a vetted sandbox. | Withhold claims about repair accuracy, cost per resolution and developer time saved. |
+
+The final 1.5B development replay produced **12 applying drafts in 90 assignments**. Six touched an accepted file. Three changed an old line also edited by the accepted patch. These three assignments covered two issues. No correction produced an additional applying draft. The [downloadable example](frontend/evidence/mobile-replay.png) is one of those two issues.
+
+See [per-issue results, latency, tokens, costs, failed drafts and uncertainty](docs/benchmark/README.md). Later runs on these same issues are development diagnostics. They cannot serve as fresh held-out results.
+
+```sh
+make evaluate
+# With the matching local model already serving
+GROUNDWORK_MODEL=qwen2.5-coder-1.5b-q4_k_m make evaluate-model
+```
+
+The first command verifies the manifest, acquires missing pinned public data and runs retrieval, reporting and a source audit. The second also generates edits and independently rechecks saved diffs against the archives. Results go in a new `.local/bench/run.*` each time. An incomplete assignment or candidate pending independent checks gives a nonzero exit. No upstream code runs. Keep evaluator data outside any solver tools.
+
+## How it works
+
+1. [Acquisition](backend/ingestor.py) validates GitHub URLs, public visibility, issue identity and a full commit. It checks the [tree](https://docs.github.com/en/rest/git/trees), file sizes and blob IDs. The sample is capped at 128 files, 128 KiB each and 4 MiB total. Oversized files, excluded paths, parse failures and unresolved calls are visible limitations.
+2. [Mapping](backend/cartographer.py) uses Python AST and Tree-sitter for JavaScript and TypeScript. [Retrieval](backend/retrieval.py) ranks paths and code using issue terms, symbols, test and traceback hints and optional static connections. Dynamic dispatch and incomplete imports limit the graph. JS and TS have source review only.
+3. [Evidence checks](backend/evidence.py) bind each observation to a revision, file fingerprint, line range and literal quotation. A definition proves existence. Behaviour remains an inference. [Source questions](backend/pipeline.py) return ranked evidence. The downloadable Markdown describes the pre-draft analysis.
+4. [Storage](backend/cache_manager.py) uses SQLite and independent random analysis IDs. Cache identity includes the exact issue, visibility, revision, language, ranker and implementation and model configuration. Metadata lookup failures stop the request. Explicit links restore stored analyses for up to 24 hours, subject to a 24-snapshot and 96-draft limit. Each compressed snapshot is capped at 8 MiB. Refresh creates a new ID and preserves explicit revision pins.
+5. [Drafting](backend/contribution_drafter.py) sends up to three numbered Python excerpts to the [model](backend/provider.py). It gets one line selection and one replacement, with at most one correction. Local code validates the unique anchor, builds the diff and checks Git output against expected bytes in a temporary directory. Generated changes can still be wrong. No automatic submission, repository installation or test execution is available.
+6. [OpenTelemetry](backend/telemetry.py) emits nested metadata spans. The optional JSONL export rotates at 4 MiB with two backups. It excludes prompts, source, keys and model reasoning. [Example trace](docs/benchmark/model-trace.jsonl) · [Instrumentation reference](https://opentelemetry.io/docs/languages/python/instrumentation/).
+
+## Verify and release
+
+With both dependency sets installed, run `make check` from the root with no server on port 3191. On macOS install Google Chrome. On Linux install the Playwright browser and its OS dependencies with `(cd frontend && npx playwright install --with-deps chromium)`. CI exercises synthetic failures and offline cases. The separate opt-in live test is `(cd frontend && node scripts/live-smoke.mjs)` with the local API and frontend running.
+
+This branch is suitable for a local source-review demo. Public release requires an abuse-control and data-retention review. Validating repairs requires trusted isolated execution, and the [five-developer study](docs/benchmark/reviewers.md) still needs independent volunteers. See the [change rationale, release checklist and rollback](docs/verification.md) and [exact changed ranges](docs/changed-lines.txt).

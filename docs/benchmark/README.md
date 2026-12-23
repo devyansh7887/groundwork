@@ -119,7 +119,7 @@ For the 1.5B diagnostics and release code, use the alternative command below wit
 llama-server -m qwen2.5-coder-1.5b-instruct-q4_k_m.gguf -c 8192 -np 1 --host 127.0.0.1 --port 8089 -a qwen2.5-coder-1.5b-q4_k_m --no-ui --seed 872
 ```
 
-This loopback server has no authentication. Stop it after use. The local solver saves exact diffs only under ignored `.local/bench/drafts`. They may include third-party code. The committed records contain hashes and no patch content. Run `python -m bench.recheck locked ../.local/bench/solver-locked.jsonl` after generation to verify your saved diffs without running project code. A different model run can yield different hashes.
+This loopback server has no authentication. Stop it after use. The local solver saves exact diffs only under ignored `.local/bench/drafts`. They may include third-party code. These benchmark records contain hashes and no patch content. The separate [licensed UI replay](../../frontend/src/recording.json) includes one public pytest diff from the live API run. Run `python -m bench.recheck locked ../.local/bench/solver-locked.jsonl` after generation to verify your saved diffs without running project code. A different model run can yield different hashes.
 
 ## What was frozen
 

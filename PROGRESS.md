@@ -2,7 +2,8 @@
 
 Base `6e039ca1a8dd403d3babb071a49da400184fa1d1` on main. Local branch
 `feature/issue-workbench-6e039ca`. Kit kept outside Git. No push, deployment,
-paid inference, repository execution or contact with maintainers.
+paid inference, historical test execution or contact with maintainers.
+See the packaging incident and its mitigation below.
 
 ## Acceptance criteria set before implementation
 
@@ -72,3 +73,11 @@ separately from retrieval. Require independent execution evidence for a solve.
 - dfa4755 passed 205 backend tests in 1.66s and 34 browser tests in 18.4s in the independent clone. The verifier reproduced rejection of all four previously saved pytest-7236 artifacts. Results include 12 applying drafts across 90 assignments, 3 on accepted old lines, zero runtime-confirmed solves. The guard run returned exit 2 as expected for pending runner results. The original audit reproduced exactly.
 - While packaging, Python started importing an ignored pinned Click types.py in place of stdlib types. It failed at the typing import on line 9. No Click function or historical test ran. Verified the three saved file digests and moved them and cached bytecode to data filenames outside the import path. Packaging now uses isolated Python with bytecode disabled. See docs/verification.md.
 - The live pytest 6189 model API test on dfa4755 selected python.py first, returned the same diff digest as the graph benchmark, and downloaded identical bytes. The original license is MIT. Add an offline replay with pinned excerpts, real model result and checks, issue paraphrase and license. Acceptance is an unchanged downloadable digest, no external traffic, evidence navigation, warning and explicit unavailable runtime checks on both widths. Keep the separate synthetic Click example and all its tests.
+
+## Final handoff
+
+- `c8016c6` adds a real pytest draft replay. The original live download, benchmark graph result and offline download share a SHA-256 digest. Independent review confirmed the pinned excerpts and MIT notice. The live path used 2,206 model tokens. The hand-authored Click example remains labelled separately.
+- Clean clone, Python 3.11.18 and Node 24.24.0. `make check` passed pip check, Ruff, 205 pytest cases in 1.51s, ESLint with zero warnings, TypeScript, Next production build and 36 Playwright cases in 13.7s. The 13 contract tests passed separately. Offline replay took 146 ms desktop and 137 ms mobile. [Full output](docs/local-checks.txt).
+- `make evaluate` passed. The final `make evaluate-model` returned 2 with all 105 assigned rows retained and 12 unverified drafts across the 90 non-pilot assignments. The quote audit matched byte for byte. No independent resolutions. [Results](docs/benchmark/README.md).
+- [Exact changed paths and inclusive line ranges](docs/changed-lines.txt) · [Run, release and rollback checks](docs/verification.md). The local model server was stopped. The preview is keyless. Main and production are unchanged.
+- Next evidence requires separately approved, digest-pinned isolated environments and signed operator results. Verify the reference before and after, then adjudicate the 12 pending candidates using the evidence contract. Run a new locked comparison on fresh issues before making new generalization claims. The five-developer study requires independent consent and participation. No outreach or deployment was performed.
