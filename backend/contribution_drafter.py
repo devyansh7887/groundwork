@@ -12,6 +12,7 @@ from difflib import unified_diff
 from pathlib import Path
 
 import provider
+from edit_checks import guard
 from ingestor import safe_path
 from prompt_guard import sanitize_content
 from telemetry import stage
@@ -134,10 +135,7 @@ def make_patch(
             raise ValueError(
                 "No executable replacement. A bare value has no clear effect."
             )
-    if ast.dump(old) == ast.dump(new):
-        raise ValueError(
-            "No executable change. Comments or whitespace alone are insufficient."
-        )
+    guard(old, new, path, source, revised)
 
     def physical(text: str) -> list[str]:
         rows = text.split("\n")

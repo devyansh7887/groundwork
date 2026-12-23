@@ -202,7 +202,26 @@ async def qa(req: Question):
 
 
 @app.post("/api/draft", dependencies=[Depends(budget)])
-async def draft(req: Snapshot):
+async def draft(req: Snapshot, request: Request):
+    try:
+        async with asyncio.timeout(75), pipeline.slots:
+            worker = asyncio.create_task(propose(req))
+            try:
+                while not worker.done():
+                    if await request.is_disconnected():
+                        raise Problem("Client disconnected. Draft cancelled.", 499)
+                    await asyncio.wait({worker}, timeout=0.15)
+                return worker.result()
+            finally:
+                if not worker.done():
+                    worker.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await worker
+    except TimeoutError:
+        raise Problem("Draft deadline exceeded. Retry later.", 504) from None
+
+
+async def propose(req: Snapshot):
     data = await asyncio.to_thread(cache.get, req.analysis_id)
     ctx = data["context"]
     if not ctx["issue"]:

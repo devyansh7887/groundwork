@@ -10,7 +10,8 @@ from bench.adjudicate import HASH, require
 from bench.corpus import CACHE, DOCS, applies, digest, manifest, paths, snapshot
 from bench.report import join
 from bench.run import select_sources
-from contribution_drafter import eligible
+from contribution_drafter import eligible, model_input
+from evidence import check_all
 from retrieval import build_index, rank
 
 
@@ -69,7 +70,19 @@ def replay(split: str, attempts: Path) -> dict:
                 index, files, query, spec["arms"][arm], limit=spec["ranking_limit"]
             )
             require([w["path"] for w in windows[:3]] == row["top3"], "ranking mismatch")
-            permitted = [w["path"] for w in windows if eligible(w["path"])][:3]
+            if not any(a.get("patch") for a in row.get("attempts", [])):
+                continue
+            items = [
+                dict(
+                    w,
+                    sha=task["sha"],
+                    kind="definition" if w.get("symbol") else "excerpt",
+                )
+                for w in windows
+            ]
+            checked = check_all(files, index, task["sha"], items)
+            payload = model_input(checked, {"title": "", "body": ""})
+            permitted = [w["path"] for w in payload["sources"]]
             for i, attempt in enumerate(row.get("attempts", [])):
                 if key := attempt.get("patch"):
                     path, ok = recheck(key, CACHE / "drafts", raw, permitted)

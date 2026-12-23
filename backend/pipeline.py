@@ -26,6 +26,8 @@ VERSION = hashlib.sha256(
             "pipeline",
             "provider",
             "contribution_drafter",
+            "edit_checks",
+            "prompt_guard",
         )
     )
 ).hexdigest()

@@ -319,3 +319,28 @@ def test_close_on_unexpected_error(hub, monkeypatch):
     monkeypatch.setattr(hub, "respond", broken)
     result = run()
     assert result["code"] == 500 and "DO_NOT_LOG" not in result["message"]
+
+
+@pytest.mark.asyncio
+async def test_draft_disconnect_cancels_worker(monkeypatch):
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    class Connection:
+        async def is_disconnected(self):
+            await started.wait()
+            return True
+
+    async def pending(_):
+        try:
+            started.set()
+            await asyncio.Event().wait()
+        finally:
+            cancelled.set()
+
+    monkeypatch.setattr(main, "propose", pending)
+    with pytest.raises(ingestor.Problem) as failure:
+        await asyncio.wait_for(
+            main.draft(main.Snapshot(analysis_id="a" * 48), Connection()), 1
+        )
+    assert failure.value.code == 499 and cancelled.is_set()

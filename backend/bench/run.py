@@ -27,7 +27,14 @@ def configuration(spec: dict, model: str | None) -> dict:
         "bench/corpus.py",
     ]
     if model:
-        files.extend(["contribution_drafter.py", "provider.py", "prompt_guard.py"])
+        files.extend(
+            [
+                "contribution_drafter.py",
+                "provider.py",
+                "prompt_guard.py",
+                "edit_checks.py",
+            ]
+        )
     return {
         "manifest": digest(spec),
         "model": model,
@@ -107,6 +114,8 @@ async def generate(
                     "Both versions": "syntax",
                     "No executable": "no_change",
                     "Git rejected": "apply",
+                    "New call": "call_cycle",
+                    "Lost return,": "lost_statement",
                     "Unknown identifier.": "identifier",
                 }.get(" ".join(error.split()[:2]), "other" if error else None),
                 "tokens": attempt.get("tokens"),

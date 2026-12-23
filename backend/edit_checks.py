@@ -1,0 +1,71 @@
+"""Conservative rejection checks for short edits. They do not establish correctness."""
+
+import ast
+from collections import Counter, defaultdict
+
+from retrieval import build_index
+
+
+def effects(tree: ast.Module) -> Counter:
+    """Keep return/yield statements and destinations of assignments in a small fix."""
+    result = Counter()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Return, ast.Yield, ast.YieldFrom)):
+            result[type(node).__name__] += 1
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            for target in (
+                node.targets if isinstance(node, ast.Assign) else [node.target]
+            ):
+                result[ast.dump(target)] += 1
+    return result
+
+
+def links(path: str, text: str) -> set[tuple[str, str]]:
+    index = build_index({path: text})
+    if index["skipped"]:
+        raise ValueError("Source complexity prevents safe static review.")
+    return {
+        (call["caller"], call["target"])
+        for call in index["calls"]
+        if call["caller"] and call["target"] and call["target_file"] == path
+    }
+
+
+def guard(
+    old: ast.Module, new: ast.Module, path: str, source: str, revised: str
+) -> None:
+    # Operate on parsed copies. A multiline docstring can change far from its first line.
+    for tree in (old, new):
+        for node in ast.walk(tree):
+            if (
+                isinstance(
+                    node,
+                    (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef),
+                )
+                and ast.get_docstring(node, clean=False) is not None
+            ):
+                node.body.pop(0)
+    if ast.dump(old) == ast.dump(new):
+        raise ValueError(
+            "No executable change. Comments, docstrings and formatting do not count."
+        )
+    if effects(old) - effects(new):
+        raise ValueError(
+            "Lost return, yield or assignment. Preserve the surrounding statement."
+        )
+    before, after = links(path, source), links(path, revised)
+    graph = defaultdict(set)
+    for caller, callee in after:
+        graph[caller].add(callee)
+    for caller, callee in after - before:
+        pending = [callee]
+        seen = set()
+        while pending:
+            current = pending.pop()
+            if current == caller:
+                raise ValueError(
+                    "New call cycle within this file. Avoid introducing recursion."
+                )
+            if current not in seen:
+                seen.add(current)
+                pending.extend(graph[current] - seen)

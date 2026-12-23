@@ -205,3 +205,40 @@ def test_no_new_unresolved_names_or_invalid_control_flow():
 def test_bare_values_are_not_fixes(replacement):
     with pytest.raises(ValueError):
         drafter.make_patch({PATH: SOURCE}, [window()], edit(after=replacement))
+
+
+@pytest.mark.parametrize(
+    "src, before, after, error",
+    [
+        (
+            'def f():\n    """Docs\n    change me\n    """\n    return 1\n',
+            "change me",
+            "wrong",
+            "No executable",
+        ),
+        (
+            "def f():\n    return print(1)\n",
+            "return print(1)",
+            "print(1)",
+            "Lost return",
+        ),
+        ("def f():\n    x = 1\n    return x\n", "x = 1", "y = 1", "Lost return"),
+        (
+            "class X:\n    def a(self): return 0\n    def b(self): return self.a()\n",
+            "return 0",
+            "return self.b()",
+            "cycle",
+        ),
+        (
+            "def a(): return 1\ndef b(): return a()\ndef c(): return b()\na()\nb()\nc()\n",
+            "return 1",
+            "return c()",
+            "cycle",
+        ),
+    ],
+)
+def test_static_risk_guards(src, before, after, error):
+    with pytest.raises(ValueError, match=error):
+        drafter.make_patch(
+            {PATH: src}, [window(source=src)], edit(before=before, after=after)
+        )
