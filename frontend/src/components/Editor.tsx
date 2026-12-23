@@ -1,0 +1,95 @@
+import { CodeXml, ExternalLink, FileDiff, FileCode2, Download, LoaderCircle } from "lucide-react";
+import { API, permalink, type Analysis, type Draft, type Source } from "@/api";
+
+const words = /(#.*$|\/\/.*$|"[^"\n]*"|'[^'\n]*'|\b(?:def|class|return|if|else|elif|import|as|from|try|except|for|while|in|not|is|await|async|const|let|function|export|type|None|True|False|false|true|self)\b|\b[a-zA-Z_]\w*(?=\())/g;
+
+function Highlight({ text }: { text: string }) {
+  if (text.length > 600) return text;
+  return text.split(words).map((token, index) => {
+    if (index % 2 === 0) return token;
+    const kind = /^[#/]/.test(token) ? "comment" : /^['"]/.test(token) ? "string"
+      : /^(self|None|True|False|true|false)$/.test(token) ? "value"
+      : /^(def|class|return|if|else|elif|import|as|from|try|except|for|while|in|not|is|await|async|const|let|function|export|type)$/.test(token) ? "keyword" : "function";
+    return <span key={index} className={kind}>{token}</span>;
+  });
+}
+
+function Patch({ diff }: { diff: string }) {
+  return <pre className="source" tabIndex={0} aria-label="Unified diff"><code>
+    {diff.replace(/\n$/, "").split("\n").map((line, index) => {
+      const kind = /^(--- |\+\+\+ |@@)/.test(line) ? "meta" : line[0] === "+" ? "added" : line[0] === "-" ? "removed" : "";
+      return <span key={index} className={"row " + kind}>{line}</span>;
+    })}
+  </code></pre>;
+}
+
+export function Excerpt({ snapshot, file }: { snapshot: Analysis; file: Source }) {
+  return <>
+    <div className="filename">
+      <FileCode2 /><bdi>{file.path}</bdi>
+      <a href={permalink(snapshot, file)} target="_blank" rel="noreferrer" aria-label={"L" + file.start + "–" + file.end + " on GitHub"}>
+        L{file.start}–{file.end}<ExternalLink />
+      </a>
+    </div>
+    <pre className="source" tabIndex={0} aria-label="Pinned source"><code>
+      {file.quote.split("\n").map((text, offset) => {
+        const line = offset + file.start;
+        const focus = snapshot.analysis_id === "example" && line === 470;
+        return <span className={"row" + (focus ? " focus" : "")} key={line}>
+          <a href={permalink(snapshot, file, line)} target="_blank" rel="noreferrer" aria-label={"Open line " + line + " on GitHub"}>{line}</a>
+          <Highlight text={text} />
+        </span>;
+      })}
+    </code></pre>
+  </>;
+}
+
+type EditorProps = {
+  snapshot: Analysis; file?: Source; draft?: Draft; diff: boolean;
+  switchView: (diff: boolean) => void; generate: () => void; busy: boolean;
+};
+
+export function Editor({ snapshot, file, draft, diff, switchView, generate, busy }: EditorProps) {
+  const manual = snapshot.analysis_id === "example";
+  const ready = snapshot.issue && snapshot.provider && !!snapshot.files.length;
+  const blocked = !snapshot.issue ? "Choose a Python issue to draft a patch."
+    : snapshot.files.length && !snapshot.files.some(item => item.path.endsWith(".py"))
+    ? "Drafting needs a Python implementation. JavaScript and TypeScript support source review only."
+    : snapshot.checks.find(check => check.name === "Generated")?.reason
+      ?? (!snapshot.provider ? "No model provider is configured." : "Drafting needs at least one source excerpt.");
+  const url = draft && (manual ? "data:text/x-diff;charset=utf-8," + encodeURIComponent(draft.diff)
+    : API + "/api/analysis/" + snapshot.analysis_id + "/draft/" + draft.draft_id);
+  return <>
+    <div className="views">
+      <button aria-pressed={!diff} onClick={() => switchView(false)}><CodeXml />Source</button>
+      <button aria-pressed={diff} onClick={() => switchView(true)}><FileDiff />Draft diff</button>
+    </div>
+    {!diff && (file ? <>
+      <Excerpt key={file.path + file.start} snapshot={snapshot} file={file} />
+      <div className="detail">
+        <h3><span className={"label " + file.status}>{file.status}</span><bdi>{file.symbol || "File excerpt"}</bdi></h3>
+        {file.claim && <p>{file.claim}</p>}
+        <p>{file.detail || file.reason}</p>
+        {!manual && file.detail && file.reason !== file.detail && <p>{file.reason}</p>}
+      </div>
+    </> : <p className="detail">No matching source windows. Review the scope and try another issue.</p>)}
+    {diff && (draft ? <>
+      {draft.diff && <Patch diff={draft.diff} />}
+      <div className="detail">
+        {draft.attempts.length > 1 && <details><summary>First attempt</summary>
+          <p>{draft.attempts[0].error || "See the original draft below."}</p>
+          {draft.attempts[0].diff && <Patch diff={draft.attempts[0].diff} />}
+        </details>}
+        {draft.diff ? <a className="button" href={url} download="groundwork-untested.patch"><Download />Download untested draft</a>
+          : <p role="status">No patch available. {draft.attempts.at(-1)?.error || "Review the checks."}</p>}
+        <p>{manual ? "Hand-authored example. " : ""}Inspect every change and run tests in isolation before use.</p>
+      </div>
+    </> : <div className="detail">
+      {!ready ? <p>Drafting unavailable. {blocked}</p>
+        : <>
+          <p>Send this issue and its source windows to the configured model. Repository tests will remain unavailable without a sandbox.</p>
+          <button className="primary" onClick={generate} disabled={busy}>{busy && <LoaderCircle className="spin" />}Generate draft</button>
+        </>}
+    </div>)}
+  </>;
+}

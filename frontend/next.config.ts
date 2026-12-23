@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  }
+  poweredByHeader: false,
+  async redirects() {
+    return [{ source: "/analyze", destination: "/", permanent: false }];
+  },
 };
 
 export default nextConfig;

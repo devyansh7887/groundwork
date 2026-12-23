@@ -1,0 +1,135 @@
+{
+  "analysis": {
+    "analysis_id": "example",
+    "sha": "2247b35ea1c47c727d7a06e51fa280e12a863ff6",
+    "repo_url": "https://github.com/pallets/click",
+    "from_cache": false,
+    "warnings": [],
+    "arm": "manual",
+    "provider": false,
+    "edges": [],
+    "issue": {
+      "title": "Atomic writes overwrite files on error",
+      "number": 3903,
+      "body": "A write fails inside a context manager. Click still replaces the original file with partial output."
+    },
+    "files": [
+      {
+        "path": "src/click/_compat.py",
+        "start": 466,
+        "end": 471,
+        "quote": "    def close(self, delete: bool = False) -> None:\n        if self.closed:\n            return\n        self._f.close()\n        os.replace(self._tmp_filename, self._real_filename)\n        self.closed = True",
+        "symbol": "_AtomicFile.close",
+        "reason": "Source excerpt",
+        "status": "observed",
+        "detail": "Line 470 calls os.replace without checking the delete flag."
+      },
+      {
+        "path": "src/click/_compat.py",
+        "start": 479,
+        "end": 485,
+        "quote": "    def __exit__(\n        self,\n        exc_type: type[BaseException] | None,\n        exc_value: BaseException | None,\n        tb: TracebackType | None,\n    ) -> None:\n        self.close(delete=exc_type is not None)",
+        "symbol": "_AtomicFile.__exit__",
+        "reason": "Source excerpt",
+        "status": "observed",
+        "detail": "Line 485 passes delete=True when an exception leaves the context."
+      },
+      {
+        "path": "src/click/utils.py",
+        "start": 417,
+        "end": 427,
+        "quote": "    if lazy:\n        return t.cast(\n            \"t.IO[t.Any]\", _LazyFile(filename, mode, encoding, errors, atomic=atomic)\n        )\n\n    f, should_close = open_stream(filename, mode, encoding, errors, atomic=atomic)\n\n    if not should_close:\n        f = t.cast(\"t.IO[t.Any]\", _KeepOpenFile(f))\n\n    return f",
+        "symbol": "open_file",
+        "reason": "Source excerpt",
+        "status": "observed",
+        "detail": "The eager path passes atomic to open_stream at line 422."
+      },
+      {
+        "path": "src/click/types.py",
+        "start": 1004,
+        "end": 1008,
+        "quote": "                return t.cast(\"t.IO[t.Any]\", lf)\n\n            f, should_close = open_stream(\n                value, self.mode, self.encoding, self.errors, atomic=self.atomic\n            )",
+        "symbol": "File.convert",
+        "reason": "Source excerpt",
+        "status": "observed",
+        "detail": "File.convert also forwards the atomic option to open_stream."
+      }
+    ],
+    "checks": [
+      {
+        "name": "Draft generated",
+        "status": "pass",
+        "ms": null,
+        "reason": "Built from a hand-authored replacement against the pinned file."
+      },
+      {
+        "name": "Patch applies",
+        "status": "pass",
+        "ms": 10,
+        "reason": "git apply --check exited 0 against the original _compat.py."
+      },
+      {
+        "name": "Bug reproduced",
+        "status": "not_run",
+        "ms": null,
+        "reason": "No execution of the upstream example."
+      },
+      {
+        "name": "Regression fixed",
+        "status": "not_run",
+        "ms": null,
+        "reason": "No before-and-after test results."
+      },
+      {
+        "name": "Suite clean",
+        "status": "unavailable",
+        "ms": null,
+        "reason": "This example has no isolated test runner."
+      }
+    ],
+    "summary": "An exception may leave partial output in place of the original. The draft discards the temporary file on error."
+  },
+  "draft": {
+    "diff": "--- a/src/click/_compat.py\n+++ b/src/click/_compat.py\n@@ -467,7 +467,10 @@\n         if self.closed:\n             return\n         self._f.close()\n-        os.replace(self._tmp_filename, self._real_filename)\n+        if delete:\n+            os.unlink(self._tmp_filename)\n+        else:\n+            os.replace(self._tmp_filename, self._real_filename)\n         self.closed = True\n \n     def __getattr__(self, name: str) -> t.Any:\n",
+    "checks": [
+      {
+        "name": "Draft generated",
+        "status": "pass",
+        "ms": null,
+        "reason": "Built from a hand-authored replacement against the pinned file."
+      },
+      {
+        "name": "Patch applies",
+        "status": "pass",
+        "ms": 10,
+        "reason": "git apply --check exited 0 against the original _compat.py."
+      },
+      {
+        "name": "Bug reproduced",
+        "status": "not_run",
+        "ms": null,
+        "reason": "No execution of the upstream example."
+      },
+      {
+        "name": "Regression fixed",
+        "status": "not_run",
+        "ms": null,
+        "reason": "No before-and-after test results."
+      },
+      {
+        "name": "Suite clean",
+        "status": "unavailable",
+        "ms": null,
+        "reason": "This example has no isolated test runner."
+      }
+    ],
+    "attempts": [
+      {
+        "diff": "--- a/src/click/_compat.py\n+++ b/src/click/_compat.py\n@@ -467,7 +467,10 @@\n         if self.closed:\n             return\n         self._f.close()\n-        os.replace(self._tmp_filename, self._real_filename)\n+        if delete:\n+            os.unlink(self._tmp_filename)\n+        else:\n+            os.replace(self._tmp_filename, self._real_filename)\n         self.closed = True\n \n     def __getattr__(self, name: str) -> t.Any:\n",
+        "error": null,
+        "applies": true
+      }
+    ],
+    "draft_id": "manual"
+  }
+}
