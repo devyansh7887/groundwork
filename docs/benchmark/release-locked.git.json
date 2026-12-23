@@ -1,0 +1,175 @@
+{
+  "summary": {
+    "baseline": {
+      "assigned": 30,
+      "first_applied": 4,
+      "repaired_applied": 0,
+      "applied_assignments": 4,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "anchor": 3,
+        "syntax": 10,
+        "no_change": 3,
+        "lost_statement": 4,
+        "incomplete_or_abstained": 6
+      },
+      "applied_on_accepted_line": 0
+    },
+    "groundwork": {
+      "assigned": 30,
+      "first_applied": 5,
+      "repaired_applied": 0,
+      "applied_assignments": 5,
+      "applied_on_accepted_path": 4,
+      "failed_proposals": {
+        "no_change": 9,
+        "syntax": 15,
+        "lost_statement": 4,
+        "incomplete_or_abstained": 10,
+        "anchor": 10,
+        "lost_call": 1,
+        "imports": 1
+      },
+      "applied_on_accepted_line": 2
+    },
+    "no_graph": {
+      "assigned": 30,
+      "first_applied": 3,
+      "repaired_applied": 0,
+      "applied_assignments": 3,
+      "applied_on_accepted_path": 2,
+      "failed_proposals": {
+        "syntax": 18,
+        "lost_statement": 3,
+        "no_change": 10,
+        "imports": 2,
+        "anchor": 11,
+        "incomplete_or_abstained": 9,
+        "lost_call": 1
+      },
+      "applied_on_accepted_line": 1
+    }
+  },
+  "checks": [
+    {
+      "case": "pytest-dev__pytest-5787",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "b4b06a76e8575b114515fc073f400b6b894b34c47a71ea5dfc0328912028f743",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "pytest-dev__pytest-5787",
+      "arm": "no_graph",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "b4b06a76e8575b114515fc073f400b6b894b34c47a71ea5dfc0328912028f743",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "psf__requests-2317",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "38ae4f2ffe547a1a3366ea472a4307d7d8dfd8948972a1aefcbe46df0e843284",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": true
+    },
+    {
+      "case": "psf__requests-2317",
+      "arm": "no_graph",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "38ae4f2ffe547a1a3366ea472a4307d7d8dfd8948972a1aefcbe46df0e843284",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": true
+    },
+    {
+      "case": "pydata__xarray-3677",
+      "arm": "baseline",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "f10f9062de5ccbdb4c07a72b2e9c1024b38d82a96419bcad1939c445c97c7d3f",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "pytest-dev__pytest-6202",
+      "arm": "baseline",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "54907129d12f995997db71b52b49ba914df9185e6d6478cb497ec52e23e25374",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "pytest-dev__pytest-6202",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "cc582843ed03adfdf866786c3cc284d72e9de2494c0d88c84e32b348e5d2a286",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": true
+    },
+    {
+      "case": "psf__requests-5414",
+      "arm": "baseline",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "c9bc5b30ca61b8c38a92e7c20fa4658aa93a3f2e12a8f365f7639209e7fd4609",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4075",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "8179c313c704ea6e002d09e9b5c7636653b880f5d7c756daa3d3feb472e6da65",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4075",
+      "arm": "no_graph",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "8179c313c704ea6e002d09e9b5c7636653b880f5d7c756daa3d3feb472e6da65",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "psf__requests-6028",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "2e3116964a37e61f7c2da9e984da6bb5cd2864ed27446780460d91c02d34697c",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4356",
+      "arm": "baseline",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "1c607e223f4d0c5d49041247dbf9813fbebf0d99802fdb5732aca499c3e045bf",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    }
+  ]
+}

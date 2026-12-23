@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, CircleAlert, GitPullRequest, LoaderCircle, Settings2, X } from "lucide-react";
-import { analyze, describe, example, github, restore, revision, type Analysis, type RequestInput } from "@/api";
+import { analyze, describe, example, github, recording, restore, revision, type Analysis, type RequestInput } from "@/api";
 import { Review } from "@/components/Review";
 import { hashRoute, subscribe, navigate } from "@/navigation";
 
@@ -21,6 +21,7 @@ function Help() {
       <p>Python issues can use a configured model. JS and TS are for exploration. Inspect the diff and every check before applying a patch. Groundwork never submits a pull request.</p>
       <h3>What the example shows</h3>
       <p>The Click example is a paraphrased issue with pinned source and a hand-authored draft. Source digests and patch application were checked. No model or repository tests ran.</p>
+      <p>Model replay opens a recorded pytest analysis with a local model draft. The issue is paraphrased. Git applied the change, but repository tests were unavailable.</p>
     </dialog>
   </>;
 }
@@ -34,7 +35,7 @@ function Search({ run, clear }: { run: (input: RequestInput) => void; clear: () 
   return <section className="intro">
     <div className="entry">
       <h1>Find where a GitHub issue needs fixing.</h1>
-      <p>Trace an issue to source lines, inspect a draft patch and see what was tested.</p>
+      <p>Trace a public issue to source lines, inspect a draft patch and see what was tested.</p>
       <form noValidate onInput={() => { clear(); setError(""); }} onSubmit={event => {
         event.preventDefault();
         const repo_url = text.trim();
@@ -63,6 +64,9 @@ function Search({ run, clear }: { run: (input: RequestInput) => void; clear: () 
           <button className="plain accent" type="button" onClick={() => { clear(); navigate("example"); }}>
             Open example <ArrowUpRight />
           </button>
+          <button className="plain" type="button" onClick={() => { clear(); navigate("recording", { view: "diff" }); }}>
+            Model replay <ArrowUpRight />
+          </button>
           <button type="button" className="plain" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}><Settings2 />Options</button>
           <span>Public repositories only</span>
         </div>
@@ -86,6 +90,7 @@ export default function Home() {
   const controller = useRef<AbortController | null>(null);
 
   const snapshot = !route.id || route.id === "example" ? example.analysis
+    : route.id === "recording" ? recording.analysis
     : active?.analysis_id === route.id ? active : undefined;
   const missingId = snapshot ? undefined : route.id;
   const running = !!message;

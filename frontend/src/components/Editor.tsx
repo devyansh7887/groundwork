@@ -34,7 +34,8 @@ export function Excerpt({ snapshot, file }: { snapshot: Analysis; file: Source }
     <pre className="source" tabIndex={0} aria-label="Pinned source"><code>
       {file.quote.split("\n").map((text, offset) => {
         const line = offset + file.start;
-        const focus = snapshot.analysis_id === "example" && line === 470;
+        const focus = (snapshot.analysis_id === "example" && line === 470) ||
+          (snapshot.analysis_id === "recording" && file.path === "src/_pytest/python.py" && line === 289);
         return <span className={"row" + (focus ? " focus" : "")} key={line}>
           <a href={permalink(snapshot, file, line)} target="_blank" rel="noreferrer" aria-label={"Open line " + line + " on GitHub"}>{line}</a>
           <Highlight text={text} />
@@ -57,7 +58,7 @@ export function Editor({ snapshot, file, draft, diff, switchView, generate, busy
     ? "Drafting needs a Python implementation. JavaScript and TypeScript support source review only."
     : snapshot.checks.find(check => check.name === "Generated")?.reason
       ?? (!snapshot.provider ? "No model provider is configured." : "Drafting needs at least one source excerpt.");
-  const url = draft && (manual ? "data:text/x-diff;charset=utf-8," + encodeURIComponent(draft.diff)
+  const url = draft && (manual || snapshot.analysis_id === "recording" ? "data:text/x-diff;charset=utf-8," + encodeURIComponent(draft.diff)
     : API + "/api/analysis/" + snapshot.analysis_id + "/draft/" + draft.draft_id);
   return <>
     <div className="views">

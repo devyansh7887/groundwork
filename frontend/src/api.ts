@@ -1,5 +1,6 @@
 import { z } from "zod";
 import sample from "./example.json";
+import run from "./recording.json";
 
 export const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 export const github = /^https:\/\/github\.com\/(?![^/]*--)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?\/(?!\.+(?:\/|$)|[\w.-]+\.git(?:\/|$))[\w.-]{1,100}(?:\/issues\/([1-9]\d{0,9}))?\/?$/;
@@ -17,7 +18,7 @@ const checks = z.array(z.object({
   status: z.enum(["pass", "fail", "not_run", "unavailable"]),
 }));
 const analysis = z.object({
-  analysis_id: id.or(z.literal("example")), repo_url: z.string().regex(github).refine(url => !github.exec(url)?.[1]),
+  analysis_id: id.or(z.literal("example")).or(z.literal("recording")), repo_url: z.string().regex(github).refine(url => !github.exec(url)?.[1]),
   sha: z.string().regex(revision), revision: z.string().regex(revision).nullable().optional(), from_cache: z.boolean(),
   issue: z.object({ title: z.string(), body: z.string(), number: z.number().int().positive() }).nullable(),
   files: z.array(source), warnings: z.array(z.string()), summary: z.string(),
@@ -30,7 +31,7 @@ const analysis = z.object({
   snapshot.files.every(file => file.sha === snapshot.sha || (snapshot.analysis_id === "example" && !file.sha))
 );
 const draft = z.object({
-  diff: z.string(), checks, draft_id: id.or(z.literal("")).or(z.literal("manual")), sha: z.string().regex(revision).optional(),
+  diff: z.string(), checks, draft_id: id.or(z.literal("")).or(z.literal("manual")).or(z.literal("recorded")), sha: z.string().regex(revision).optional(),
   attempts: z.array(z.object({ diff: z.string(), error: z.string().nullable(), applies: z.boolean() })),
 });
 const answer = z.object({ answer: z.string(), files: z.array(source) });
@@ -47,6 +48,7 @@ export type RequestInput = { analysis_id: string } | {
   repo_url: string; revision?: string; issue_number?: number; arm?: "lexical" | "keyword" | "graph";
 };
 
+export const recording = { analysis: analysis.parse(run.analysis), draft: draft.parse(run.draft), tokens: run.tokens };
 export const example = { analysis: analysis.parse(sample.analysis), draft: draft.parse(sample.draft) };
 
 class ServiceError extends Error {

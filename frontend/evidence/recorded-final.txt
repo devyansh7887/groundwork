@@ -1,0 +1,82 @@
+
+> groundwork-web@1.0.0 lint
+> eslint . --max-warnings 0
+
+
+> groundwork-web@1.0.0 typecheck
+> tsc --noEmit
+
+
+> groundwork-web@1.0.0 build
+> next build
+
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.ts took 13ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 132ms
+  Running TypeScript ...
+  Finished TypeScript in 715ms ...
+  Collecting page data using 4 workers ...
+  Generating static pages using 4 workers (0/3) ...
+✓ Generating static pages using 4 workers (3/3) in 47ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+
+○  (Static)  prerendered as static content
+
+
+> groundwork-web@1.0.0 test:e2e
+> playwright test
+
+
+Running 36 tests using 1 worker
+
+desktop interactive example after Enter (ms) 21
+  ✓   1 [desktop] › e2e/review.spec.ts:71:1 › offline example, provenance, navigation, keyboard, contrast and download (1.1s)
+  ✓   2 [desktop] › e2e/review.spec.ts:121:1 › issue stream, exact follow-ups, draft, source lookup, refresh and restart (654ms)
+  ✓   3 [desktop] › e2e/review.spec.ts:158:1 › reject credentials, invalid SHA and issue number before any request (255ms)
+  ✓   4 [desktop] › e2e/review.spec.ts:175:1 › partial repository analysis, unavailable model and no source (299ms)
+  ✓   5 [desktop] › e2e/review.spec.ts:198:3 › service error 429 with retry (315ms)
+  ✓   6 [desktop] › e2e/review.spec.ts:198:3 › service error 503 with retry (315ms)
+  ✓   7 [desktop] › e2e/review.spec.ts:198:3 › service error 504 with retry (285ms)
+  ✓   8 [desktop] › e2e/review.spec.ts:198:3 › service error 410 with retry (304ms)
+  ✓   9 [desktop] › e2e/review.spec.ts:209:1 › unexpected end of stream (244ms)
+  ✓  10 [desktop] › e2e/review.spec.ts:215:1 › cancel slow connection and ignore a late success (197ms)
+desktop navigation through usable offline diff (ms) 186
+  ✓  11 [desktop] › e2e/review.spec.ts:230:1 › cold navigation to the offline diff (250ms)
+  ✓  12 [desktop] › e2e/review.spec.ts:240:1 › rejected draft preserves citations and the first failure (383ms)
+  ✓  13 [desktop] › e2e/review.spec.ts:262:1 › TypeScript results explain the source-only scope (307ms)
+  ✓  14 [desktop] › e2e/review.spec.ts:273:1 › reject a result from a different repository (241ms)
+  ✓  15 [desktop] › e2e/review.spec.ts:282:1 › stale excerpt rejected, manual example recovers without leaking the failure (260ms)
+  ✓  16 [desktop] › e2e/review.spec.ts:295:1 › live excerpts always require an explicit matching revision (236ms)
+  ✓  17 [desktop] › e2e/review.spec.ts:302:1 › refresh refuses a different issue and keeps the previous source (300ms)
+desktop navigation through model replay (ms) 143
+  ✓  18 [desktop] › e2e/review.spec.ts:314:1 › recorded model run has the exact live draft and no external calls (548ms)
+mobile interactive example after Enter (ms) 4
+  ✓  19 [mobile] › e2e/review.spec.ts:71:1 › offline example, provenance, navigation, keyboard, contrast and download (1.1s)
+  ✓  20 [mobile] › e2e/review.spec.ts:121:1 › issue stream, exact follow-ups, draft, source lookup, refresh and restart (656ms)
+  ✓  21 [mobile] › e2e/review.spec.ts:158:1 › reject credentials, invalid SHA and issue number before any request (259ms)
+  ✓  22 [mobile] › e2e/review.spec.ts:175:1 › partial repository analysis, unavailable model and no source (311ms)
+  ✓  23 [mobile] › e2e/review.spec.ts:198:3 › service error 429 with retry (300ms)
+  ✓  24 [mobile] › e2e/review.spec.ts:198:3 › service error 503 with retry (300ms)
+  ✓  25 [mobile] › e2e/review.spec.ts:198:3 › service error 504 with retry (305ms)
+  ✓  26 [mobile] › e2e/review.spec.ts:198:3 › service error 410 with retry (285ms)
+  ✓  27 [mobile] › e2e/review.spec.ts:209:1 › unexpected end of stream (241ms)
+  ✓  28 [mobile] › e2e/review.spec.ts:215:1 › cancel slow connection and ignore a late success (189ms)
+mobile navigation through usable offline diff (ms) 190
+  ✓  29 [mobile] › e2e/review.spec.ts:230:1 › cold navigation to the offline diff (255ms)
+  ✓  30 [mobile] › e2e/review.spec.ts:240:1 › rejected draft preserves citations and the first failure (438ms)
+  ✓  31 [mobile] › e2e/review.spec.ts:262:1 › TypeScript results explain the source-only scope (306ms)
+  ✓  32 [mobile] › e2e/review.spec.ts:273:1 › reject a result from a different repository (240ms)
+  ✓  33 [mobile] › e2e/review.spec.ts:282:1 › stale excerpt rejected, manual example recovers without leaking the failure (269ms)
+  ✓  34 [mobile] › e2e/review.spec.ts:295:1 › live excerpts always require an explicit matching revision (240ms)
+  ✓  35 [mobile] › e2e/review.spec.ts:302:1 › refresh refuses a different issue and keeps the previous source (300ms)
+mobile navigation through model replay (ms) 126
+  ✓  36 [mobile] › e2e/review.spec.ts:314:1 › recorded model run has the exact live draft and no external calls (598ms)
+
+  36 passed (14.0s)

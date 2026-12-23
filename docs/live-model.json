@@ -1,0 +1,57 @@
+{
+  "request": {
+    "repo_url": "https://github.com/pytest-dev/pytest/issues/6189",
+    "revision": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+    "arm": "graph"
+  },
+  "model": "qwen2.5-coder-1.5b-q4_k_m",
+  "analysis_ms": 21720,
+  "cache_hit": false,
+  "excluded": {
+    "empty or outside sample": 75,
+    "other formats": 247
+  },
+  "top3": [
+    "src/_pytest/python.py",
+    "src/_pytest/terminal.py",
+    "src/_pytest/assertion/rewrite.py"
+  ],
+  "draft_ms": 902,
+  "checks": [
+    {
+      "name": "Generated",
+      "status": "pass",
+      "reason": "Structured edit validated. Review the untested draft.",
+      "ms": 853.89
+    },
+    {
+      "name": "Applies",
+      "status": "pass",
+      "reason": "Git applied the diff to pinned bytes and output matched.",
+      "ms": 23.31
+    },
+    {
+      "name": "Bug reproduced",
+      "status": "unavailable",
+      "reason": "No vetted sandbox attached. Repository code was not run.",
+      "ms": null
+    },
+    {
+      "name": "Regression fixed",
+      "status": "unavailable",
+      "reason": "No vetted sandbox attached. Repository code was not run.",
+      "ms": null
+    },
+    {
+      "name": "Suite clean",
+      "status": "unavailable",
+      "reason": "No vetted sandbox attached. Repository code was not run.",
+      "ms": null
+    }
+  ],
+  "attempts": 1,
+  "tokens": 2206,
+  "usd": 0,
+  "download_matched": true,
+  "patch_sha256": "cc582843ed03adfdf866786c3cc284d72e9de2494c0d88c84e32b348e5d2a286"
+}

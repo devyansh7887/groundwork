@@ -229,8 +229,8 @@ dialog p { color: var(--muted); }
   .query input { font: 16px "Geist Variable", sans-serif; }
   .query input::placeholder { font-size: 13px; }
   .primary { padding: 13px 14px; }
-  .aux { gap: 13px; font-size: 12px; }
-  .aux span { font-size: 11px; text-align: right; }
+  .aux { flex-wrap: wrap; justify-content: space-between; gap: 0 13px; font-size: 12px; }
+  .aux span { display: none; }
   .aux button { gap: 4px; min-height: 38px; }
   .toolbar { padding: 12px 14px; gap: 9px; justify-content: space-between; }
   .crumbs { gap: 8px; }

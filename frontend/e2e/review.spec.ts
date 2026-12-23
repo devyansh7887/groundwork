@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import live from "../../docs/live-model.json";
 import { test, expect, type Page, type Route, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import example from "../src/example.json";
@@ -306,4 +309,37 @@ test("refresh refuses a different issue and keeps the previous source", async ({
   await expect(page.getByRole("main").getByRole("alert")).toContainText("does not match");
   await expect(page.getByLabel("Pinned source")).toBeVisible();
   expect(page.url()).toContain(analysisId);
+});
+
+test("recorded model run has the exact live draft and no external calls", async ({ page }, info) => {
+  const external: string[] = [];
+  await page.route("**/*", route => {
+    if (new URL(route.request().url()).origin === "http://127.0.0.1:3191") return route.continue();
+    external.push(route.request().url());
+    return route.abort();
+  });
+  const start = Date.now();
+  await page.goto("/");
+  await expect(button(page, "Model replay")).toBeInViewport();
+  await button(page, "Model replay").click();
+  await expect(page.getByLabel("Unified diff")).toContainText("+        return s", { useInnerText: true });
+  console.log(info.project.name, "navigation through model replay (ms)", Date.now() - start);
+  await expect(page.getByText(/Recorded · Qwen/)).toContainText(String(live.tokens));
+  await expect(button(page, "Refresh")).toHaveCount(0);
+  await expect(page.getByText("Source license")).toHaveAttribute("href", "/pytest-license.txt");
+  await capture(page, info, "replay");
+  await audit(page);
+  const pending = page.waitForEvent("download");
+  await page.getByText("Download untested draft").click();
+  const artifact = await pending;
+  expect(createHash("sha256").update(await readFile(await artifact.path())).digest("hex")).toBe(live.patch_sha256);
+  await button(page, "Source").click();
+  await expect(page.getByLabel("Open line 289 on GitHub")).toHaveAttribute("href",
+    "https://github.com/pytest-dev/pytest/blob/" + live.request.revision + "/src/_pytest/python.py#L289");
+  await page.reload();
+  await expect(page.getByLabel("Pinned source")).toBeVisible();
+  if (info.project.name === "mobile") await button(page, "checks").click();
+  await expect(page.getByText("Unavailable", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("Pass", { exact: true })).toHaveCount(3);
+  expect(external).toEqual([]);
 });

@@ -4,7 +4,7 @@ import {
   CircleDashed, CircleX, FileCode2, FileText, GitCommitHorizontal, GitFork,
   ListChecks, LockKeyhole, RefreshCw, Search, Tag,
 } from "lucide-react";
-import { API, ask, describe, example, generate, type Analysis, type Answer, type Draft, type RequestInput } from "@/api";
+import { API, ask, describe, example, generate, recording, type Analysis, type Answer, type Draft, type RequestInput } from "@/api";
 import { navigate, type Route } from "@/navigation";
 import { Editor, Excerpt } from "./Editor";
 
@@ -120,8 +120,9 @@ function SourceTools({ snapshot }: { snapshot: Analysis }) {
 export function Review({ snapshot, route, refresh }: Props) {
   const { issue, files, warnings, analysis_id: id } = snapshot;
   const manual = id === "example";
+  const replay = id === "recording";
   const generated = useTask<Draft>();
-  const draft = manual ? example.draft : generated.result;
+  const draft = manual ? example.draft : replay ? recording.draft : generated.result;
   const selected = files[route.index] ? route.index : 0;
   const file = files[selected];
   const repoName = snapshot.repo_url.replace("https://github.com/", "");
@@ -129,7 +130,7 @@ export function Review({ snapshot, route, refresh }: Props) {
   return <section className={"review" + (route.id ? " expanded" : "")} aria-label="Issue review">
     <div className="toolbar">
       <div className="crumbs">
-        {manual && <span className="example"><Tag />Example</span>}
+        {(manual || replay) && <span className="example"><Tag />{manual ? "Example" : "Replay"}</span>}
         <a href={snapshot.repo_url + (issue ? "/issues/" + issue.number : "")} target="_blank" rel="noreferrer">
           <bdi>{repoName}</bdi>{issue && <span>#{issue.number}</span>}<ArrowUpRight />
         </a>
@@ -137,7 +138,8 @@ export function Review({ snapshot, route, refresh }: Props) {
       <a className="sha" href={snapshot.repo_url + "/tree/" + snapshot.sha} title={snapshot.sha} target="_blank" rel="noreferrer">
         <GitCommitHorizontal />{snapshot.sha.slice(0, 8)}
       </a>
-      {manual ? <span className="origin">Recorded source · Hand-authored draft</span> : <>
+      {manual ? <span className="origin">Recorded source · Hand-authored draft</span>
+        : replay ? <span className="origin">Recorded · Qwen2.5-Coder 1.5B · {recording.tokens} tokens</span> : <>
         <span className="origin">{snapshot.from_cache ? "Cache hit" : "Cache miss"} · {snapshot.arm}</span>
         <a href={API + "/api/analysis/" + id + "/report"} download className="plain"><FileText />Report</a>
         <button className="plain" onClick={() => refresh({ analysis_id: id })}><RefreshCw />Refresh</button>
@@ -145,7 +147,7 @@ export function Review({ snapshot, route, refresh }: Props) {
     </div>
     {issue && <p className="mobile-title"><bdi>{issue.title}</bdi></p>}
     {!!warnings.length && <details className="warnings">
-      <summary><CircleAlert />Partial analysis · {warnings.length} scope notes<ChevronDown /></summary>
+      <summary><CircleAlert />Partial analysis · {warnings.length} scope {warnings.length === 1 ? "note" : "notes"}<ChevronDown /></summary>
       <ul>{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>
     </details>}
     <div className="mobile-switch" role="group" aria-label="Review panels">
@@ -173,7 +175,7 @@ export function Review({ snapshot, route, refresh }: Props) {
         {generated.busy && <button onClick={generated.cancel}>Cancel</button>}
         {generated.error && <p className="error detail" role="alert">{generated.error}</p>}
         {snapshot.summary && <div className="detail summary">
-          <h3>{manual ? "Why it matters" : "Analysis summary"}</h3>
+          <h3>{manual || replay ? "Why it matters" : "Analysis summary"}</h3>
           <p>{snapshot.summary}</p>
         </div>}
       </section>
@@ -187,6 +189,9 @@ export function Review({ snapshot, route, refresh }: Props) {
     {manual ? <div className="provenance">
       <span>Paraphrased Click issue • Synthetic draft • No model or repository tests run</span>
       <a href="/click-license.txt" target="_blank" rel="noreferrer">Source license<ArrowUpRight /></a>
+    </div> : replay ? <div className="provenance">
+      <span>Paraphrased pytest issue · Top 3 of 8 results · Graph ranking · No repository tests run</span>
+      <a href="/pytest-license.txt" target="_blank" rel="noreferrer">Source license<ArrowUpRight /></a>
     </div> : <SourceTools snapshot={snapshot} />}
   </section>;
 }

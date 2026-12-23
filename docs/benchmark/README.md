@@ -69,12 +69,54 @@ We ran a separate diagnostic on the exposed data with the same 0.5B model. The [
 
 The [retrieval pilot replay](replay-pilot.jsonl) and [30-case replay](replay-locked.jsonl) matched the original source hashes and top-three paths on all 105 assignments. The quote audit was byte-identical. [Retrieval timing](replay-locked.report.json) includes no model requests.
 
+### Larger model on the same exposed tasks
+
+The following diagnostics use [Qwen2.5-Coder-1.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/tree/f86cb2c1fa58255f8052cc32aeede1b7482d4361). The weight file SHA-256 is `cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046`. We verified the download and used Python 3.11.18 and the same llama.cpp build, context, seed, prompt and budgets. Some checks changed between runs. The laptop also ran other tests during portions of the diagnostics. Compare outcomes within a configuration only.
+
+**At b378839** the [pilot](larger-pilot.jsonl) produced two applying edits. One replaced an import group with an unrelated module. Another referenced an argument from a nested function outside its scope. Neither constitutes a credible fix. The [30-case diagnostic](larger-locked.jsonl) produced the following results.
+
+| Arm | First applied | Total applied | Accepted path | Accepted old line | p50 / p95 seconds | Tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Keyword | 4/30 | 4/30 | 0/30 | 0/30 | 2.292 / 4.218 | 72,050 |
+| Graph | 6/30 | 7/30 | 5/30 | 2/30 | 2.195 / 3.505 | 126,627 |
+| Lexical | 5/30 | 5/30 | 3/30 | 1/30 | 1.597 / 3.507 | 129,834 |
+
+[Configuration](larger-locked.config.json) · [Report](larger-locked.report.json) · [Independent Git checks](larger-locked.git.json) · [Later line audit](larger-locked.overlap.json)
+
+The old-line audit asks whether an applying draft and the accepted diff replace or delete at least one identical pre-fix path and line. It misses insertion-only changes and alternative solutions. A hit can still be wrong. For [Requests issue 2316](https://github.com/psf/requests/issues/2316), two drafts changed the right line but used a generic string conversion where the accepted patch used a compatibility helper. For [pytest issue 6189](https://github.com/pytest-dev/pytest/issues/6189), the graph draft removed a string replacement and returned an earlier join result. That is a promising candidate for isolated testing. Neither result has runtime evidence.
+
+A separate reviewer checked the 18 artifacts including the pilot. Replaying the [original model run](model-locked.overlap.json) and [first review run](review-locked.overlap.json) with the same audit found zero overlapping old lines in either set. The recheck reproduced every previous Git record when excluding the additional fields.
+
+**At 2531ddd** the scope-aware validator rejected both pilot edits. Its [30-case replay](scope-locked.jsonl) produced 4, 6 and 4 applicable drafts in keyword, graph and lexical order. [Report](scope-locked.report.json) · [Line audit](scope-locked.git.json) · [Configuration](scope-locked.config.json). Two pytest drafts replaced the call that runs a test with an assignment to its teardown method. Static inspection showed the problem. We subsequently guarded dropped standalone calls and new direct dynamic execution references. Neither check can guarantee that an edit is safe.
+
+### Release code at dfa4755
+
+**No issue has an independently established fix.** The final [pilot](release-pilot.jsonl) produced no applicable edits across 15 assignments. The [30-case run](release-locked.jsonl) used 142 proposals across all 90 assignments. Twelve first proposals applied. No correction added an applying edit. Three assignments touched an old line changed in the reference patch, covering two distinct issues. Neither the pilot nor the 30 issues are fresh data after development.
+
+| Arm | Top-three hit | Applied first / total | Accepted path | Accepted old line | No draft | Confirmed solves | Pending | p50 / p95 s | Tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Keyword | 8/30 | 4/30 and 4/30 | 0/30 | 0/30 | 26/30 | 0/30 | 4/30 | 0.761 / 1.956 | 72,050 |
+| Graph | 19/30 | 5/30 and 5/30 | 4/30 | 2/30 | 25/30 | 0/30 | 5/30 | 1.433 / 2.507 | 128,970 |
+| Lexical | 18/30 | 3/30 and 3/30 | 2/30 | 1/30 | 27/30 | 0/30 | 3/30 | 1.331 / 2.699 | 134,452 |
+
+[Configuration](release-locked.config.json) · [Report and paired denominators](release-locked.report.json) · [Per-draft Git and line checks, rejection counts](release-locked.git.json) · [One real trace](release-trace.jsonl) · [Pilot checks](release-pilot.git.json)
+
+All 90 rankings completed, with zero provider outages. Local model fees were $0 across 335,472 tokens. Cost per successful resolution is undefined. For each arm all 30 preflight, regression and existing-suite outcomes remain unknown. The 78 no-patch outcomes cannot solve a task. The 12 applying attempts need runner evidence. The paired resolution intervals in the machine report describe only matched known failures. They give no estimate of the difference on unexecuted patches. The report intentionally exits 2 while checks are outstanding.
+
+The [recheck command](../../backend/bench/recheck.py) with `--lines` calculates the additional overlap fields after all model calls for a split. It reopens hashed diffs, validates target scope and runs Git on pristine archive bytes. The separate signed-result report leaves candidate application pending until a trusted runner independently confirms it. A static Git success never sets the signed test outcomes.
+
 ### Exact inference setup
 
-Runs used Python 3.12.16, macOS ARM64, 16 GB RAM, [llama.cpp b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) and [Qwen weights](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/tree/ebb2015119c907b064c512bf053e945850b5875f). The macOS ARM64 archive SHA-256 was `39eb218b6bc096a6697427407d19c45969eb9e2f7eb4e1d1bb767f7807746c0a`. The GGUF SHA-256 was `1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32`. Generation used temperature zero and up to 128 output tokens per call for numbered edits, 384 in the original copy pilot. No guarantee of identical decoding on other hardware. Start a trusted local model in a separate terminal.
+The original 0.5B model runs used Python 3.12.16, macOS ARM64, 16 GB RAM, [llama.cpp b13638](https://github.com/ggml-org/llama.cpp/releases/tag/b13638) and [Qwen weights](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/tree/ebb2015119c907b064c512bf053e945850b5875f). The macOS ARM64 archive SHA-256 was `39eb218b6bc096a6697427407d19c45969eb9e2f7eb4e1d1bb767f7807746c0a`. The GGUF SHA-256 was `1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32`. Generation used temperature zero and up to 128 output tokens per call for numbered edits, 384 in the original copy pilot. No guarantee of identical decoding on other hardware. Start a trusted local model in a separate terminal.
 
 ```sh
 llama-server -m qwen2.5-coder-0.5b-instruct-q4_k_m.gguf -c 8192 -np 1 --host 127.0.0.1 --port 8089 -a qwen2.5-coder-0.5b-q4_k_m --no-webui --seed 872
+```
+
+For the 1.5B diagnostics and release code, use the alternative command below with the separately pinned weight file. Run only one server.
+
+```sh
+llama-server -m qwen2.5-coder-1.5b-instruct-q4_k_m.gguf -c 8192 -np 1 --host 127.0.0.1 --port 8089 -a qwen2.5-coder-1.5b-q4_k_m --no-ui --seed 872
 ```
 
 This loopback server has no authentication. Stop it after use. The local solver saves exact diffs only under ignored `.local/bench/drafts`. They may include third-party code. The committed records contain hashes and no patch content. Run `python -m bench.recheck locked ../.local/bench/solver-locked.jsonl` after generation to verify your saved diffs without running project code. A different model run can yield different hashes.
