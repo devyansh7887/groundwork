@@ -50,7 +50,10 @@ def windows(files: dict, index: dict, query: str, sha: str, arm: str) -> list[di
 
 def view(data: dict) -> dict:
     return dict(
-        data["view"], analysis_id=data["analysis_id"], from_cache=data["from_cache"]
+        data["view"],
+        analysis_id=data["analysis_id"],
+        from_cache=data["from_cache"],
+        revision=data["context"]["revision"],
     )
 
 

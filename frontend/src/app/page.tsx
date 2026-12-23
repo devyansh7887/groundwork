@@ -121,7 +121,7 @@ export default function Home() {
     try {
       const data = await analyze(input, signal, next => {
         if (!signal.aborted && next) setMessage(next);
-      });
+      }, snapshot);
       signal.throwIfAborted();
       setActive(data);
       navigate(data.analysis_id);

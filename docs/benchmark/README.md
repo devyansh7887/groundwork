@@ -51,7 +51,23 @@ In Pylint case 6386 a model replaced a dictionary mutation with a bare value. Gi
 | Graph | 2/30 | 3/30 | 3/30 | 3/30 | 0.793 / 1.410 | 136,807 |
 | Lexical | 3/30 | 4/30 | 3/30 | 4/30 | 0.882 / 1.497 | 135,889 |
 
-The remaining 81 assignments produced no patch. Nine applying drafts still need independent checks. No generated repository code was run. The result supports a source-review workflow with optional experimental drafting.
+The remaining 81 assignments produced no patch. Nine drafts passed Git and received the further review below. No generated repository code was run. The result supports a source-review workflow with optional experimental drafting.
+
+### What happened to those nine drafts
+
+An independent source review found three docstring-only changes, two new call cycles, two dropped returns and two lost assignments. For example, in xarray PR 4075 both Groundwork variants redirected a call in `_weighted_sum` to `_weighted_mean`, which already called `_weighted_sum`. Git had accepted both edits. After the review, an independent verifier replayed the nine saved edits through the stricter checks in fcec08e. All nine were rejected.
+
+We ran a separate diagnostic on the exposed data with the same 0.5B model. The [pilot](guard-pilot.jsonl) and [30-case run](guard-locked.jsonl) produced zero applicable drafts across 15 and 90 assignments respectively. In the latter run all 150 proposals, including corrections, were rejected or abstained. The 90 assignments yielded zero resolutions because no candidate remained. All 90 reproduction, regression and suite outcomes remained unavailable. Total provider fees were $0. Cost per solve is undefined.
+
+| Arm | Applied first / total | p50 / p95 seconds | Tokens |
+| --- | ---: | ---: | ---: |
+| Keyword | 0/30 and 0/30 | 0.453 / 0.820 | 72,072 |
+| Graph | 0/30 and 0/30 | 0.883 / 1.349 | 141,080 |
+| Lexical | 0/30 and 0/30 | 0.869 / 1.479 | 143,018 |
+
+[Guard configuration](guard-locked.config.json) · [Report](guard-locked.report.json) · [Failure counts](guard-locked.git.json) · [Real correction trace](guard-trace.jsonl)
+
+The [retrieval pilot replay](replay-pilot.jsonl) and [30-case replay](replay-locked.jsonl) matched the original source hashes and top-three paths on all 105 assignments. The quote audit was byte-identical. [Retrieval timing](replay-locked.report.json) includes no model requests.
 
 ### Exact inference setup
 

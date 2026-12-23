@@ -7,7 +7,8 @@ const url = "https://github.com/pallets/click/issues/3903";
 const analysisId = "abc123".repeat(8);
 const draftId = "d".repeat(48);
 const snapshot = {
-  ...example.analysis, analysis_id: analysisId, from_cache: true,
+  ...example.analysis, analysis_id: analysisId, from_cache: true, revision: null,
+  files: example.analysis.files.map(file => ({ ...file, sha: example.analysis.sha })),
   provider: true, arm: "lexical", edges: [{ source: "utils.py", target: "_compat.py" }],
 };
 const issueInput = (page: Page) => page.getByLabel("GitHub issue or repository URL");
@@ -173,7 +174,7 @@ test("partial repository analysis, unavailable model and no source", async ({ pa
   await stub(page, async route => {
     calls.push(route.request().postDataJSON());
     return events(route, { type: "result", data: {
-      ...snapshot, files: [], warnings: ["File limit reached"], provider: false,
+      ...snapshot, revision: snapshot.sha, files: [], warnings: ["File limit reached"], provider: false,
     } });
   });
   await page.goto("/");
@@ -286,4 +287,23 @@ test("stale excerpt rejected, manual example recovers without leaking the failur
   await button(page, "Open example").click();
   await expect(page.getByLabel("Pinned source")).toBeVisible();
   await expect(alert).toHaveCount(0);
+});
+
+test("live excerpts always require an explicit matching revision", async ({ page }) => {
+  await stub(page, route => events(route, { type: "result", data: { ...snapshot, files: example.analysis.files } }));
+  await analyze(page);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("incomplete data");
+  await expect(page.getByLabel("Pinned source")).toHaveCount(0);
+});
+
+test("refresh refuses a different issue and keeps the previous source", async ({ page }) => {
+  let calls = 0;
+  await stub(page, route => events(route, { type: "result", data: calls++ ? {
+    ...snapshot, issue: { ...snapshot.issue, number: 8888 }, analysis_id: "e".repeat(48),
+  } : snapshot }));
+  await analyze(page);
+  await button(page, "Refresh").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("does not match");
+  await expect(page.getByLabel("Pinned source")).toBeVisible();
+  expect(page.url()).toContain(analysisId);
 });

@@ -18,13 +18,17 @@ const checks = z.array(z.object({
 }));
 const analysis = z.object({
   analysis_id: id.or(z.literal("example")), repo_url: z.string().regex(github).refine(url => !github.exec(url)?.[1]),
-  sha: z.string().regex(revision), from_cache: z.boolean(),
+  sha: z.string().regex(revision), revision: z.string().regex(revision).nullable().optional(), from_cache: z.boolean(),
   issue: z.object({ title: z.string(), body: z.string(), number: z.number().int().positive() }).nullable(),
   files: z.array(source), warnings: z.array(z.string()), summary: z.string(),
   provider: z.boolean(), arm: z.string(), checks,
   excluded: z.record(z.string(), z.number().nonnegative()).optional(), edge_count: z.number().int().optional(),
   edges: z.array(z.object({ source: z.string(), target: z.string() })),
-}).refine(snapshot => snapshot.files.every(file => !file.sha || file.sha === snapshot.sha));
+}).refine(snapshot =>
+  (snapshot.analysis_id === "example" || snapshot.revision !== undefined) &&
+  (!snapshot.revision || snapshot.revision === snapshot.sha) &&
+  snapshot.files.every(file => file.sha === snapshot.sha || (snapshot.analysis_id === "example" && !file.sha))
+);
 const draft = z.object({
   diff: z.string(), checks, draft_id: id.or(z.literal("")).or(z.literal("manual")), sha: z.string().regex(revision).optional(),
   attempts: z.array(z.object({ diff: z.string(), error: z.string().nullable(), applies: z.boolean() })),
@@ -76,7 +80,7 @@ async function request(path: string, signal: AbortSignal, body?: object) {
   return response;
 }
 
-export async function analyze(input: RequestInput, signal: AbortSignal, progress: (message: string) => void) {
+export async function analyze(input: RequestInput, signal: AbortSignal, progress: (message: string) => void, previous?: Analysis) {
   const response = await request("analyze", signal, input);
   if (!response.body) throw new ServiceError(502, "The service returned an empty response.");
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -102,9 +106,14 @@ export async function analyze(input: RequestInput, signal: AbortSignal, progress
             const number = input.issue_number ?? Number(github.exec(input.repo_url)?.[1] ?? 0);
             if (requested !== item.data.repo_url.toLowerCase() ||
                 number !== (item.data.issue?.number ?? 0) ||
-                (input.revision && input.revision !== item.data.sha)) {
+                item.data.arm !== (input.arm ?? "lexical") ||
+                item.data.revision !== (input.revision ?? null)) {
               throw new ServiceError(502, "The returned snapshot does not match this request.");
             }
+          } else if (!previous || previous.analysis_id !== input.analysis_id ||
+                     previous.repo_url !== item.data.repo_url || previous.issue?.number !== item.data.issue?.number ||
+                     previous.arm !== item.data.arm || previous.revision !== item.data.revision) {
+            throw new ServiceError(502, "The refresh does not match this analysis.");
           }
           return item.data;
         }
@@ -133,7 +142,7 @@ export async function generate({ analysis_id, sha }: Analysis, signal: AbortSign
 
 export async function ask({ analysis_id, sha }: Analysis, question: string, signal: AbortSignal) {
   const result = answer.parse(await (await request("qa", signal, { analysis_id, question })).json());
-  if (result.files.some(file => file.sha && file.sha !== sha)) {
+  if (result.files.some(file => file.sha !== sha)) {
     throw new ServiceError(502, "The returned source does not match this snapshot.");
   }
   return result;

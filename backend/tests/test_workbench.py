@@ -134,6 +134,7 @@ def test_branch_movement_revision_switch_and_followups(hub):
     hub.move = True
     first = run()
     assert first["sha"] == A and first["from_cache"] is False
+    assert first["revision"] is None
     item = first["files"][0]
     assert (
         item["sha"] == A
@@ -373,3 +374,15 @@ def test_eviction_while_storing_draft_returns_expired(hub, monkeypatch):
     assert caught.value.code == 410
     with connection() as db:
         assert db.execute("SELECT COUNT(*) FROM drafts").fetchone() == (0,)
+
+
+def test_explicit_pin_survives_refresh_and_restore(hub):
+    initial = run(revision=A)
+    hub.head = B
+    refreshed = run(analysis_id=initial["analysis_id"])
+    assert refreshed["analysis_id"] != initial["analysis_id"]
+    for data in [initial, refreshed]:
+        restored = (
+            TestClient(main.app).get("/api/analysis/" + data["analysis_id"]).json()
+        )
+        assert restored["revision"] == data["revision"] == data["sha"] == A
