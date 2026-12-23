@@ -86,3 +86,7 @@ separately from retrieval. Require independent execution evidence for a solve.
 
 - Read the brief, kit, repository and reports. The pre-interruption clean check at 5f57787 passed 205 pytest cases and 36 browser cases. Independently reconciled 90 historical assignments, 12 applying, 9 unique patches, 8 issues and 3 old-line hits. The 7B download was incomplete and the existing public issue references were preserved.
 - [Phase 2 handoff](PHASE2_HANDOFF.md) records the objectives, constraints, commands and acceptance gates. Apple Virtualization.framework probe returned true. Next test a pinned ARM guest, then the reference and proposed changes. Keep the fresh comparison separate from the historical cases.
+
+## Second recovery at c152f98
+
+Supersedes the earlier download note. Both models are complete and SHA-256 checked. Fresh six-repository manifest and seven retrieval arms already recorded. Never tune on this split. Raw hybrid hits 24/30 and sampling 28/30. Full backend suite passed 260 tests. Reconcile aggregate audit mismatch before relying on the reports. VM probes saved locally, historical execution remains pending. Portfolio, solver, VM and evaluation work recovered together before integration.

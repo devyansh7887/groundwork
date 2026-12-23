@@ -104,7 +104,13 @@ def imports(tree: ast.Module) -> list[str]:
 
 
 def guard(
-    old: ast.Module, new: ast.Module, path: str, source: str, revised: str
+    old: ast.Module,
+    new: ast.Module,
+    path: str,
+    source: str,
+    revised: str,
+    *,
+    allow_imports: bool = False,
 ) -> None:
     # Operate on parsed copies. A multiline docstring can change far from its first line.
     for tree in (old, new):
@@ -135,7 +141,7 @@ def guard(
         raise ValueError("Lost standalone call. Preserve the surrounding statement.")
     if new_dynamic - old_dynamic:
         raise ValueError("Avoid dynamic execution or imports in a review draft.")
-    if imports(old) != imports(new):
+    if imports(old) != imports(new) and not (allow_imports and safe_imports(old, new)):
         raise ValueError("Keep imports unchanged. Use the existing dependencies.")
     if unresolved(revised) - unresolved(source):
         raise ValueError("Unknown identifier. Use names available in this scope.")
@@ -155,3 +161,43 @@ def guard(
             if current not in seen:
                 seen.add(current)
                 pending.extend(graph[current] - seen)
+
+
+def safe_imports(old: ast.Module, new: ast.Module) -> bool:
+    """Allow a new top-level, used stdlib module without rebinding another name."""
+    original, updated = Counter(imports(old)), Counter(imports(new))
+    if original - updated:
+        return False
+    extra = updated - original
+    allowed = {
+        "math",
+        "re",
+        "datetime",
+        "decimal",
+        "functools",
+        "itertools",
+        "collections",
+    }
+    used = {
+        n.id
+        for n in ast.walk(new)
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+    }
+    previous = {n.id for n in ast.walk(old) if isinstance(n, ast.Name)}
+    previous.update(
+        n.name
+        for n in ast.walk(old)
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    )
+    previous.update(
+        n.asname or n.name.split(".")[0]
+        for n in ast.walk(old)
+        if isinstance(n, ast.alias)
+    )
+    for node in new.body:
+        if not isinstance(node, ast.Import) or len(node.names) != 1:
+            continue
+        alias = node.names[0]
+        if not alias.asname and alias.name in (allowed & used) - previous:
+            extra.subtract([ast.dump(node)])
+    return not +extra

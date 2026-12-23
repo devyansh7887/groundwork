@@ -343,3 +343,49 @@ test("recorded model run has the exact live draft and no external calls", async 
   await expect(page.getByText("Pass", { exact: true })).toHaveCount(3);
   expect(external).toEqual([]);
 });
+
+test("benchmark stays offline in the local workbench", async ({ page }) => {
+  await stub(page, async route => { throw new Error(route.request().url()); });
+  await page.goto("/");
+  await button(page, "Benchmark").click();
+  await expect(page.getByText("Top-three file hits")).toBeVisible();
+  await expect(page.getByLabel("Inspect any issue")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/The advantage is inconclusive/)).toBeVisible();
+  await audit(page);
+  await button(page, "← New analysis").click();
+  await expect(issueInput(page)).toBeVisible();
+});
+
+for (const stale of [false, true]) {
+  test(stale ? "a stale draft citation stops the download" : "structured draft keeps the inference separate from cited bytes", async ({ page }) => {
+    const file = snapshot.files[0];
+    const excerpt = file.quote.split("\n")[0];
+    const attempt = {
+      diff: example.draft.diff, error: null, applies: true, model_s: 1.34,
+      edit: { summary: "<b>Possible cause</b>" }, reason: "applicable",
+      citations: [{ path: file.path, start: file.start, end: file.start, quote: excerpt,
+        sha: stale ? "e".repeat(40) : snapshot.sha, kind: "excerpt", status: "observed" }],
+    };
+    await stub(page, route => route.request().url().endsWith("/api/analyze")
+      ? events(route, { type: "result", data: snapshot })
+      : route.fulfill({ headers, json: {
+        ...example.draft, sha: snapshot.sha, draft_id: draftId, attempts: [attempt], tokens: 1030,
+      } }));
+    await analyze(page);
+    await button(page, "Draft diff").click();
+    await button(page, "Generate draft").click();
+    if (stale) {
+      await expect(page.getByRole("main").getByRole("alert")).toContainText("does not match");
+      await expect(page.getByText("Download untested draft")).toHaveCount(0);
+    } else {
+      await expect(page.getByText("Model suggestion · Unverified")).toBeVisible();
+      await expect(page.getByText("<b>Possible cause</b>")).toBeVisible();
+      await expect(page.getByText(/Last model call/)).toContainText("1.34 s · 1030 tokens");
+      await page.getByText(/Original lines ·/).click();
+      await expect(page.getByLabel("Original lines")).toContainText(excerpt);
+      await expect(page.getByText("View on GitHub")).toHaveAttribute("href",
+        snapshot.repo_url + "/blob/" + snapshot.sha + "/" + file.path + "#L" + file.start + "-L" + file.start);
+    }
+  });
+}

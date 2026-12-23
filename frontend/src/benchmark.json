@@ -1,0 +1,2166 @@
+{
+  "heldout": {
+    "count": 30,
+    "repos": 6,
+    "methods": [
+      {
+        "key": "keyword",
+        "name": "Keyword",
+        "improved": false,
+        "first": 5,
+        "hits": 9,
+        "fifth": 14,
+        "sampled": 27,
+        "fn": 2,
+        "functions": 20,
+        "line": 2,
+        "eligible": 21,
+        "visible": 10,
+        "changed": 113,
+        "quotes": 90,
+        "observed": 90,
+        "median": 275,
+        "p95": 465
+      },
+      {
+        "key": "lexical",
+        "name": "Lexical",
+        "improved": false,
+        "first": 14,
+        "hits": 22,
+        "fifth": 23,
+        "sampled": 27,
+        "fn": 2,
+        "functions": 20,
+        "line": 4,
+        "eligible": 21,
+        "visible": 13,
+        "changed": 113,
+        "quotes": 90,
+        "observed": 90,
+        "median": 336,
+        "p95": 585
+      },
+      {
+        "key": "graph",
+        "name": "Graph",
+        "improved": false,
+        "first": 14,
+        "hits": 22,
+        "fifth": 23,
+        "sampled": 27,
+        "fn": 2,
+        "functions": 20,
+        "line": 4,
+        "eligible": 21,
+        "visible": 13,
+        "changed": 113,
+        "quotes": 90,
+        "observed": 90,
+        "median": 337,
+        "p95": 600
+      },
+      {
+        "key": "resample_keyword",
+        "name": "Keyword",
+        "improved": true,
+        "first": 3,
+        "hits": 9,
+        "fifth": 14,
+        "sampled": 28,
+        "fn": 2,
+        "functions": 20,
+        "line": 2,
+        "eligible": 21,
+        "visible": 10,
+        "changed": 113,
+        "quotes": 90,
+        "observed": 90,
+        "median": 446,
+        "p95": 847
+      },
+      {
+        "key": "resample_lexical",
+        "name": "Lexical",
+        "improved": true,
+        "first": 12,
+        "hits": 22,
+        "fifth": 23,
+        "sampled": 28,
+        "fn": 3,
+        "functions": 20,
+        "line": 4,
+        "eligible": 21,
+        "visible": 13,
+        "changed": 113,
+        "quotes": 90,
+        "observed": 90,
+        "median": 547,
+        "p95": 949
+      },
+      {
+        "key": "resample_graph",
+        "name": "Graph",
+        "improved": true,
+        "first": 13,
+        "hits": 23,
+        "fifth": 23,
+        "sampled": 28,
+        "fn": 3,
+        "functions": 20,
+        "line": 4,
+        "eligible": 21,
+        "visible": 13,
+        "changed": 113,
+        "quotes": 90,
+        "observed": 90,
+        "median": 551,
+        "p95": 954
+      },
+      {
+        "key": "hybrid",
+        "name": "Hybrid",
+        "improved": true,
+        "first": 22,
+        "hits": 24,
+        "fifth": 25,
+        "sampled": 28,
+        "fn": 3,
+        "functions": 20,
+        "line": 5,
+        "eligible": 21,
+        "visible": 12,
+        "changed": 113,
+        "quotes": 90,
+        "observed": 89,
+        "median": 552,
+        "p95": 924
+      }
+    ],
+    "pair": {
+      "wins": 5,
+      "losses": 3,
+      "ties": 22,
+      "paired": 30,
+      "excluded": 0,
+      "issues": 30,
+      "delta": 0.066667,
+      "ci95": [
+        -0.133333,
+        0.233333
+      ]
+    },
+    "cases": [
+      {
+        "issue": "https://github.com/pytest-dev/pytest/issues/7322",
+        "pull": "https://github.com/pytest-dev/pytest/pull/7324",
+        "revision": "19ad5889353c7f5f2b65cc2acd346b7a9e95dfcd",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "src/_pytest/config/__init__.py",
+              "src/_pytest/assertion/rewrite.py",
+              "src/_pytest/pytester.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/mark/expression.py",
+              "src/_pytest/assertion/rewrite.py",
+              "src/_pytest/python_api.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "src/_pytest/doctest.py",
+              "src/_pytest/python_api.py",
+              "src/_pytest/faulthandler.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sympy/sympy/issues/11617",
+        "pull": "https://github.com/sympy/sympy/pull/11618",
+        "revision": "360290c4c401e386db60723ddb0109ed499c9f6e",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "sympy/core/expr.py",
+              "sympy/core/function.py",
+              "sympy/calculus/util.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/geometry/point.py",
+              "sympy/physics/vector/point.py",
+              "sympy/core/function.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/geometry/point.py",
+              "sympy/geometry/ellipse.py",
+              "sympy/geometry/polygon.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sphinx-doc/sphinx/issues/7780",
+        "pull": "https://github.com/sphinx-doc/sphinx/pull/8056",
+        "revision": "e188d56ed1248dead58f3f8018c0e9a3f99193f7",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "sphinx/application.py",
+              "sphinx/ext/autodoc/__init__.py",
+              "sphinx/builders/html/__init__.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/ext/napoleon/__init__.py",
+              "sphinx/ext/napoleon/docstring.py",
+              "sphinx/application.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/ext/napoleon/docstring.py",
+              "sphinx/ext/napoleon/__init__.py",
+              "sphinx/ext/autodoc/__init__.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pydata/xarray/issues/4627",
+        "pull": "https://github.com/pydata/xarray/pull/4629",
+        "revision": "a41edc7bf5302f2ea327943c0c48c532b12009bc",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "xarray/backends/api.py",
+              "xarray/core/variable.py",
+              "xarray/core/computation.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "xarray/util/print_versions.py",
+              "doc/conf.py",
+              "xarray/backends/api.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "xarray/core/merge.py",
+              "xarray/core/combine.py",
+              "xarray/core/dataset.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pallets/flask/issues/5010",
+        "pull": "https://github.com/pallets/flask/pull/5014",
+        "revision": "7ee9ceb71e868944a46e1ff00b506772a53a4f1d",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "src/flask/app.py",
+              "src/flask/helpers.py",
+              "src/flask/scaffold.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/flask/blueprints.py",
+              "src/flask/app.py",
+              "src/flask/wrappers.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/flask/blueprints.py",
+              "src/flask/wrappers.py",
+              "src/flask/app.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/mwaskom/seaborn/issues/3174",
+        "pull": "https://github.com/mwaskom/seaborn/pull/3187",
+        "revision": "22cdfb0c93f8ec78492d87edb810f10cb7f57a31",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "seaborn/_core/plot.py",
+              "seaborn/utils.py",
+              "seaborn/axisgrid.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "doc/sphinxext/tutorial_builder.py",
+              "seaborn/utils.py",
+              "seaborn/_core/plot.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "seaborn/utils.py",
+              "seaborn/_core/plot.py",
+              "seaborn/categorical.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pytest-dev/pytest/issues/7392",
+        "pull": "https://github.com/pytest-dev/pytest/pull/7432",
+        "revision": "e6e300e729dd33956e5448d8be9a0b1540b4e53a",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "src/_pytest/hookspec.py",
+              "src/_pytest/pytester.py",
+              "src/_pytest/config/__init__.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/skipping.py",
+              "src/_pytest/mark/structures.py",
+              "src/_pytest/terminal.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/skipping.py",
+              "src/_pytest/mark/structures.py",
+              "src/_pytest/mark/__init__.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sympy/sympy/issues/12092",
+        "pull": "https://github.com/sympy/sympy/pull/12096",
+        "revision": "d7c3045115693e887bcd03599b7ca4650ac5f2cb",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "sympy/core/function.py",
+              "sympy/utilities/iterables.py",
+              "sympy/utilities/lambdify.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/utilities/lambdify.py",
+              "sympy/core/function.py",
+              "sympy/plotting/experimental_lambdify.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/core/function.py",
+              "sympy/plotting/experimental_lambdify.py",
+              "sympy/core/evalf.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sphinx-doc/sphinx/issues/6640",
+        "pull": "https://github.com/sphinx-doc/sphinx/pull/8120",
+        "revision": "795747bdb6b8fb7d717d5bbfc2c3316869e66a73",
+        "sampled": false,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "sphinx/builders/html/__init__.py",
+              "tests/test_build_html.py",
+              "sphinx/environment/__init__.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/locale/__init__.py",
+              "doc/conf.py",
+              "sphinx/builders/gettext.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "sphinx/locale/da/LC_MESSAGES/sphinx.js",
+              "sphinx/locale/hr/LC_MESSAGES/sphinx.js",
+              "sphinx/locale/pl/LC_MESSAGES/sphinx.js"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pydata/xarray/issues/2840",
+        "pull": "https://github.com/pydata/xarray/pull/4695",
+        "revision": "51ef2a66c4e0896eab7d2b03e3dfb3963e338e3c",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "xarray/util/print_versions.py",
+              "xarray/backends/api.py",
+              "xarray/core/variable.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "xarray/util/print_versions.py",
+              "xarray/backends/api.py",
+              "doc/conf.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "xarray/core/dataarray.py",
+              "xarray/util/print_versions.py",
+              "xarray/core/dataset.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pytest-dev/pytest/issues/7486",
+        "pull": "https://github.com/pytest-dev/pytest/pull/7490",
+        "revision": "7f7a36478abe7dd1fa993b115d22606aa0e35e88",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "src/_pytest/fixtures.py",
+              "src/_pytest/config/__init__.py",
+              "src/_pytest/python.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "src/_pytest/nodes.py",
+              "src/_pytest/config/__init__.py",
+              "src/_pytest/compat.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "src/_pytest/nodes.py",
+              "src/_pytest/fixtures.py",
+              "src/_pytest/unittest.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sympy/sympy/issues/12300",
+        "pull": "https://github.com/sympy/sympy/pull/12419",
+        "revision": "479939f8c65c8c2908bbedc959549a257a7c0b0b",
+        "sampled": false,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "sympy/core/expr.py",
+              "sympy/core/basic.py",
+              "sympy/core/function.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "sympy/assumptions/ask.py",
+              "sympy/core/basic.py",
+              "sympy/core/expr.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "sympy/assumptions/ask.py",
+              "sympy/matrices/matrices.py",
+              "sympy/matrices/dense.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sphinx-doc/sphinx/issues/8268",
+        "pull": "https://github.com/sphinx-doc/sphinx/pull/8269",
+        "revision": "1e2ccd8f0eca0870cf6f8fce6934e2da8eba9b72",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "sphinx/cmd/quickstart.py",
+              "sphinx/application.py",
+              "tests/test_build_html.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/cmd/quickstart.py",
+              "sphinx/builders/linkcheck.py",
+              "tests/test_build_linkcheck.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/builders/linkcheck.py",
+              "sphinx/cmd/quickstart.py",
+              "sphinx/application.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pydata/xarray/issues/4954",
+        "pull": "https://github.com/pydata/xarray/pull/4966",
+        "revision": "37522e991a32ee3c0ad1a5ff8afe8e3eb1885550",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "xarray/backends/api.py",
+              "xarray/conventions.py",
+              "xarray/core/variable.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "xarray/conventions.py",
+              "xarray/backends/api.py",
+              "xarray/coding/variables.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "xarray/conventions.py",
+              "xarray/backends/api.py",
+              "xarray/backends/pydap_.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pytest-dev/pytest/issues/7517",
+        "pull": "https://github.com/pytest-dev/pytest/pull/7521",
+        "revision": "41d211c24a6781843b174379d6d6538f5c17adb9",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "testing/test_terminal.py",
+              "src/_pytest/terminal.py",
+              "testing/acceptance_test.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/terminal.py",
+              "src/_pytest/capture.py",
+              "src/_pytest/python.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/capture.py",
+              "src/_pytest/terminal.py",
+              "src/_pytest/logging.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sympy/sympy/issues/12479",
+        "pull": "https://github.com/sympy/sympy/pull/12481",
+        "revision": "c807dfe7569692cad24f02a08477b70c1679a4dd",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "sympy/combinatorics/permutations.py",
+              "sympy/combinatorics/perm_groups.py",
+              "sympy/core/basic.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/combinatorics/permutations.py",
+              "sympy/combinatorics/perm_groups.py",
+              "sympy/core/expr.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/combinatorics/permutations.py",
+              "sympy/combinatorics/perm_groups.py",
+              "sympy/physics/secondquant.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sphinx-doc/sphinx/issues/8452",
+        "pull": "https://github.com/sphinx-doc/sphinx/pull/8459",
+        "revision": "68aa4fb29e7dfe521749e1e14f750d7afabb3481",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "sphinx/ext/autodoc/__init__.py",
+              "sphinx/application.py",
+              "sphinx/config.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/ext/autodoc/__init__.py",
+              "sphinx/ext/autodoc/typehints.py",
+              "sphinx/ext/napoleon/__init__.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/ext/autodoc/typehints.py",
+              "sphinx/ext/autodoc/__init__.py",
+              "sphinx/ext/autodoc/type_comment.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pydata/xarray/issues/6444",
+        "pull": "https://github.com/pydata/xarray/pull/6461",
+        "revision": "851dadeb0338403e5021c3fbe80cbc9127ee672d",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "xarray/core/computation.py",
+              "xarray/core/variable.py",
+              "xarray/core/common.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "xarray/core/computation.py",
+              "xarray/core/common.py",
+              "xarray/core/variable.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "xarray/core/computation.py",
+              "xarray/core/common.py",
+              "xarray/core/dataarray.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pytest-dev/pytest/issues/7569",
+        "pull": "https://github.com/pytest-dev/pytest/pull/7571",
+        "revision": "422685d0bdc110547535036c1ff398b5e1c44145",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/logging.py",
+              "src/_pytest/fixtures.py",
+              "src/_pytest/config/__init__.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/logging.py",
+              "testing/logging/test_fixture.py",
+              "testing/logging/test_reporting.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/logging.py",
+              "src/_pytest/pytester.py",
+              "src/_pytest/junitxml.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sympy/sympy/issues/12465",
+        "pull": "https://github.com/sympy/sympy/pull/12489",
+        "revision": "aa9780761ad8c3c0f68beeef3a0ce5caac9e100b",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "sympy/combinatorics/perm_groups.py",
+              "sympy/combinatorics/permutations.py",
+              "sympy/core/function.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/combinatorics/permutations.py",
+              "sympy/combinatorics/perm_groups.py",
+              "sympy/core/basic.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/combinatorics/permutations.py",
+              "sympy/combinatorics/perm_groups.py",
+              "sympy/combinatorics/tensor_can.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sphinx-doc/sphinx/issues/8365",
+        "pull": "https://github.com/sphinx-doc/sphinx/pull/8551",
+        "revision": "57ed10c68057c96491acbd3e62254ccfaf9e3861",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "sphinx/domains/python.py",
+              "sphinx/application.py",
+              "sphinx/domains/std.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/domains/python.py",
+              "sphinx/domains/__init__.py",
+              "sphinx/domains/std.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/domains/python.py",
+              "sphinx/domains/c.py",
+              "sphinx/ext/napoleon/docstring.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pydata/xarray/issues/6597",
+        "pull": "https://github.com/pydata/xarray/pull/6599",
+        "revision": "6bb2b855498b5c68d7cca8cceb710365d58e6048",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "xarray/core/common.py",
+              "xarray/core/variable.py",
+              "doc/conf.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "xarray/util/print_versions.py",
+              "doc/conf.py",
+              "xarray/backends/api.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "xarray/core/computation.py",
+              "xarray/core/dataarray.py",
+              "xarray/core/common.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pytest-dev/pytest/issues/7981",
+        "pull": "https://github.com/pytest-dev/pytest/pull/7982",
+        "revision": "a7e38c5c61928033a2dc1915cbee8caa8544a4d0",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "src/_pytest/python.py",
+              "testing/test_collection.py",
+              "src/_pytest/config/__init__.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/pathlib.py",
+              "testing/test_collection.py",
+              "testing/test_conftest.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/pathlib.py",
+              "src/_pytest/cacheprovider.py",
+              "src/_pytest/main.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sympy/sympy/issues/12938",
+        "pull": "https://github.com/sympy/sympy/pull/13031",
+        "revision": "2dfa7457f20ee187fbb09b5b6a1631da4458388c",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "sympy/integrals/meijerint.py",
+              "sympy/core/numbers.py",
+              "sympy/crypto/crypto.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "sympy/holonomic/linearsolver.py",
+              "sympy/integrals/meijerint.py",
+              "sympy/geometry/point.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/matrices/common.py",
+              "sympy/matrices/matrices.py",
+              "sympy/matrices/sparse.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sphinx-doc/sphinx/issues/8592",
+        "pull": "https://github.com/sphinx-doc/sphinx/pull/8593",
+        "revision": "07983a5a8704ad91ae855218ecbda1c8598200ca",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "sphinx/application.py",
+              "sphinx/ext/autodoc/__init__.py",
+              "sphinx/cmd/quickstart.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/application.py",
+              "sphinx/ext/autodoc/__init__.py",
+              "sphinx/ext/autosummary/generate.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/ext/autodoc/__init__.py",
+              "sphinx/application.py",
+              "sphinx/ext/autodoc/directive.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pydata/xarray/issues/6538",
+        "pull": "https://github.com/pydata/xarray/pull/6721",
+        "revision": "cc183652bf6e1273e985e1c4b3cba79c896c1193",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "xarray/core/variable.py",
+              "xarray/backends/api.py",
+              "xarray/core/indexing.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "xarray/core/indexing.py",
+              "xarray/backends/zarr.py",
+              "xarray/core/variable.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "xarray/core/indexing.py",
+              "xarray/core/variable.py",
+              "xarray/backends/zarr.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pytest-dev/pytest/issues/8394",
+        "pull": "https://github.com/pytest-dev/pytest/pull/8399",
+        "revision": "6e7dc8bac831cd8cf7a53b08efa366bd84f0c0fe",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "src/_pytest/pytester.py",
+              "src/_pytest/config/__init__.py",
+              "src/_pytest/fixtures.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/unittest.py",
+              "src/_pytest/fixtures.py",
+              "src/_pytest/doctest.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "src/_pytest/unittest.py",
+              "src/_pytest/fixtures.py",
+              "src/_pytest/python.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sympy/sympy/issues/13076",
+        "pull": "https://github.com/sympy/sympy/pull/13372",
+        "revision": "30379ea6e225e37833a764ac2da7b7fadf5fe374",
+        "sampled": true,
+        "results": [
+          {
+            "hit": true,
+            "files": [
+              "sympy/core/function.py",
+              "sympy/core/expr.py",
+              "sympy/core/evalf.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/core/evalf.py",
+              "sympy/codegen/ast.py",
+              "sympy/core/sympify.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sympy/core/evalf.py",
+              "sympy/core/function.py",
+              "sympy/core/mul.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/sphinx-doc/sphinx/issues/8618",
+        "pull": "https://github.com/sphinx-doc/sphinx/pull/8621",
+        "revision": "21698c14461d27933864d73e6fba568a154e83b3",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "sphinx/application.py",
+              "sphinx/cmd/quickstart.py",
+              "sphinx/builders/html/__init__.py"
+            ]
+          },
+          {
+            "hit": false,
+            "files": [
+              "sphinx/addnodes.py",
+              "sphinx/builders/html/__init__.py",
+              "sphinx/cmd/quickstart.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "sphinx/writers/latex.py",
+              "sphinx/writers/html.py",
+              "sphinx/builders/html/transforms.py"
+            ]
+          }
+        ]
+      },
+      {
+        "issue": "https://github.com/pydata/xarray/issues/6739",
+        "pull": "https://github.com/pydata/xarray/pull/6744",
+        "revision": "7cc6cc991e586a6158bb656b8001234ccda25407",
+        "sampled": true,
+        "results": [
+          {
+            "hit": false,
+            "files": [
+              "xarray/core/variable.py",
+              "xarray/core/computation.py",
+              "xarray/core/common.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "xarray/core/rolling.py",
+              "xarray/core/variable.py",
+              "xarray/core/common.py"
+            ]
+          },
+          {
+            "hit": true,
+            "files": [
+              "xarray/core/rolling.py",
+              "xarray/core/dataarray.py",
+              "xarray/core/variable.py"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "retrieval": {
+    "count": 30,
+    "repos": 5,
+    "limit": 8,
+    "method": {
+      "unit": "issue",
+      "draws": 10000,
+      "seed": 20261222
+    },
+    "graphVsLexical": {
+      "wins": 2,
+      "losses": 1,
+      "ties": 27,
+      "paired": 30,
+      "excluded": 0,
+      "issues": 30,
+      "delta": 0.033333,
+      "ci95": [
+        -0.066667,
+        0.166667
+      ]
+    }
+  },
+  "replay": {
+    "analysisMs": 21720,
+    "draftMs": 902,
+    "model": "qwen2.5-coder-1.5b-q4_k_m",
+    "sha256": "cc582843ed03adfdf866786c3cc284d72e9de2494c0d88c84e32b348e5d2a286"
+  },
+  "arms": [
+    {
+      "key": "baseline",
+      "name": "Keyword",
+      "hits": 8,
+      "sampled": 25,
+      "quotes": 90,
+      "visible": 0,
+      "changed": 205,
+      "rankP50": 0.158277,
+      "rankP95": 0.294291,
+      "apply": 4,
+      "line": 0,
+      "confirmed": 0,
+      "unknown": 4,
+      "p50": 0.76053,
+      "p95": 1.956423,
+      "tokens": 72050,
+      "usd": 0
+    },
+    {
+      "key": "no_graph",
+      "name": "Lexical",
+      "hits": 18,
+      "sampled": 25,
+      "quotes": 90,
+      "visible": 25,
+      "changed": 205,
+      "rankP50": 0.191584,
+      "rankP95": 0.367325,
+      "apply": 3,
+      "line": 1,
+      "confirmed": 0,
+      "unknown": 3,
+      "p50": 1.331252,
+      "p95": 2.699396,
+      "tokens": 134452,
+      "usd": 0
+    },
+    {
+      "key": "groundwork",
+      "name": "Graph",
+      "hits": 19,
+      "sampled": 25,
+      "quotes": 90,
+      "visible": 24,
+      "changed": 205,
+      "rankP50": 0.193902,
+      "rankP95": 0.359892,
+      "apply": 5,
+      "line": 2,
+      "confirmed": 0,
+      "unknown": 5,
+      "p50": 1.432855,
+      "p95": 2.506559,
+      "tokens": 128970,
+      "usd": 0
+    }
+  ],
+  "cases": [
+    {
+      "issue": "https://github.com/psf/requests/issues/1723",
+      "pull": "https://github.com/psf/requests/pull/1724",
+      "revision": "1ba83c47ce7b177efe90d5f51f7760680f72eda0",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "test_requests.py",
+            "requests/packages/urllib3/connectionpool.py",
+            "requests/models.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "test_requests.py",
+            "requests/packages/urllib3/connectionpool.py",
+            "requests/adapters.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "test_requests.py",
+            "requests/adapters.py",
+            "requests/packages/urllib3/connectionpool.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pydata/xarray/issues/3094",
+      "pull": "https://github.com/pydata/xarray/pull/3095",
+      "revision": "1757dffac2fa493d7b9a074b84cf8c830a706688",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "xarray/tests/test_dask.py",
+            "xarray/tests/test_variable.py",
+            "xarray/core/dataarray.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "xarray/core/dataarray.py",
+            "xarray/core/variable.py",
+            "xarray/core/alignment.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "xarray/core/dataarray.py",
+            "xarray/core/variable.py",
+            "xarray/core/alignment.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pylint-dev/pylint/issues/6385",
+      "pull": "https://github.com/pylint-dev/pylint/pull/6386",
+      "revision": "754b487f4d892e3d4872b6fc7468a71db4e31c13",
+      "sampled": true,
+      "results": [
+        {
+          "hit": true,
+          "files": [
+            "pylint/checkers/variables.py",
+            "pylint/lint/base_options.py",
+            "pylint/lint/pylinter.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "pylint/config/option_manager_mixin.py",
+            "pylint/config/utils.py",
+            "pylint/lint/base_options.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "pylint/config/option_manager_mixin.py",
+            "pylint/config/utils.py",
+            "pylint/config/arguments_manager.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pytest-dev/pytest/issues/5606",
+      "pull": "https://github.com/pytest-dev/pytest/pull/5631",
+      "revision": "cb828ebe70b4fa35cd5f9a7ee024272237eab351",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/python.py",
+            "src/_pytest/fixtures.py",
+            "src/_pytest/config/__init__.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "src/_pytest/compat.py",
+            "src/_pytest/python.py",
+            "src/_pytest/fixtures.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "src/_pytest/compat.py",
+            "src/_pytest/python.py",
+            "src/_pytest/fixtures.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7445",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7454",
+      "revision": "aca3f825f2e4a8817190f3c885a242a285aa0dba",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "tests/test_build_html.py",
+            "sphinx/ext/autodoc/__init__.py",
+            "sphinx/builders/html/__init__.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "sphinx/ext/intersphinx.py",
+            "sphinx/writers/html.py",
+            "doc/conf.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "sphinx/ext/intersphinx.py",
+            "sphinx/writers/html.py",
+            "doc/conf.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/psf/requests/issues/1920",
+      "pull": "https://github.com/psf/requests/pull/1921",
+      "revision": "3c88e520da24ae6f736929a750876e7654accc3d",
+      "sampled": true,
+      "results": [
+        {
+          "hit": true,
+          "files": [
+            "requests/models.py",
+            "requests/sessions.py",
+            "test_requests.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/sessions.py",
+            "requests/models.py",
+            "requests/adapters.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/sessions.py",
+            "requests/models.py",
+            "requests/adapters.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pydata/xarray/issues/3150",
+      "pull": "https://github.com/pydata/xarray/pull/3151",
+      "revision": "118f4d996e7711c9aced916e6049af9f28d5ec66",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "xarray/backends/api.py",
+            "xarray/core/dataarray.py",
+            "xarray/core/variable.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/backends/api.py",
+            "xarray/core/combine.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/backends/api.py",
+            "xarray/core/combine.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pylint-dev/pylint/issues/6471",
+      "pull": "https://github.com/pylint-dev/pylint/pull/6528",
+      "revision": "273a8b25620467c1e5686aa8d2a1dbb8c02c78d0",
+      "sampled": false,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "pylint/lint/base_options.py",
+            "pylint/checkers/base/name_checker/checker.py",
+            "pylint/checkers/base/basic_checker.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "pylint/lint/base_options.py",
+            "pylint/checkers/base/name_checker/checker.py",
+            "pylint/config/help_formatter.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "pylint/lint/base_options.py",
+            "pylint/checkers/base/name_checker/checker.py",
+            "pylint/checkers/base/name_checker/naming_style.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pytest-dev/pytest/issues/5786",
+      "pull": "https://github.com/pytest-dev/pytest/pull/5787",
+      "revision": "955e54221008aba577ecbaefa15679f6777d3bf8",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/fixtures.py",
+            "src/_pytest/_code/code.py",
+            "src/_pytest/python.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/_code/code.py",
+            "src/_pytest/python.py",
+            "testing/python/metafunc.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/_code/code.py",
+            "src/_pytest/python.py",
+            "testing/python/metafunc.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7461",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7462",
+      "revision": "b3e26a6c851133b82b50f4b68b53692076574d13",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "sphinx/application.py",
+            "sphinx/cmd/quickstart.py",
+            "sphinx/ext/apidoc.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "sphinx/domains/python.py",
+            "sphinx/cmd/quickstart.py",
+            "sphinx/application.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "sphinx/domains/python.py",
+            "sphinx/cmd/quickstart.py",
+            "sphinx/application.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/psf/requests/issues/2316",
+      "pull": "https://github.com/psf/requests/pull/2317",
+      "revision": "091991be0da19de9108dbe5e3752917fea3d7fdc",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "requests/utils.py",
+            "requests/cookies.py",
+            "requests/models.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/utils.py",
+            "requests/sessions.py",
+            "requests/cookies.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/utils.py",
+            "requests/sessions.py",
+            "requests/cookies.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pydata/xarray/issues/3304",
+      "pull": "https://github.com/pydata/xarray/pull/3305",
+      "revision": "69c7e01e5167a3137c285cb50d1978252bb8bcbf",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/core/dataarray.py",
+            "xarray/backends/api.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/backends/api.py",
+            "xarray/core/dataarray.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/backends/api.py",
+            "xarray/core/dataarray.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pylint-dev/pylint/issues/6902",
+      "pull": "https://github.com/pylint-dev/pylint/pull/6903",
+      "revision": "ca80f03a43bc39e4cc2c67dc99817b3c9f13b8a6",
+      "sampled": true,
+      "results": [
+        {
+          "hit": true,
+          "files": [
+            "pylint/lint/pylinter.py",
+            "pylint/lint/run.py",
+            "pylint/lint/base_options.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "pylint/lint/run.py",
+            "pylint/lint/parallel.py",
+            "pylint/lint/pylinter.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "pylint/lint/run.py",
+            "pylint/lint/parallel.py",
+            "pylint/lint/pylinter.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pytest-dev/pytest/issues/6194",
+      "pull": "https://github.com/pytest-dev/pytest/pull/6197",
+      "revision": "e856638ba086fcf5bebf1bebea32d5cf78de87b4",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/pytester.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/assertion/rewrite.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/main.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/pytester.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/main.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/pytester.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7294",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7590",
+      "revision": "2e506c5ab457cba743bb47eb5b8c8eb9dd51d23d",
+      "sampled": true,
+      "results": [
+        {
+          "hit": true,
+          "files": [
+            "sphinx/application.py",
+            "sphinx/domains/std.py",
+            "sphinx/util/cfamily.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "sphinx/util/cfamily.py",
+            "sphinx/application.py",
+            "sphinx/cmd/quickstart.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "sphinx/application.py",
+            "sphinx/cmd/build.py",
+            "sphinx/util/cfamily.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/psf/requests/issues/2930",
+      "pull": "https://github.com/psf/requests/pull/2931",
+      "revision": "5f7a3a74aab1625c2bb65f643197ee885e3da576",
+      "sampled": true,
+      "results": [
+        {
+          "hit": true,
+          "files": [
+            "requests/utils.py",
+            "requests/models.py",
+            "requests/sessions.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/utils.py",
+            "requests/models.py",
+            "requests/sessions.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/utils.py",
+            "requests/models.py",
+            "requests/sessions.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pydata/xarray/issues/3676",
+      "pull": "https://github.com/pydata/xarray/pull/3677",
+      "revision": "ef6e6a7b86f8479b9a1fecf15ad5b88a2326b31e",
+      "sampled": false,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "xarray/core/dataarray.py",
+            "xarray/core/merge.py",
+            "xarray/core/computation.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "xarray/core/merge.py",
+            "xarray/core/common.py",
+            "xarray/core/dataarray.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "xarray/core/merge.py",
+            "xarray/core/dataarray.py",
+            "xarray/core/common.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pylint-dev/pylint/issues/6964",
+      "pull": "https://github.com/pylint-dev/pylint/pull/7080",
+      "revision": "3c5eca2ded3dd2b59ebaf23eb289453b5d2930f0",
+      "sampled": false,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "pylint/checkers/base/name_checker/naming_style.py",
+            "tests/functional/a/attribute_defined_outside_init.py",
+            "pylint/config/config_file_parser.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "pylint/checkers/base/name_checker/naming_style.py",
+            "pylint/testutils/functional/lint_module_output_update.py",
+            "pylint/config/config_file_parser.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "pylint/checkers/base/name_checker/naming_style.py",
+            "pylint/testutils/functional/lint_module_output_update.py",
+            "pylint/config/config_file_parser.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pytest-dev/pytest/issues/6189",
+      "pull": "https://github.com/pytest-dev/pytest/pull/6202",
+      "revision": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/terminal.py",
+            "src/_pytest/assertion/rewrite.py",
+            "src/_pytest/fixtures.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "src/_pytest/assertion/rewrite.py",
+            "src/_pytest/python.py",
+            "src/_pytest/terminal.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "src/_pytest/python.py",
+            "src/_pytest/terminal.py",
+            "src/_pytest/assertion/rewrite.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7756",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7757",
+      "revision": "212fd67b9f0b4fae6a7c3501fdf1a9a5b2801329",
+      "sampled": false,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "sphinx/application.py",
+            "sphinx/cmd/quickstart.py",
+            "sphinx/environment/__init__.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "sphinx/cmd/quickstart.py",
+            "sphinx/application.py",
+            "sphinx/environment/__init__.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "sphinx/application.py",
+            "sphinx/environment/__init__.py",
+            "sphinx/cmd/quickstart.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/psf/requests/issues/5367",
+      "pull": "https://github.com/psf/requests/pull/5414",
+      "revision": "39d0fdd9096f7dceccbc8f82e1eda7dd64717a8e",
+      "sampled": true,
+      "results": [
+        {
+          "hit": true,
+          "files": [
+            "requests/models.py",
+            "requests/utils.py",
+            "tests/test_requests.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/help.py",
+            "requests/models.py",
+            "requests/utils.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/models.py",
+            "requests/help.py",
+            "requests/utils.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pydata/xarray/issues/4074",
+      "pull": "https://github.com/pydata/xarray/pull/4075",
+      "revision": "19b088636eb7d3f65ab7a1046ac672e0689371d8",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/core/variable.py",
+            "xarray/backends/api.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/backends/api.py",
+            "doc/conf.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/backends/api.py",
+            "xarray/core/weighted.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pylint-dev/pylint/issues/7231",
+      "pull": "https://github.com/pylint-dev/pylint/pull/7277",
+      "revision": "684a1d6aa0a6791e20078bc524f97c8906332390",
+      "sampled": true,
+      "results": [
+        {
+          "hit": true,
+          "files": [
+            "pylint/lint/run.py",
+            "pylint/epylint.py",
+            "pylint/__init__.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "pylint/__init__.py",
+            "pylint/testutils/functional/lint_module_output_update.py",
+            "pylint/lint/run.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "pylint/__init__.py",
+            "pylint/lint/run.py",
+            "pylint/pyreverse/main.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pytest-dev/pytest/issues/7126",
+      "pull": "https://github.com/pytest-dev/pytest/pull/7205",
+      "revision": "5e7f1ab4bf58e473e5d7f878eb2b499d7deabd29",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/fixtures.py",
+            "src/_pytest/python.py",
+            "src/_pytest/config/__init__.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "src/_pytest/fixtures.py",
+            "src/_pytest/setuponly.py",
+            "src/_pytest/runner.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/fixtures.py",
+            "src/_pytest/python.py",
+            "src/_pytest/runner.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7886",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7889",
+      "revision": "ec9af606c6cfa515f946d74da9b51574f2f9b16f",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "sphinx/application.py",
+            "sphinx/ext/autodoc/__init__.py",
+            "sphinx/cmd/quickstart.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "sphinx/application.py",
+            "sphinx/ext/autodoc/__init__.py",
+            "sphinx/cmd/quickstart.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "sphinx/ext/autodoc/__init__.py",
+            "sphinx/application.py",
+            "sphinx/ext/autodoc/mock.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/psf/requests/issues/6027",
+      "pull": "https://github.com/psf/requests/pull/6028",
+      "revision": "0192aac24123735b3eaf9b08df46429bb770c283",
+      "sampled": true,
+      "results": [
+        {
+          "hit": true,
+          "files": [
+            "requests/help.py",
+            "requests/models.py",
+            "requests/utils.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/help.py",
+            "requests/__init__.py",
+            "requests/utils.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "requests/help.py",
+            "requests/utils.py",
+            "requests/models.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pydata/xarray/issues/4049",
+      "pull": "https://github.com/pydata/xarray/pull/4094",
+      "revision": "a64cf2d5476e7bbda099b34c40b7be1880dbd39a",
+      "sampled": false,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "xarray/backends/api.py",
+            "xarray/util/print_versions.py",
+            "xarray/core/variable.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/backends/api.py",
+            "xarray/core/variable.py"
+          ]
+        },
+        {
+          "hit": false,
+          "files": [
+            "xarray/util/print_versions.py",
+            "xarray/backends/api.py",
+            "xarray/core/combine.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pytest-dev/pytest/issues/7215",
+      "pull": "https://github.com/pytest-dev/pytest/pull/7236",
+      "revision": "c98bc4cd3d687fe9b392d8eecd905627191d4f06",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "src/_pytest/terminal.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/pytester.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "src/_pytest/debugging.py",
+            "src/_pytest/unittest.py",
+            "src/_pytest/terminal.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "src/_pytest/debugging.py",
+            "src/_pytest/unittest.py",
+            "src/_pytest/terminal.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/4258",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7910",
+      "revision": "27ac10de04697e2372d31db5548e56a7c6d9265d",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "sphinx/ext/autodoc/__init__.py",
+            "sphinx/application.py",
+            "sphinx/cmd/quickstart.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "sphinx/ext/napoleon/__init__.py",
+            "sphinx/ext/autodoc/__init__.py",
+            "sphinx/util/__init__.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "sphinx/ext/napoleon/__init__.py",
+            "sphinx/ext/autodoc/__init__.py",
+            "sphinx/util/__init__.py"
+          ]
+        }
+      ]
+    },
+    {
+      "issue": "https://github.com/pydata/xarray/issues/4354",
+      "pull": "https://github.com/pydata/xarray/pull/4356",
+      "revision": "e05fddea852d08fc0845f954b79deb9e9f9ff883",
+      "sampled": true,
+      "results": [
+        {
+          "hit": false,
+          "files": [
+            "xarray/core/variable.py",
+            "xarray/core/computation.py",
+            "xarray/core/indexing.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "xarray/core/nanops.py",
+            "xarray/core/variable.py",
+            "xarray/core/rolling.py"
+          ]
+        },
+        {
+          "hit": true,
+          "files": [
+            "xarray/core/nanops.py",
+            "xarray/core/variable.py",
+            "xarray/core/formatting.py"
+          ]
+        }
+      ]
+    }
+  ]
+}

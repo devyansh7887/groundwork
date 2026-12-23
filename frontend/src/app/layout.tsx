@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./globals.css";
+import "./benchmark.css";
 
 export const metadata: Metadata = {
   title: "Groundwork • GitHub issue review",

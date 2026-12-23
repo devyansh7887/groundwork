@@ -11,6 +11,7 @@ from hashlib import sha256
 from typing import Any
 
 from cartographer import Cartographer
+from ingestor import auxiliary
 
 Record = dict[str, Any]
 
@@ -217,17 +218,88 @@ def _window(file: _Candidate, text: str, weights: dict[str, float], simple: bool
     }
 
 
+def _issue_terms(query: str) -> dict[str, float]:
+    """Boost the summary and API names. Environment dumps often match unrelated helpers."""
+    rows = []
+    for line in re.sub(r"<!--.*?-->", " ", query, flags=re.DOTALL).splitlines():
+        heading = line.strip(" #*:\t").casefold()
+        if rows and heading in {
+            "environment",
+            "environment info",
+            "versions",
+            "installed versions",
+            "versions of packages",
+            "system information",
+            "pip list",
+            "environment details",
+        }:
+            break
+        rows.append(line)
+    query = "\n".join(rows)[:3500]
+    query = re.sub(r"--([\w-]{2,80})", lambda m: m[1].replace("-", "_"), query)
+    title = query.partition("\n")[0][:260]
+    identifiers = re.findall(r"(?<=[.`])\w{2,96}|\b\w{2,96}(?=\()", query)
+    counts = Counter(t for t in _tokens(query) if t.strip("_") and t != "__init__")
+    boosts = set(_tokens(title))
+    api = set(_tokens(" ".join(identifiers)))
+    ordered = sorted(counts, key=lambda t: (t not in boosts, t not in api, -counts[t]))
+    return {
+        term: 1 + 3 * (term in boosts) + 2 * (term in api) + min(1, (counts[term] - 1) / 3)
+        for term in ordered[:192]
+    }
+
+
+def _focus(file: _Candidate, source: str, weights: dict[str, float]) -> int:
+    """Return the best code line with nearby corroboration within a matching scope."""
+    rows = lines(source)
+    if 1 <= file.focus <= len(rows):
+        return file.focus
+    points = []
+    docstring = ""
+    for row in rows:
+        stripped = row.lstrip()
+        terms = sorted(set(_tokens(row)).intersection(weights))
+        value = sum(weights[t] for t in terms)
+        if not docstring and stripped.startswith(('"""', "'''")):
+            docstring = stripped[:3]
+            stripped = stripped[3:]
+        if docstring:
+            value *= 0.12
+            if docstring in stripped:
+                docstring = ""
+        elif stripped.startswith(("#", "//", "*")):
+            value *= 0.25
+        points.append(value)
+    if not any(points):
+        return file.nodes[0]["line"] if file.nodes else 1
+    symbol = file.symbol
+    anchor = 0.0
+    if symbol:
+        anchor = sum(weights[t] for t in sorted(set(_tokens(symbol["qualified"])) & weights.keys()))
+
+    def score(n: int) -> float:
+        local = points[n] + 0.3 * sum(points[max(0, n - 4) : n + 5])
+        if symbol and symbol["line"] <= n + 1 <= symbol["end"]:
+            local += 2 * anchor
+            if symbol["end"] - symbol["line"] >= _MAX_WINDOW and n + 1 == symbol["line"]:
+                local *= 0.4
+        return local
+
+    return max(range(len(points)), key=score) + 1
+
+
 def rank(
     index: Record, files: dict[str, str], query: str, arm: str = "lexical", limit: int = 8
 ) -> list[Record]:
-    """Keyword baseline, lexical BM25 + path/symbol signals, or lexical + one graph hop."""
-    if arm not in {"keyword", "lexical", "graph"}:
+    """Historic arms or hybrid title/API weighting with code-neighbourhood selection."""
+    if arm not in {"keyword", "lexical", "graph", "hybrid"}:
         raise ValueError("Unknown retrieval arm")
     if not index["files"] or limit <= 0:
         return []
     simple = arm == "keyword"
     query = query[:16000]
-    terms = set(list(dict.fromkeys(_tokens(query, simple)))[:256])
+    boosts = _issue_terms(query) if arm == "hybrid" else {}
+    terms = set(boosts) if arm == "hybrid" else set(list(dict.fromkeys(_tokens(query, simple)))[:256])
     query = query.casefold()
     by_path: dict[str, list[Record]] = defaultdict(list)
     for node in index["nodes"]:
@@ -244,13 +316,31 @@ def rank(
     if not n:
         return []
     weights = {t: 1.0 if simple else math.log(1 + (n + 0.5) / (frequency[t] + 0.5)) for t in terms}
+    if arm == "hybrid":
+        weights = {t: weight * boosts[t] for t, weight in weights.items()}
     avg = sum(c.size for c in candidates.values()) / n
     traces = _TRACE.findall(query)
+    if arm == "hybrid":
+        traces.extend(re.findall(r"(?:^|\s)([^\s\x22']{1,250}\.py):(\d{1,8})\b", query))
+        traces = [(path.replace("\\", "/"), line) for path, line in traces[::-1]]
     mentions = set(_PATH.findall(query))
     mentions.update([p.rsplit("/", 1)[-1] for p in mentions])
+    if arm == "hybrid":
+        mentions.discard("__init__.py")
     for candidate in candidates.values():
         _score(candidate, query, weights, avg, traces, mentions, simple)
+        if arm == "hybrid":
+            path = candidate.path.lower()
+            if auxiliary(path) or "/packages/" in path:
+                candidate.score *= 0.3
+            if candidate.focus:
+                candidate.score += 100
+            elif path in mentions or path.rsplit("/", 1)[-1] in mentions:
+                candidate.score += 40
     if arm == "graph":
         _propagate(index, candidates)
     ordered = sorted(candidates.values(), key=lambda c: (-c.score, c.path))
+    if arm == "hybrid":
+        for candidate in ordered[:limit]:
+            candidate.focus = _focus(candidate, files[candidate.path], weights)
     return [_window(c, files[c.path], weights, simple) for c in ordered[:limit]]

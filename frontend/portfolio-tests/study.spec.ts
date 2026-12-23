@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+
+test("local study form requires consent, exports only approved answers and sends nothing", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("request", request => { if (!request.url().startsWith("file:")) errors.push(request.url()); });
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
+  await page.goto(pathToFileURL("study/feedback.html").href);
+  const exportLink = page.getByRole("link", { name: "Save feedback on this computer" });
+  const preview = page.getByRole("button", { name: "Preview answers" });
+  await preview.click();
+  await expect(exportLink).toHaveCount(0);
+  await page.getByRole("checkbox").check();
+  await page.getByLabel("How easy").selectOption("Difficult");
+  await preview.click();
+  await expect(exportLink).toBeVisible();
+  await page.getByLabel("What would you keep").fill("<strong>example</strong>");
+  await expect(exportLink).toHaveCount(0);
+  await preview.click();
+  await expect(page.locator("strong")).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await exportLink.click();
+  const data = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  expect(data).toEqual({ confidence: "Difficult", preference: "", misleading: "", change: "<strong>example</strong>" });
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(exportLink).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  expect(errors).toEqual([]);
+});

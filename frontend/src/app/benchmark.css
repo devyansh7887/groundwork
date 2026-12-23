@@ -1,0 +1,96 @@
+.mast nav [aria-current=page], .record-info button.plain, .benchmark button.plain { color: var(--accent); }
+.portfolio-intro { padding-block: 24px; }
+.portfolio-intro .drawing { min-height: 215px; }
+.portfolio-intro .entry > p:not(.eyebrow) { margin-bottom: 15px; }
+.eyebrow span { white-space: nowrap; }
+.entry p.eyebrow, .eyebrow {
+  font: 530 12px/1.5 var(--mono); letter-spacing: .055em; text-transform: uppercase;
+  color: var(--accent); margin: 0 0 12px;
+}
+.record-info, .case-controls, .failure-examples { display: flex; gap: 10px 24px; align-items: center; flex-wrap: wrap; }
+.record-info { color: var(--subtle); font-size: 13px; }
+.record-info span { font: 12px var(--mono); }
+.benchmark { max-width: 1050px; margin: 44px auto 64px; color: var(--muted); }
+.back + .benchmark { margin-top: 10px; }
+.benchmark h1, .benchmark h2, .benchmark h3 { color: var(--text); }
+.benchmark h2 { font-size: 21px; line-height: 1.3; letter-spacing: -.55px; font-weight: 570; margin-bottom: 16px; }
+.benchmark h3 { font-size: 15px; font-weight: 580; }
+.benchmark p:not(.eyebrow) { font-size: 15px; line-height: 1.65; max-width: 80ch; }
+.benchmark .lede:not(.eyebrow) { margin: 14px 0 28px; font-size: 17px; max-width: 75ch; }
+.comparison, .rankings {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px;
+}
+.comparison section { padding: 26px; }
+.comparison section + section, .rankings > div + div { border-left: 1px solid var(--border); }
+.bar { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-block: 16px; }
+.bar > div { border-radius: 3px; height: 12px; background: #2e3138; }
+.bar i { width: 0; border-radius: inherit; display: block; height: 100%; background: var(--accent); }
+.bar:first-of-type i { background: #b5b9c3; }
+.bar strong { color: var(--text); text-align: right; font: 560 14px var(--mono); width: 5ch; }
+.benchmark table { margin-top: 15px; width: 100%; border-collapse: collapse; text-align: right; }
+.benchmark th { font-weight: 520; }
+.benchmark thead { color: var(--subtle); font-size: 13px; }
+.benchmark tr { border-bottom: 1px solid var(--border); }
+.benchmark tr:last-child { border: 0; }
+.benchmark td { color: var(--text); font: 13px var(--mono); }
+.benchmark th, .benchmark td { padding: 7px 0; }
+.benchmark th:first-child { text-align: left; }
+.method { padding: 18px 0; border-bottom: 1px solid var(--border); }
+.method summary { width: 100%; justify-content: space-between; font-weight: 540; color: var(--text); }
+.method p { padding-top: 12px; }
+.cases, .diagnostic { margin-top: 32px; }
+.failure-examples { gap: 8px; margin-block: 10px 22px; }
+.failure-examples button { font-size: 13px; padding: 9px 13px; }
+.failure-examples [aria-pressed=true] { color: var(--accent); background: var(--tint); border-color: #885538; }
+.case-controls label { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.case-controls select {
+  font: inherit; color: var(--text); background: var(--surface); border-radius: 6px;
+  padding: 9px 10px; border: 1px solid #747884; max-width: 100%;
+}
+.case-controls a { gap: 5px; color: var(--accent); }
+.cases > p { padding-top: 13px; }
+.rankings { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 19px; }
+.rankings > div { padding: 20px; }
+.rankings h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.rankings h3 span { font: 13px var(--mono); }
+.rankings ol { font: 12.5px/1.6 var(--mono); margin: 0; padding-left: 2.5ch; }
+.rankings li { overflow-wrap: anywhere; margin-top: 9px; }
+.rankings li::marker { color: var(--subtle); }
+.rankings a { display: inline; }
+.diagnostic { border-top: 1px solid var(--border); padding-top: 27px; }
+.diagnostic table { margin-block: 16px; max-width: 660px; }
+.diagnostic button.plain { margin-top: 13px; }
+
+@media (max-width: 940px) {
+  .comparison, .rankings { grid-template-columns: minmax(0, 1fr); }
+  .comparison section + section, .rankings > div + div { border: 0; border-top: 1px solid var(--border); }
+  .benchmark { margin-top: 32px; }
+  .record-info { gap: 5px 18px; }
+}
+
+@media (max-width: 610px) {
+  .mast nav a.github-link { display: none; }
+  .portfolio-intro { padding: 22px 0 17px; }
+  .portfolio-intro .entry > p:not(.eyebrow) { margin-bottom: 12px; }
+  .entry p.eyebrow, .eyebrow { font-size: 11px; margin-bottom: 8px; }
+  .benchmark p:not(.eyebrow), .benchmark .lede:not(.eyebrow) { font-size: 14px; }
+  .benchmark .lede:not(.eyebrow) { margin-bottom: 18px; }
+  .comparison section, .rankings > div { padding: 16px; }
+  .case-controls label, .case-controls select { width: 100%; font-size: 16px; }
+  .benchmark h2 { font-size: 19px; }
+  .failure-examples button { font-size: 12px; padding: 9px 10px; }
+  .diagnostic th, .diagnostic td { font-size: 12px; }
+}
+
+@media (max-width: 365px) {
+  .mast nav { gap: 10px; }
+  .mast .wordmark { font-size: 16px; }
+  .mast .wordmark::before { width: 19px; height: 19px; }
+}
+.benchmark .cohorts { margin-top: 0; margin-bottom: 22px; }
+.benchmark .method table { max-width: 650px; }
+.method caption { color: var(--text); text-align: left; font-weight: 580; }
+@media (max-width: 390px) {
+  .benchmark thead, .benchmark th, .benchmark td { font-size: 12px; }
+}

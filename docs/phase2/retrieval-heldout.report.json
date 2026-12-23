@@ -1,0 +1,976 @@
+{
+  "arms": {
+    "keyword": {
+      "status": {
+        "complete": 30
+      },
+      "sampled": {
+        "hits": 27,
+        "n": 30,
+        "wilson95": [
+          0.74379,
+          0.9654
+        ]
+      },
+      "indexed": {
+        "hits": 27,
+        "n": 30,
+        "wilson95": [
+          0.74379,
+          0.9654
+        ]
+      },
+      "hit1": {
+        "hits": 5,
+        "n": 30,
+        "wilson95": [
+          0.07336,
+          0.33565
+        ]
+      },
+      "hit3": {
+        "hits": 9,
+        "n": 30,
+        "wilson95": [
+          0.16665,
+          0.47876
+        ]
+      },
+      "hit5": {
+        "hits": 14,
+        "n": 30,
+        "wilson95": [
+          0.30232,
+          0.63858
+        ]
+      },
+      "function_hit": {
+        "hits": 2,
+        "n": 20,
+        "wilson95": [
+          0.02787,
+          0.30104
+        ]
+      },
+      "line_hit": {
+        "hits": 2,
+        "n": 21,
+        "wilson95": [
+          0.02652,
+          0.28915
+        ]
+      },
+      "mrr8": 0.27873,
+      "function_matches": 2,
+      "changed_functions": 52,
+      "unparsed_reference_files": 0,
+      "lines_visible": 10,
+      "reference_lines": 113,
+      "context_lines": 3002,
+      "exact_quotes": 90,
+      "observed": 90,
+      "seconds": {
+        "50": 0.274578,
+        "95": 0.465127,
+        "n": 30
+      },
+      "rank_check_s": {
+        "50": 0.04857,
+        "95": 0.100888,
+        "n": 30
+      },
+      "context_chars": {
+        "50": 3796,
+        "95": 5208,
+        "n": 30
+      }
+    },
+    "lexical": {
+      "status": {
+        "complete": 30
+      },
+      "sampled": {
+        "hits": 27,
+        "n": 30,
+        "wilson95": [
+          0.74379,
+          0.9654
+        ]
+      },
+      "indexed": {
+        "hits": 27,
+        "n": 30,
+        "wilson95": [
+          0.74379,
+          0.9654
+        ]
+      },
+      "hit1": {
+        "hits": 14,
+        "n": 30,
+        "wilson95": [
+          0.30232,
+          0.63858
+        ]
+      },
+      "hit3": {
+        "hits": 22,
+        "n": 30,
+        "wilson95": [
+          0.55552,
+          0.85818
+        ]
+      },
+      "hit5": {
+        "hits": 23,
+        "n": 30,
+        "wilson95": [
+          0.59071,
+          0.88208
+        ]
+      },
+      "function_hit": {
+        "hits": 2,
+        "n": 20,
+        "wilson95": [
+          0.02787,
+          0.30104
+        ]
+      },
+      "line_hit": {
+        "hits": 4,
+        "n": 21,
+        "wilson95": [
+          0.07667,
+          0.40001
+        ]
+      },
+      "mrr8": 0.6125,
+      "function_matches": 2,
+      "changed_functions": 52,
+      "unparsed_reference_files": 0,
+      "lines_visible": 13,
+      "reference_lines": 113,
+      "context_lines": 3008,
+      "exact_quotes": 90,
+      "observed": 90,
+      "seconds": {
+        "50": 0.335766,
+        "95": 0.584847,
+        "n": 30
+      },
+      "rank_check_s": {
+        "50": 0.116867,
+        "95": 0.217366,
+        "n": 30
+      },
+      "context_chars": {
+        "50": 3601,
+        "95": 5023,
+        "n": 30
+      }
+    },
+    "graph": {
+      "status": {
+        "complete": 30
+      },
+      "sampled": {
+        "hits": 27,
+        "n": 30,
+        "wilson95": [
+          0.74379,
+          0.9654
+        ]
+      },
+      "indexed": {
+        "hits": 27,
+        "n": 30,
+        "wilson95": [
+          0.74379,
+          0.9654
+        ]
+      },
+      "hit1": {
+        "hits": 14,
+        "n": 30,
+        "wilson95": [
+          0.30232,
+          0.63858
+        ]
+      },
+      "hit3": {
+        "hits": 22,
+        "n": 30,
+        "wilson95": [
+          0.55552,
+          0.85818
+        ]
+      },
+      "hit5": {
+        "hits": 23,
+        "n": 30,
+        "wilson95": [
+          0.59071,
+          0.88208
+        ]
+      },
+      "function_hit": {
+        "hits": 2,
+        "n": 20,
+        "wilson95": [
+          0.02787,
+          0.30104
+        ]
+      },
+      "line_hit": {
+        "hits": 4,
+        "n": 21,
+        "wilson95": [
+          0.07667,
+          0.40001
+        ]
+      },
+      "mrr8": 0.59583,
+      "function_matches": 2,
+      "changed_functions": 52,
+      "unparsed_reference_files": 0,
+      "lines_visible": 13,
+      "reference_lines": 113,
+      "context_lines": 2994,
+      "exact_quotes": 90,
+      "observed": 90,
+      "seconds": {
+        "50": 0.337068,
+        "95": 0.599646,
+        "n": 30
+      },
+      "rank_check_s": {
+        "50": 0.109586,
+        "95": 0.216531,
+        "n": 30
+      },
+      "context_chars": {
+        "50": 3663,
+        "95": 5477,
+        "n": 30
+      }
+    },
+    "resample_keyword": {
+      "status": {
+        "complete": 30
+      },
+      "sampled": {
+        "hits": 28,
+        "n": 30,
+        "wilson95": [
+          0.78676,
+          0.98152
+        ]
+      },
+      "indexed": {
+        "hits": 28,
+        "n": 30,
+        "wilson95": [
+          0.78676,
+          0.98152
+        ]
+      },
+      "hit1": {
+        "hits": 3,
+        "n": 30,
+        "wilson95": [
+          0.0346,
+          0.25621
+        ]
+      },
+      "hit3": {
+        "hits": 9,
+        "n": 30,
+        "wilson95": [
+          0.16665,
+          0.47876
+        ]
+      },
+      "hit5": {
+        "hits": 14,
+        "n": 30,
+        "wilson95": [
+          0.30232,
+          0.63858
+        ]
+      },
+      "function_hit": {
+        "hits": 2,
+        "n": 20,
+        "wilson95": [
+          0.02787,
+          0.30104
+        ]
+      },
+      "line_hit": {
+        "hits": 2,
+        "n": 21,
+        "wilson95": [
+          0.02652,
+          0.28915
+        ]
+      },
+      "mrr8": 0.24917,
+      "function_matches": 2,
+      "changed_functions": 52,
+      "unparsed_reference_files": 0,
+      "lines_visible": 10,
+      "reference_lines": 113,
+      "context_lines": 2935,
+      "exact_quotes": 90,
+      "observed": 90,
+      "seconds": {
+        "50": 0.445769,
+        "95": 0.846571,
+        "n": 30
+      },
+      "rank_check_s": {
+        "50": 0.071032,
+        "95": 0.112425,
+        "n": 30
+      },
+      "context_chars": {
+        "50": 3632,
+        "95": 5576,
+        "n": 30
+      }
+    },
+    "resample_lexical": {
+      "status": {
+        "complete": 30
+      },
+      "sampled": {
+        "hits": 28,
+        "n": 30,
+        "wilson95": [
+          0.78676,
+          0.98152
+        ]
+      },
+      "indexed": {
+        "hits": 28,
+        "n": 30,
+        "wilson95": [
+          0.78676,
+          0.98152
+        ]
+      },
+      "hit1": {
+        "hits": 12,
+        "n": 30,
+        "wilson95": [
+          0.2459,
+          0.5768
+        ]
+      },
+      "hit3": {
+        "hits": 22,
+        "n": 30,
+        "wilson95": [
+          0.55552,
+          0.85818
+        ]
+      },
+      "hit5": {
+        "hits": 23,
+        "n": 30,
+        "wilson95": [
+          0.59071,
+          0.88208
+        ]
+      },
+      "function_hit": {
+        "hits": 3,
+        "n": 20,
+        "wilson95": [
+          0.05237,
+          0.36042
+        ]
+      },
+      "line_hit": {
+        "hits": 4,
+        "n": 21,
+        "wilson95": [
+          0.07667,
+          0.40001
+        ]
+      },
+      "mrr8": 0.55754,
+      "function_matches": 3,
+      "changed_functions": 52,
+      "unparsed_reference_files": 0,
+      "lines_visible": 13,
+      "reference_lines": 113,
+      "context_lines": 3063,
+      "exact_quotes": 90,
+      "observed": 90,
+      "seconds": {
+        "50": 0.547425,
+        "95": 0.948531,
+        "n": 30
+      },
+      "rank_check_s": {
+        "50": 0.156649,
+        "95": 0.23821,
+        "n": 30
+      },
+      "context_chars": {
+        "50": 4027,
+        "95": 5798,
+        "n": 30
+      }
+    },
+    "resample_graph": {
+      "status": {
+        "complete": 30
+      },
+      "sampled": {
+        "hits": 28,
+        "n": 30,
+        "wilson95": [
+          0.78676,
+          0.98152
+        ]
+      },
+      "indexed": {
+        "hits": 28,
+        "n": 30,
+        "wilson95": [
+          0.78676,
+          0.98152
+        ]
+      },
+      "hit1": {
+        "hits": 13,
+        "n": 30,
+        "wilson95": [
+          0.27377,
+          0.60803
+        ]
+      },
+      "hit3": {
+        "hits": 23,
+        "n": 30,
+        "wilson95": [
+          0.59071,
+          0.88208
+        ]
+      },
+      "hit5": {
+        "hits": 23,
+        "n": 30,
+        "wilson95": [
+          0.59071,
+          0.88208
+        ]
+      },
+      "function_hit": {
+        "hits": 3,
+        "n": 20,
+        "wilson95": [
+          0.05237,
+          0.36042
+        ]
+      },
+      "line_hit": {
+        "hits": 4,
+        "n": 21,
+        "wilson95": [
+          0.07667,
+          0.40001
+        ]
+      },
+      "mrr8": 0.57639,
+      "function_matches": 3,
+      "changed_functions": 52,
+      "unparsed_reference_files": 0,
+      "lines_visible": 13,
+      "reference_lines": 113,
+      "context_lines": 3024,
+      "exact_quotes": 90,
+      "observed": 90,
+      "seconds": {
+        "50": 0.551366,
+        "95": 0.954313,
+        "n": 30
+      },
+      "rank_check_s": {
+        "50": 0.159344,
+        "95": 0.235528,
+        "n": 30
+      },
+      "context_chars": {
+        "50": 3599,
+        "95": 5798,
+        "n": 30
+      }
+    },
+    "hybrid": {
+      "status": {
+        "complete": 30
+      },
+      "sampled": {
+        "hits": 28,
+        "n": 30,
+        "wilson95": [
+          0.78676,
+          0.98152
+        ]
+      },
+      "indexed": {
+        "hits": 28,
+        "n": 30,
+        "wilson95": [
+          0.78676,
+          0.98152
+        ]
+      },
+      "hit1": {
+        "hits": 22,
+        "n": 30,
+        "wilson95": [
+          0.55552,
+          0.85818
+        ]
+      },
+      "hit3": {
+        "hits": 24,
+        "n": 30,
+        "wilson95": [
+          0.62694,
+          0.90495
+        ]
+      },
+      "hit5": {
+        "hits": 25,
+        "n": 30,
+        "wilson95": [
+          0.66435,
+          0.92664
+        ]
+      },
+      "function_hit": {
+        "hits": 3,
+        "n": 20,
+        "wilson95": [
+          0.05237,
+          0.36042
+        ]
+      },
+      "line_hit": {
+        "hits": 5,
+        "n": 21,
+        "wilson95": [
+          0.10628,
+          0.45092
+        ]
+      },
+      "mrr8": 0.77361,
+      "function_matches": 3,
+      "changed_functions": 52,
+      "unparsed_reference_files": 0,
+      "lines_visible": 12,
+      "reference_lines": 113,
+      "context_lines": 2386,
+      "exact_quotes": 90,
+      "observed": 89,
+      "seconds": {
+        "50": 0.552149,
+        "95": 0.923612,
+        "n": 30
+      },
+      "rank_check_s": {
+        "50": 0.175415,
+        "95": 0.253887,
+        "n": 30
+      },
+      "context_chars": {
+        "50": 2838,
+        "95": 4477,
+        "n": 30
+      }
+    }
+  },
+  "paired": {
+    "hybrid-keyword": {
+      "hit3": {
+        "wins": 15,
+        "losses": 0,
+        "ties": 15,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.5,
+        "ci95": [
+          0.333333,
+          0.666667
+        ]
+      },
+      "function_hit": {
+        "wins": 2,
+        "losses": 1,
+        "ties": 17,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0.05,
+        "ci95": [
+          -0.1,
+          0.2
+        ]
+      },
+      "line_hit": {
+        "wins": 4,
+        "losses": 1,
+        "ties": 16,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0.142857,
+        "ci95": [
+          -0.047619,
+          0.333333
+        ]
+      }
+    },
+    "hybrid-lexical": {
+      "hit3": {
+        "wins": 5,
+        "losses": 3,
+        "ties": 22,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.066667,
+        "ci95": [
+          -0.133333,
+          0.233333
+        ]
+      },
+      "function_hit": {
+        "wins": 2,
+        "losses": 1,
+        "ties": 17,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0.05,
+        "ci95": [
+          -0.1,
+          0.2
+        ]
+      },
+      "line_hit": {
+        "wins": 3,
+        "losses": 2,
+        "ties": 16,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0.047619,
+        "ci95": [
+          -0.142857,
+          0.238095
+        ]
+      }
+    },
+    "hybrid-graph": {
+      "hit3": {
+        "wins": 5,
+        "losses": 3,
+        "ties": 22,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.066667,
+        "ci95": [
+          -0.133333,
+          0.233333
+        ]
+      },
+      "function_hit": {
+        "wins": 2,
+        "losses": 1,
+        "ties": 17,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0.05,
+        "ci95": [
+          -0.1,
+          0.2
+        ]
+      },
+      "line_hit": {
+        "wins": 3,
+        "losses": 2,
+        "ties": 16,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0.047619,
+        "ci95": [
+          -0.142857,
+          0.238095
+        ]
+      }
+    },
+    "hybrid-resample_keyword": {
+      "hit3": {
+        "wins": 15,
+        "losses": 0,
+        "ties": 15,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.5,
+        "ci95": [
+          0.333333,
+          0.666667
+        ]
+      },
+      "function_hit": {
+        "wins": 2,
+        "losses": 1,
+        "ties": 17,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0.05,
+        "ci95": [
+          -0.1,
+          0.2
+        ]
+      },
+      "line_hit": {
+        "wins": 4,
+        "losses": 1,
+        "ties": 16,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0.142857,
+        "ci95": [
+          -0.047619,
+          0.333333
+        ]
+      }
+    },
+    "hybrid-resample_lexical": {
+      "hit3": {
+        "wins": 4,
+        "losses": 2,
+        "ties": 24,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.066667,
+        "ci95": [
+          -0.1,
+          0.233333
+        ]
+      },
+      "function_hit": {
+        "wins": 1,
+        "losses": 1,
+        "ties": 18,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0,
+        "ci95": [
+          -0.15,
+          0.15
+        ]
+      },
+      "line_hit": {
+        "wins": 3,
+        "losses": 2,
+        "ties": 16,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0.047619,
+        "ci95": [
+          -0.142857,
+          0.238095
+        ]
+      }
+    },
+    "hybrid-resample_graph": {
+      "hit3": {
+        "wins": 3,
+        "losses": 2,
+        "ties": 25,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.033333,
+        "ci95": [
+          -0.1,
+          0.166667
+        ]
+      },
+      "function_hit": {
+        "wins": 1,
+        "losses": 1,
+        "ties": 18,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0,
+        "ci95": [
+          -0.15,
+          0.15
+        ]
+      },
+      "line_hit": {
+        "wins": 3,
+        "losses": 2,
+        "ties": 16,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0.047619,
+        "ci95": [
+          -0.142857,
+          0.238095
+        ]
+      }
+    },
+    "graph-lexical": {
+      "hit3": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 30,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "function_hit": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 20,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "line_hit": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 21,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "resample_graph-resample_lexical": {
+      "hit3": {
+        "wins": 1,
+        "losses": 0,
+        "ties": 29,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.033333,
+        "ci95": [
+          0.0,
+          0.1
+        ]
+      },
+      "function_hit": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 20,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "line_hit": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 21,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "resample_lexical-lexical": {
+      "hit3": {
+        "wins": 2,
+        "losses": 2,
+        "ties": 26,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0,
+        "ci95": [
+          -0.133333,
+          0.133333
+        ]
+      },
+      "function_hit": {
+        "wins": 1,
+        "losses": 0,
+        "ties": 19,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0.05,
+        "ci95": [
+          0.0,
+          0.15
+        ]
+      },
+      "line_hit": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 21,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "python": "3.11.18",
+  "os": "darwin",
+  "arch": "arm64",
+  "process_peak_mib": 198.19,
+  "config": "eda51d121817c1df78c6364116c527e00a1d119d4fe87d8669235ab4e0cfe94b",
+  "rows_sha256": "e5e80df97413283db99ef02af510f3509a6f98f1377405655ec8e50d9086ebee"
+}

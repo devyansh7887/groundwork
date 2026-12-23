@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, CircleAlert, GitPullRequest, LoaderCircle, Settings2, X } from "lucide-react";
-import { analyze, describe, example, github, recording, restore, revision, type Analysis, type RequestInput } from "@/api";
+import { analyze, downloadUrl, ask, describe, example, generate, github, recording, restore, revision, type Analysis, type RequestInput } from "@/api";
+import { Benchmark } from "@/components/Benchmark";
 import { Review } from "@/components/Review";
 import { hashRoute, subscribe, navigate } from "@/navigation";
 
@@ -92,7 +93,8 @@ export default function Home() {
   const snapshot = !route.id || route.id === "example" ? example.analysis
     : route.id === "recording" ? recording.analysis
     : active?.analysis_id === route.id ? active : undefined;
-  const missingId = snapshot ? undefined : route.id;
+  const benchmark = route.id === "benchmark";
+  const missingId = snapshot || benchmark ? undefined : route.id;
   const running = !!message;
 
   useEffect(() => {
@@ -140,23 +142,30 @@ export default function Home() {
     }
   }
 
-  function reset() {
+  function leave(destination: "" | "benchmark") {
     controller.current?.abort();
     controller.current = null;
     setFailure(undefined);
     setMessage("");
-    navigate("");
+    navigate(destination);
   }
+
+  const reset = () => leave("");
 
   const error = failure && (!failure.id || failure.id === missingId) ? failure.message : "";
   return <>
     <header className="mast"><div className="bounds">
       <button onClick={reset} className="wordmark">Groundwork</button>
-      <nav><Help /><a className="plain" href="https://github.com/devyansh7887/groundwork" target="_blank" rel="noreferrer">GitHub<ArrowUpRight /></a></nav>
+      <nav>
+        <Help />
+        <button className="plain" onClick={() => leave("benchmark")} aria-current={benchmark ? "page" : undefined}>Benchmark</button>
+        <a className="plain github-link" href="https://github.com/devyansh7887/groundwork" target="_blank" rel="noreferrer">GitHub<ArrowUpRight /></a>
+      </nav>
     </div></header>
     <main className="bounds">
       <div hidden={!!hash || running}><Search run={run} clear={() => setFailure(undefined)} /></div>
       {!!hash && <button className="plain back" onClick={reset}>← New analysis</button>}
+      {benchmark ? <Benchmark original={route.index === 1} /> : <>
       {(running || (!snapshot && !error)) && <section className="notice">
         <p role="status"><LoaderCircle className="spin" />{message || "Loading the saved snapshot…"}</p>
         <button onClick={() => running ? controller.current?.abort() : reset()}>Cancel</button>
@@ -170,7 +179,8 @@ export default function Home() {
         }}>Retry</button>
         {!!hash && <button onClick={() => { setFailure(undefined); navigate("example"); }}>Open example</button>}
       </section>}
-      {!running && snapshot && (!error || !!route.id) && <Review key={snapshot.analysis_id} snapshot={snapshot} route={route} refresh={run} />}
+      {!running && snapshot && (!error || !!route.id) && <Review key={snapshot.analysis_id} snapshot={snapshot} route={route} live={{ downloadUrl, ask, generate, describe, refresh: run }} />}
+      </>}
     </main>
   </>;
 }

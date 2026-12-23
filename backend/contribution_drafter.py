@@ -1,4 +1,4 @@
-"""The model proposes one edit. Local code constructs and checks the diff."""
+"""Draft routing, legacy one-line edits and local, byte-exact Git checks."""
 
 import ast
 import asyncio
@@ -126,6 +126,10 @@ def make_patch(
             )
     guard(old, new, path, source, revised)
 
+    return diff_for(path, source, revised), revised
+
+
+def diff_for(path: str, source: str, revised: str) -> str:
     def physical(text: str) -> list[str]:
         rows = text.split("\n")
         return [r + "\n" for r in rows[:-1]] + ([rows[-1]] if rows[-1] else [])
@@ -137,17 +141,27 @@ def make_patch(
     )
     if len(patch.encode()) > 65536:
         raise ValueError("Diff exceeds 64 KiB.")
-    return patch, revised
+    return patch
 
 
 def applies(path: str, source: str, patch: str, expected: str) -> bool:
     """Only invoked with a server-generated single-file patch. No hooks or repository execution."""
-    if not safe_path(path):
+    return applies_all({path: source}, patch, {path: expected})
+
+
+def applies_all(sources: dict[str, str], patch: str, expected: dict[str, str]) -> bool:
+    """Only server-generated diffs, in a temporary directory outside the repo."""
+    if (
+        not sources
+        or sources.keys() != expected.keys()
+        or not all(map(safe_path, sources))
+    ):
         return False
     with tempfile.TemporaryDirectory() as root:
-        target = Path(root, path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source.encode())
+        for path, source in sources.items():
+            target = Path(root, path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.encode())
         env = {
             "PATH": os.defpath,
             "HOME": root,
@@ -168,7 +182,13 @@ def applies(path: str, source: str, patch: str, expected: str) -> bool:
             )
             if result.returncode:
                 return False
-        return target.read_bytes() == expected.encode()
+        actual = {
+            p.relative_to(root).as_posix() for p in Path(root).rglob("*") if p.is_file()
+        }
+        return actual == set(expected) and all(
+            Path(root, path).read_bytes() == text.encode()
+            for path, text in expected.items()
+        )
 
 
 def model_input(windows: list[dict], issue: dict) -> dict:
@@ -201,6 +221,10 @@ async def draft(
     *,
     repair: bool = True,
 ) -> dict:
+    if provider.SOLVER == "structured":
+        from solver import solve
+
+        return await solve(files, windows, issue, sha, repair=repair)
     with stage("patching", "verification", target=sha) as run:
         payload = model_input(windows, issue)
         sent = {source["path"] for source in payload["sources"]}

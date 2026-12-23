@@ -12,7 +12,12 @@
     "demo": "next build && next start -H 127.0.0.1 -p 3001",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "evidence:refresh": "node scripts/benchmark.mjs --write",
+    "evidence:check": "node scripts/benchmark.mjs",
+    "build:portfolio": "next build portfolio && node scripts/export-portfolio.mjs",
+    "preview:portfolio": "python3 -m http.server 3192 --bind 127.0.0.1 --directory portfolio/out",
+    "test:portfolio": "npm run evidence:check && playwright test -c playwright.portfolio.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",

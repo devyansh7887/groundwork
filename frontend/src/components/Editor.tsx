@@ -1,5 +1,5 @@
 import { CodeXml, ExternalLink, FileDiff, FileCode2, Download, LoaderCircle } from "lucide-react";
-import { API, permalink, type Analysis, type Draft, type Source } from "@/api";
+import { permalink, type Analysis, type Draft, type Source } from "@/snapshots";
 
 const words = /(#.*$|\/\/.*$|"[^"\n]*"|'[^'\n]*'|\b(?:def|class|return|if|else|elif|import|as|from|try|except|for|while|in|not|is|await|async|const|let|function|export|type|None|True|False|false|true|self)\b|\b[a-zA-Z_]\w*(?=\())/g;
 
@@ -46,12 +46,13 @@ export function Excerpt({ snapshot, file }: { snapshot: Analysis; file: Source }
 }
 
 type EditorProps = {
-  snapshot: Analysis; file?: Source; draft?: Draft; diff: boolean;
+  downloadUrl?: typeof import("@/api").downloadUrl; snapshot: Analysis; file?: Source; draft?: Draft; diff: boolean;
   switchView: (diff: boolean) => void; generate: () => void; busy: boolean;
 };
 
-export function Editor({ snapshot, file, draft, diff, switchView, generate, busy }: EditorProps) {
+export function Editor({ downloadUrl, snapshot, file, draft, diff, switchView, generate, busy }: EditorProps) {
   const manual = snapshot.analysis_id === "example";
+  const last = draft?.attempts.at(-1);
   const ready = snapshot.issue && snapshot.provider && !!snapshot.files.length;
   const blocked = !snapshot.issue ? "Choose a Python issue to draft a patch."
     : snapshot.files.length && !snapshot.files.some(item => item.path.endsWith(".py"))
@@ -59,7 +60,7 @@ export function Editor({ snapshot, file, draft, diff, switchView, generate, busy
     : snapshot.checks.find(check => check.name === "Generated")?.reason
       ?? (!snapshot.provider ? "No model provider is configured." : "Drafting needs at least one source excerpt.");
   const url = draft && (manual || snapshot.analysis_id === "recording" ? "data:text/x-diff;charset=utf-8," + encodeURIComponent(draft.diff)
-    : API + "/api/analysis/" + snapshot.analysis_id + "/draft/" + draft.draft_id);
+    : downloadUrl?.(snapshot.analysis_id, draft.draft_id));
   return <>
     <div className="views">
       <button aria-pressed={!diff} onClick={() => switchView(false)}><CodeXml />Source</button>
@@ -78,9 +79,20 @@ export function Editor({ snapshot, file, draft, diff, switchView, generate, busy
       {draft.diff && <Patch diff={draft.diff} />}
       <div className="detail">
         {draft.attempts.length > 1 && <details><summary>First attempt</summary>
-          <p>{draft.attempts[0].error || "See the original draft below."}</p>
+          <p>{draft.attempts[0].error || (draft.attempts[0].reason === "expanded" ? "Requested more source context." : "See the original draft below.")}</p>
           {draft.attempts[0].diff && <Patch diff={draft.attempts[0].diff} />}
         </details>}
+        {last?.edit?.summary && draft.diff && <>
+          <h3>Model suggestion · Unverified</h3>
+          <p dir="auto">{last.edit.summary}</p>
+        </>}
+        {draft.diff && last?.citations?.map((anchor, i) => <details key={i} className="anchor">
+          <summary>Original lines · {anchor.path} · L{anchor.start}–{anchor.end}</summary>
+          <pre tabIndex={0} aria-label="Original lines">{anchor.quote}</pre>
+          <a href={permalink(snapshot, anchor)} target="_blank" rel="noreferrer">View on GitHub<ExternalLink /></a>
+        </details>)}
+        {last?.model_s !== undefined && <p>Last model call {last.model_s.toFixed(2)} s
+          {draft.tokens != null && <> · {draft.tokens} tokens across {draft.attempts.length} {draft.attempts.length === 1 ? "attempt" : "attempts"}</>}</p>}
         {draft.diff ? <a className="button" href={url} download="groundwork-untested.patch"><Download />Download untested draft</a>
           : <p role="status">No patch available. {draft.attempts.at(-1)?.error || "Review the checks."}</p>}
         <p>{manual ? "Hand-authored example. " : ""}Inspect every change and run tests in isolation before use.</p>

@@ -1,0 +1,66 @@
+Local production browser evidence, macOS arm64
+v24.24.0
+11.6.2
+Next 16.5.3
+Chrome 159.0.8154.113
+npm run test:e2e
+desktop interactive example after Enter (ms) 25
+  ✓   1 [desktop] › e2e/review.spec.ts:71:1 › offline example, provenance, navigation, keyboard, contrast and download (957ms)
+  ✓   2 [desktop] › e2e/review.spec.ts:121:1 › issue stream, exact follow-ups, draft, source lookup, refresh and restart (675ms)
+  ✓   3 [desktop] › e2e/review.spec.ts:158:1 › reject credentials, invalid SHA and issue number before any request (280ms)
+  ✓   4 [desktop] › e2e/review.spec.ts:175:1 › partial repository analysis, unavailable model and no source (317ms)
+  ✓   5 [desktop] › e2e/review.spec.ts:198:3 › service error 429 with retry (331ms)
+  ✓   6 [desktop] › e2e/review.spec.ts:198:3 › service error 503 with retry (328ms)
+  ✓   7 [desktop] › e2e/review.spec.ts:198:3 › service error 504 with retry (265ms)
+  ✓   8 [desktop] › e2e/review.spec.ts:198:3 › service error 410 with retry (319ms)
+  ✓   9 [desktop] › e2e/review.spec.ts:209:1 › unexpected end of stream (279ms)
+  ✓  10 [desktop] › e2e/review.spec.ts:215:1 › cancel slow connection and ignore a late success (206ms)
+desktop navigation through usable offline diff (ms) 196
+  ✓  11 [desktop] › e2e/review.spec.ts:230:1 › cold navigation to the offline diff (263ms)
+  ✓  12 [desktop] › e2e/review.spec.ts:240:1 › rejected draft preserves citations and the first failure (402ms)
+  ✓  13 [desktop] › e2e/review.spec.ts:262:1 › TypeScript results explain the source-only scope (342ms)
+  ✓  14 [desktop] › e2e/review.spec.ts:273:1 › reject a result from a different repository (280ms)
+  ✓  15 [desktop] › e2e/review.spec.ts:282:1 › stale excerpt rejected, manual example recovers without leaking the failure (306ms)
+  ✓  16 [desktop] › e2e/review.spec.ts:295:1 › live excerpts always require an explicit matching revision (266ms)
+  ✓  17 [desktop] › e2e/review.spec.ts:302:1 › refresh refuses a different issue and keeps the previous source (325ms)
+desktop navigation through model replay (ms) 148
+  ✓  18 [desktop] › e2e/review.spec.ts:314:1 › recorded model run has the exact live draft and no external calls (567ms)
+  ✓  19 [desktop] › e2e/review.spec.ts:347:1 › benchmark stays offline in the local workbench (478ms)
+mobile interactive example after Enter (ms) 4
+  ✓  20 [mobile] › e2e/review.spec.ts:71:1 › offline example, provenance, navigation, keyboard, contrast and download (1.1s)
+  ✓  21 [mobile] › e2e/review.spec.ts:121:1 › issue stream, exact follow-ups, draft, source lookup, refresh and restart (669ms)
+  ✓  22 [mobile] › e2e/review.spec.ts:158:1 › reject credentials, invalid SHA and issue number before any request (263ms)
+  ✓  23 [mobile] › e2e/review.spec.ts:175:1 › partial repository analysis, unavailable model and no source (324ms)
+  ✓  24 [mobile] › e2e/review.spec.ts:198:3 › service error 429 with retry (314ms)
+  ✓  25 [mobile] › e2e/review.spec.ts:198:3 › service error 503 with retry (298ms)
+  ✓  26 [mobile] › e2e/review.spec.ts:198:3 › service error 504 with retry (308ms)
+  ✓  27 [mobile] › e2e/review.spec.ts:198:3 › service error 410 with retry (307ms)
+  ✓  28 [mobile] › e2e/review.spec.ts:209:1 › unexpected end of stream (247ms)
+  ✓  29 [mobile] › e2e/review.spec.ts:215:1 › cancel slow connection and ignore a late success (216ms)
+mobile navigation through usable offline diff (ms) 185
+  ✓  30 [mobile] › e2e/review.spec.ts:230:1 › cold navigation to the offline diff (255ms)
+  ✓  31 [mobile] › e2e/review.spec.ts:240:1 › rejected draft preserves citations and the first failure (479ms)
+  ✓  32 [mobile] › e2e/review.spec.ts:262:1 › TypeScript results explain the source-only scope (330ms)
+  ✓  33 [mobile] › e2e/review.spec.ts:273:1 › reject a result from a different repository (262ms)
+  ✓  34 [mobile] › e2e/review.spec.ts:282:1 › stale excerpt rejected, manual example recovers without leaking the failure (282ms)
+  ✓  35 [mobile] › e2e/review.spec.ts:295:1 › live excerpts always require an explicit matching revision (268ms)
+  ✓  36 [mobile] › e2e/review.spec.ts:302:1 › refresh refuses a different issue and keeps the previous source (317ms)
+mobile navigation through model replay (ms) 144
+  ✓  37 [mobile] › e2e/review.spec.ts:314:1 › recorded model run has the exact live draft and no external calls (586ms)
+  ✓  38 [mobile] › e2e/review.spec.ts:347:1 › benchmark stays offline in the local workbench (478ms)
+  38 passed (15.8s)
+npm run test:portfolio
+Checked 90 rankings, 12 applying drafts and the live replay.
+desktop cold static diff through keyboard source (ms) 103
+  ✓   1 [desktop] › portfolio-tests/portfolio.spec.ts:49:1 › read-only replay exposes a genuine patch, pinned source, measured timing and unavailable tests (817ms)
+  ✓   2 [desktop] › portfolio-tests/portfolio.spec.ts:82:1 › benchmark compares all three arms, exposes misses and restores from history (765ms)
+  ✓   3 [desktop] › portfolio-tests/portfolio.spec.ts:115:1 › foreign fragments cannot unlock live tools or issue network requests (159ms)
+  ✓   4 [desktop] › portfolio-tests/portfolio.spec.ts:125:1 › Vercel headers permit the exported app and narrow screens reflow (262ms)
+  ✓   5 [desktop] › portfolio-tests/study.spec.ts:5:1 › local study form requires consent, exports only approved answers and sends nothing (509ms)
+mobile cold static diff through keyboard source (ms) 103
+  ✓   6 [mobile] › portfolio-tests/portfolio.spec.ts:49:1 › read-only replay exposes a genuine patch, pinned source, measured timing and unavailable tests (911ms)
+  ✓   7 [mobile] › portfolio-tests/portfolio.spec.ts:82:1 › benchmark compares all three arms, exposes misses and restores from history (800ms)
+  ✓   8 [mobile] › portfolio-tests/portfolio.spec.ts:115:1 › foreign fragments cannot unlock live tools or issue network requests (165ms)
+  ✓   9 [mobile] › portfolio-tests/portfolio.spec.ts:125:1 › Vercel headers permit the exported app and narrow screens reflow (259ms)
+  ✓  10 [mobile] › portfolio-tests/study.spec.ts:5:1 › local study form requires consent, exports only approved answers and sends nothing (335ms)
+  10 passed (6.4s)

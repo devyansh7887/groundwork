@@ -27,6 +27,7 @@ SKIP = {
 }
 EXT = (".py", ".js", ".jsx", ".tsx", ".ts", ".mjs", ".cjs")
 MAX_FILE = 128 * 1024
+INDEX_FILE = 256 * 1024  # Cartographer's upper bound, still within the 4 MiB total.
 
 
 class Problem(Exception):
@@ -57,12 +58,41 @@ def safe_path(path: str) -> bool:
     )
 
 
-def select(sizes: dict[str, int], query: str) -> list[str]:
-    """Shared first stage. Deterministic before any arm sees source."""
+def auxiliary(path: str) -> bool:
+    """Defer test fixtures, benchmarks and examples unless explicitly referenced."""
+    return bool(
+        re.search(
+            r"(^|/)(tests?|testing|testing_utilities|doc[s]?|examples?|benchmarks?|asv_bench|scripts?|fixtures|ci)/"
+            r"|(^|/)(conftest\.py|test_|.*_test\.py)|\.(?:test|spec)\.[jt]sx?$",
+            path.lower(),
+        )
+    )
+
+
+def select(sizes: dict[str, int], query: str, *, improved: bool = False) -> list[str]:
+    """Historical path sampling or production-first selection within the same byte budget."""
+    if improved:
+        query = query[:16000]
     hints = set(re.findall(r"[a-z0-9]{3,}", query.lower()))
+    title = set(re.findall(r"[a-z0-9]{3,}", query.split("\n", 1)[0].lower()))
+    mentions = set(
+        re.findall(r"[\w@+.-]{1,240}\.(?:py|tsx?|jsx?|[mc]js)\b", query.lower())
+    )
 
     def priority(path: str) -> tuple:
         parts = set(re.findall(r"[a-z0-9]{3,}", path.lower()))
+        if improved:
+            base = path.rsplit("/", 1)[-1].lower()
+            name = set(re.findall(r"[a-z0-9]{3,}", base))
+            matched = len(parts & hints) + 3 * len(title & name) + len(hints & name)
+            return (
+                base not in mentions,
+                auxiliary(path),
+                -matched,
+                -min(sizes[path], 32 << 10),
+                path.count("/"),
+                path,
+            )
         tests = "tests" in parts or "test" in parts
         return (-len(hints & parts), tests, path.count("/"), path)
 
@@ -73,7 +103,7 @@ def select(sizes: dict[str, int], query: str) -> list[str]:
             path.endswith(EXT)
             and not path.endswith((".min.js", ".d.ts"))
             and safe_path(path)
-            and 0 < sizes[path] <= min(MAX_FILE, remaining)
+            and 0 < sizes[path] <= min(INDEX_FILE if improved else MAX_FILE, remaining)
         ):
             chosen.append(path)
             remaining -= sizes[path]
@@ -189,7 +219,7 @@ class Ingestor:
         return sha, tree, issue
 
     async def sources(
-        self, repo: str, sha: str, tree: str, query: str
+        self, repo: str, sha: str, tree: str, query: str, *, improved: bool = False
     ) -> tuple[dict[str, str], list[str], dict]:
         manifest = await self.api(repo, f"/git/trees/{tree}?recursive=1")
         if manifest.get("sha") != tree or not isinstance(manifest.get("tree"), list):
@@ -202,7 +232,8 @@ class Ingestor:
             for p, row in blobs.items()
             if row.get("mode") in ("100644", "100755")
         }
-        paths = select(sizes, query)
+        paths = select(sizes, query, improved=improved)
+        max_file = INDEX_FILE if improved else MAX_FILE
         warnings = []
         if manifest.get("truncated"):
             warnings.append("GitHub truncated this tree. Files may be missing.")
@@ -210,7 +241,7 @@ class Ingestor:
         for path in blobs.keys() - set(paths):
             if not path.endswith(EXT):
                 excluded["other formats"] += 1
-            elif sizes.get(path, 0) > MAX_FILE:
+            elif sizes.get(path, 0) > max_file:
                 excluded["oversize"] += 1
             elif (
                 not safe_path(path)
@@ -225,7 +256,7 @@ class Ingestor:
             try:
                 raw = await self.read(
                     f"https://raw.githubusercontent.com/{repo}/{sha}/{quote(path)}",
-                    MAX_FILE,
+                    max_file,
                 )
                 digest = hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
                 if (

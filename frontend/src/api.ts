@@ -1,55 +1,18 @@
 import { z } from "zod";
-import sample from "./example.json";
-import run from "./recording.json";
+import { id, analysis, draft, source, github, type Analysis } from "./snapshots";
+export { example, github, recording, revision, type Analysis } from "./snapshots";
 
 export const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
-export const github = /^https:\/\/github\.com\/(?![^/]*--)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?\/(?!\.+(?:\/|$)|[\w.-]+\.git(?:\/|$))[\w.-]{1,100}(?:\/issues\/([1-9]\d{0,9}))?\/?$/;
-export const revision = /^[a-f0-9]{40}$/;
-const id = z.string().regex(/^[a-f0-9]{48}$/);
-const source = z.object({
-  sha: z.string().regex(revision).optional(),
-  path: z.string().min(1).refine(path => path.split("/").every(part => part && part !== ".." && part !== ".")),
-  claim: z.string().optional(), symbol: z.string(), start: z.number().int().positive(), end: z.number().int().positive(),
-  quote: z.string(), reason: z.string(),
-  status: z.enum(["observed", "inferred", "contradicted", "insufficient"]), detail: z.string(),
-}).refine(file => file.end - file.start + 1 === file.quote.split("\n").length);
-const checks = z.array(z.object({
-  name: z.string(), reason: z.string(), ms: z.number().nonnegative().nullable(),
-  status: z.enum(["pass", "fail", "not_run", "unavailable"]),
-}));
-const analysis = z.object({
-  analysis_id: id.or(z.literal("example")).or(z.literal("recording")), repo_url: z.string().regex(github).refine(url => !github.exec(url)?.[1]),
-  sha: z.string().regex(revision), revision: z.string().regex(revision).nullable().optional(), from_cache: z.boolean(),
-  issue: z.object({ title: z.string(), body: z.string(), number: z.number().int().positive() }).nullable(),
-  files: z.array(source), warnings: z.array(z.string()), summary: z.string(),
-  provider: z.boolean(), arm: z.string(), checks,
-  excluded: z.record(z.string(), z.number().nonnegative()).optional(), edge_count: z.number().int().optional(),
-  edges: z.array(z.object({ source: z.string(), target: z.string() })),
-}).refine(snapshot =>
-  (snapshot.analysis_id === "example" || snapshot.revision !== undefined) &&
-  (!snapshot.revision || snapshot.revision === snapshot.sha) &&
-  snapshot.files.every(file => file.sha === snapshot.sha || (snapshot.analysis_id === "example" && !file.sha))
-);
-const draft = z.object({
-  diff: z.string(), checks, draft_id: id.or(z.literal("")).or(z.literal("manual")).or(z.literal("recorded")), sha: z.string().regex(revision).optional(),
-  attempts: z.array(z.object({ diff: z.string(), error: z.string().nullable(), applies: z.boolean() })),
-});
 const answer = z.object({ answer: z.string(), files: z.array(source) });
 const event = z.discriminatedUnion("type", [
   z.object({ type: z.literal("progress"), message: z.string() }),
   z.object({ type: z.literal("error"), message: z.string(), code: z.number() }),
   z.object({ type: z.literal("result"), data: analysis }),
 ]);
-export type Analysis = z.infer<typeof analysis>;
-export type Source = z.infer<typeof source>;
-export type Draft = z.infer<typeof draft>;
 export type Answer = z.infer<typeof answer>;
 export type RequestInput = { analysis_id: string } | {
   repo_url: string; revision?: string; issue_number?: number; arm?: "lexical" | "keyword" | "graph";
 };
-
-export const recording = { analysis: analysis.parse(run.analysis), draft: draft.parse(run.draft), tokens: run.tokens };
-export const example = { analysis: analysis.parse(sample.analysis), draft: draft.parse(sample.draft) };
 
 class ServiceError extends Error {
   constructor(status: number, message?: string) {
@@ -136,7 +99,8 @@ export async function restore(analysisId: string, signal: AbortSignal) {
 
 export async function generate({ analysis_id, sha }: Analysis, signal: AbortSignal) {
   const result = draft.parse(await (await request("draft", signal, { analysis_id })).json());
-  if (result.sha !== sha || (result.diff && !id.safeParse(result.draft_id).success)) {
+  if (result.sha !== sha || (result.diff && !id.safeParse(result.draft_id).success)
+      || result.attempts.some(attempt => attempt.citations?.some(anchor => anchor.sha !== sha))) {
     throw new ServiceError(502, "The draft does not match this snapshot.");
   }
   return result;
@@ -150,8 +114,6 @@ export async function ask({ analysis_id, sha }: Analysis, question: string, sign
   return result;
 }
 
-export function permalink(snapshot: Analysis, file: Source, line?: number) {
-  const path = file.path.split("/").map(encodeURIComponent).join("/");
-  return snapshot.repo_url + "/blob/" + snapshot.sha + "/" + path + "#L" +
-    (line !== undefined ? String(line) : file.start + "-L" + file.end);
+export function downloadUrl(analysisId: string, draftId?: string) {
+  return API + "/api/analysis/" + analysisId + (draftId ? "/draft/" + draftId : "/report");
 }

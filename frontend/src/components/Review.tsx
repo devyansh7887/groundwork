@@ -4,14 +4,17 @@ import {
   CircleDashed, CircleX, FileCode2, FileText, GitCommitHorizontal, GitFork,
   ListChecks, LockKeyhole, RefreshCw, Search, Tag,
 } from "lucide-react";
-import { API, ask, describe, example, generate, recording, type Analysis, type Answer, type Draft, type RequestInput } from "@/api";
+import { example, recording, type Analysis, type Draft } from "@/snapshots";
+import type { Answer, RequestInput } from "@/api";
 import { navigate, type Route } from "@/navigation";
 import { Editor, Excerpt } from "./Editor";
 
 type Props = {
   snapshot: Analysis;
   route: Route;
-  refresh: (input: RequestInput) => void;
+  live?: Pick<typeof import("@/api"), "downloadUrl" | "ask" | "describe" | "generate"> & {
+    refresh: (input: RequestInput) => void;
+  };
 };
 
 const outcomes = {
@@ -47,7 +50,7 @@ function Checks({ manual, checks }: { manual: boolean; checks: Analysis["checks"
   </>;
 }
 
-function useTask<T>() {
+function useTask<T>(describe?: (error: unknown) => string) {
   const [result, setResult] = useState<T>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,7 +67,7 @@ function useTask<T>() {
       const result = await operation(AbortSignal.any([task.signal, AbortSignal.timeout(90_000)]));
       if (!task.signal.aborted) setResult(result);
     } catch (error) {
-      if (!task.signal.aborted) setError(describe(error));
+      if (!task.signal.aborted) setError(describe?.(error) ?? "Request failed.");
     } finally {
       if (!task.signal.aborted) setBusy(false);
     }
@@ -77,15 +80,15 @@ function useTask<T>() {
   return { result, error, busy, start, cancel };
 }
 
-function SourceTools({ snapshot }: { snapshot: Analysis }) {
-  const lookup = useTask<Answer>();
+function SourceTools({ snapshot, live }: Required<Pick<Props, "snapshot" | "live">>) {
+  const lookup = useTask<Answer>(live.describe);
   return <div className="tools">
     <details>
       <summary><Search />Ask about this snapshot<ChevronDown /></summary>
       <form onSubmit={event => {
         event.preventDefault();
         const question = String(new FormData(event.currentTarget).get("question")).trim();
-        if (question) lookup.start(signal => ask(snapshot, question, signal));
+        if (question) lookup.start(signal => live.ask(snapshot, question, signal));
       }}>
         <input aria-label="Source question" placeholder="Where is the file opened?" name="question" required maxLength={500} />
         <button className="primary" disabled={lookup.busy}>{lookup.busy ? "Searching…" : "Find evidence"}</button>
@@ -117,11 +120,11 @@ function SourceTools({ snapshot }: { snapshot: Analysis }) {
   </div>;
 }
 
-export function Review({ snapshot, route, refresh }: Props) {
+export function Review({ snapshot, route, live }: Props) {
   const { issue, files, warnings, analysis_id: id } = snapshot;
   const manual = id === "example";
   const replay = id === "recording";
-  const generated = useTask<Draft>();
+  const generated = useTask<Draft>(live?.describe);
   const draft = manual ? example.draft : replay ? recording.draft : generated.result;
   const selected = files[route.index] ? route.index : 0;
   const file = files[selected];
@@ -139,10 +142,10 @@ export function Review({ snapshot, route, refresh }: Props) {
         <GitCommitHorizontal />{snapshot.sha.slice(0, 8)}
       </a>
       {manual ? <span className="origin">Recorded source · Hand-authored draft</span>
-        : replay ? <span className="origin">Recorded · Qwen2.5-Coder 1.5B · {recording.tokens} tokens</span> : <>
+        : replay ? <span className="origin">Recorded · Qwen2.5-Coder 1.5B · {recording.tokens} tokens</span> : live && <>
         <span className="origin">{snapshot.from_cache ? "Cache hit" : "Cache miss"} · {snapshot.arm}</span>
-        <a href={API + "/api/analysis/" + id + "/report"} download className="plain"><FileText />Report</a>
-        <button className="plain" onClick={() => refresh({ analysis_id: id })}><RefreshCw />Refresh</button>
+        <a href={live.downloadUrl(id)} download className="plain"><FileText />Report</a>
+        <button className="plain" onClick={() => live.refresh({ analysis_id: id })}><RefreshCw />Refresh</button>
       </>}
     </div>
     {issue && <p className="mobile-title"><bdi>{issue.title}</bdi></p>}
@@ -169,9 +172,9 @@ export function Review({ snapshot, route, refresh }: Props) {
         </div>
       </section>
       <section className="editor" aria-label="Source and draft">
-        <Editor snapshot={snapshot} file={file} draft={draft} diff={route.view === "diff"}
+        <Editor downloadUrl={live?.downloadUrl} snapshot={snapshot} file={file} draft={draft} diff={route.view === "diff"}
           switchView={diff => navigate(id, { index: selected, view: diff ? "diff" : "source" })}
-          generate={() => generated.start(signal => generate(snapshot, signal))} busy={generated.busy} />
+          generate={() => live && generated.start(signal => live.generate(snapshot, signal))} busy={generated.busy} />
         {generated.busy && <button onClick={generated.cancel}>Cancel</button>}
         {generated.error && <p className="error detail" role="alert">{generated.error}</p>}
         {snapshot.summary && <div className="detail summary">
@@ -192,6 +195,6 @@ export function Review({ snapshot, route, refresh }: Props) {
     </div> : replay ? <div className="provenance">
       <span>Paraphrased pytest issue · Top 3 of 8 results · Graph ranking · No repository tests run</span>
       <a href="/pytest-license.txt" target="_blank" rel="noreferrer">Source license<ArrowUpRight /></a>
-    </div> : <SourceTools snapshot={snapshot} />}
+    </div> : live && <SourceTools snapshot={snapshot} live={live} />}
   </section>;
 }

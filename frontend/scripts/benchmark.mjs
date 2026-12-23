@@ -1,0 +1,126 @@
+// Publish only aggregate measurements and public GitHub references. Never copy
+// prompts, evaluator diffs, credentials or executable repository data into the site.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const read = file => JSON.parse(readFileSync(file, "utf8"));
+const data = file => read("../docs/benchmark/" + file);
+const digest = value => createHash("sha256").update(value).digest("hex");
+const manifest = data("manifest.json");
+const tasks = manifest.tasks.filter(task => task.split === "locked");
+const retrieval = data("locked.report.json");
+const audit = data("locked.audit.json").summary;
+const runs = data("release-locked.report.json");
+const git = data("release-locked.git.json");
+const live = read("../docs/live-model.json");
+const replay = read("src/recording.json");
+const rows = readFileSync("../docs/benchmark/locked.jsonl", "utf8").trim().split("\n").map(line => JSON.parse(line));
+assert.equal(digest(replay.draft.diff), live.patch_sha256);
+assert.equal(replay.model, live.model);
+assert.equal(replay.tokens, live.tokens);
+assert.equal(replay.analysis.sha, live.request.revision);
+assert.deepEqual(replay.draft.checks, live.checks);
+assert.deepEqual(replay.analysis.files.map(file => file.path), live.top3);
+assert.ok(git.checks.some(item => item.patch === live.patch_sha256 && item.applies && item.accepted_line));
+
+const arms = Object.entries({ baseline: "Keyword", no_graph: "Lexical", groundwork: "Graph" }).map(([key, name]) => {
+  const rank = retrieval.arms[key];
+  const check = git.summary[key];
+  const model = runs.arms[key];
+  const excerpts = audit[key];
+  const sample = rows.filter(row => row.arm === key);
+  assert.equal(rank.assigned, tasks.length);
+  assert.equal(sample.length, tasks.length);
+  assert.equal(model.assigned, tasks.length);
+  assert.equal(check.assigned, tasks.length);
+  assert.equal(rank.hit.yes, sample.filter(row => row.hit).length);
+  assert.equal(model.solved.unknown, check.applied_assignments);
+  return {
+    key, name, hits: rank.hit.yes, sampled: rank.sampled_target.yes,
+    quotes: excerpts.quote_labels.supported, visible: excerpts.changed_lines_visible,
+    changed: excerpts.changed_lines, rankP50: rank.seconds[50], rankP95: rank.seconds[95],
+    apply: check.applied_assignments, line: check.applied_on_accepted_line,
+    confirmed: model.solved.yes, unknown: model.solved.unknown,
+    p50: model.seconds[50], p95: model.seconds[95], tokens: model.tokens.total, usd: model.usd.total,
+  };
+});
+const cases = tasks.map(task => {
+  const entries = arms.map(({ key }) => {
+    const matches = rows.filter(row => row.case === task.case && row.arm === key);
+    assert.equal(matches.length, 1);
+    const [row] = matches;
+    assert.equal(row.sha, task.sha);
+    assert.equal(row.status, "retrieved");
+    assert.equal(typeof row.hit, "boolean");
+    return { hit: row.hit, files: row.top3, sampled: row.sampled_target, sample: row.sample };
+  });
+  assert.equal(new Set(entries.map(row => row.sample)).size, 1);
+  assert.match(task.issue, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+$/);
+  assert.match(task.pull, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/);
+  return {
+    issue: task.issue, pull: task.pull, revision: task.sha,
+    sampled: entries[0].sampled,
+    results: entries.map(({ hit, files }) => ({ hit, files })),
+  };
+});
+// Held-out ranking uses a separate issue set and a separate scoring protocol.
+const fresh = read("../docs/phase2/heldout.json").tasks;
+const comparison = read("../docs/phase2/retrieval-heldout.report.json");
+const raw = readFileSync("../docs/phase2/retrieval-heldout.jsonl", "utf8");
+assert.equal(digest(raw), comparison.rows_sha256);
+const ranked = raw.trim().split("\n").map(line => JSON.parse(line));
+const methods = Object.entries(comparison.arms).map(([key, arm]) => {
+  const subset = ranked.filter(row => row.arm === key);
+  assert.equal(subset.length, fresh.length);
+  assert.equal(arm.status.complete, fresh.length);
+  assert.ok(subset.every(r => r.status === "complete" && r.config === comparison.config));
+  for (const metric of ["hit1", "hit3", "hit5", "line_hit", "function_hit", "sampled"]) {
+    assert.equal(arm[metric].hits, subset.filter(row => row[metric]).length);
+    assert.equal(arm[metric].n, subset.filter(row => row[metric] !== null).length);
+  }
+  const name = key.replace("resample_", "").replace(/^./, letter => letter.toUpperCase());
+  return {
+    key, name, improved: key.startsWith("resample") || key === "hybrid",
+    first: arm.hit1.hits, hits: arm.hit3.hits, fifth: arm.hit5.hits, sampled: arm.sampled.hits,
+    fn: arm.function_hit.hits, functions: arm.function_hit.n, line: arm.line_hit.hits, eligible: arm.line_hit.n,
+    visible: arm.lines_visible, changed: arm.reference_lines, quotes: arm.exact_quotes, observed: arm.observed,
+    median: Math.round(arm.seconds[50] * 1000), p95: Math.round(arm.seconds[95] * 1000),
+  };
+});
+const featured = ["keyword", "lexical", "hybrid"];
+const heldout = {
+  count: fresh.length, repos: new Set(fresh.map(task => task.repo)).size,
+  methods, pair: comparison.paired["hybrid-lexical"].hit3,
+  cases: fresh.map(task => {
+    assert.ok(!manifest.tasks.some(old => old.case === task.case || old.issue === task.issue));
+    assert.match(task.issue, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+$/);
+    assert.match(task.pull, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/);
+    const entries = featured.map(key => {
+      const matches = ranked.filter(row => row.case === task.case && row.arm === key);
+      assert.equal(matches.length, 1);
+      assert.equal(matches[0].sha, task.sha);
+      return matches[0];
+    });
+    return {
+      issue: task.issue, pull: task.pull, revision: task.sha, sampled: entries[2].sampled,
+      results: entries.map(row => ({
+        hit: row.hit3, files: row.locations.slice(0, 3).map(location => location[0]),
+      })),
+    };
+  }),
+};
+const report = {
+  heldout,
+  retrieval: {
+    count: tasks.length, repos: new Set(tasks.map(task => task.repo)).size, limit: manifest.ranking_limit,
+    method: retrieval.bootstrap, graphVsLexical: retrieval.paired.groundwork_minus_no_graph.hit,
+  },
+  replay: { analysisMs: live.analysis_ms, draftMs: live.draft_ms, model: live.model, sha256: live.patch_sha256 },
+  arms, cases,
+};
+const target = "src/benchmark.json";
+const encoded = JSON.stringify(report, null, 2) + "\n";
+if (process.argv.includes("--write")) writeFileSync(target, encoded);
+assert.ok(readFileSync(target, "utf8") === encoded, "Stale portfolio data. Run npm run evidence:refresh and inspect the diff.");
+console.log("Checked", rows.length, "rankings,", git.checks.length, "applying drafts, the live replay and", ranked.length, "held-out rankings.");

@@ -1,11 +1,13 @@
-"""Explicit opt-in only. One fixed endpoint, schema and model per process."""
+"""Explicit opt-in only. One fixed endpoint and model per process."""
 
 import asyncio
 import json
 import os
+from dataclasses import dataclass
+from time import perf_counter
 
 import httpx
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ingestor import Problem
 from telemetry import stage
@@ -21,6 +23,39 @@ Change the smallest expression necessary to fix the issue.
 Use line NONE and an empty replacement if there is insufficient evidence."""
 VERSION = "line-edit-v3"
 _limit = asyncio.Semaphore(2)
+SOLVER = os.getenv("GROUNDWORK_SOLVER", "line")
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    context: int = Field(default=8192, ge=4096, le=32768)
+    output: int = Field(default=384, ge=128, le=1024)
+    temperature: float = Field(default=0, ge=0, le=1)
+    seed: int = Field(default=872, ge=0, le=2**31 - 1)
+
+
+SETTINGS = Settings.model_validate(
+    {
+        key: os.environ["GROUNDWORK_" + key.upper()]
+        for key in Settings.model_fields
+        if "GROUNDWORK_" + key.upper() in os.environ
+    }
+)
+
+
+@dataclass(frozen=True)
+class Reply:
+    content: str | None
+    tokens: int | None
+    seconds: float
+    outcome: str
+    prompt_tokens: int | None
+    completion_tokens: int | None
+
+
+def count(usage: dict, key: str) -> int | None:
+    n = usage.get(key)
+    return n if type(n) is int and n >= 0 else None
 
 
 class Edit(BaseModel):
@@ -69,6 +104,7 @@ class ProviderError(Problem):
 def enabled() -> bool:
     return bool(
         MODEL
+        and SOLVER in {"line", "structured"}
         and (
             MODE == "local"
             or (
@@ -81,10 +117,31 @@ def enabled() -> bool:
 
 
 def configuration() -> dict:
-    return {"provider": MODE, "model": MODEL, "enabled": enabled(), "prompt": VERSION}
+    config = {"provider": MODE, "model": MODEL, "enabled": enabled(), "prompt": VERSION}
+    if SOLVER == "structured":
+        from solver import VERSION as structured_version
+
+        config.update(prompt=structured_version, settings=SETTINGS.model_dump())
+    return config
 
 
 async def complete(payload: dict) -> tuple[Edit, int | None]:
+    allowed = choices(payload)
+    schema = Choice.model_json_schema()
+    schema["properties"]["line"]["enum"] = [*allowed, "NONE"]
+    reply = await request(PROMPT, json.dumps(payload, ensure_ascii=False), schema)
+    if reply.content is None:
+        return Edit(path="", before="", after=""), reply.tokens
+    try:
+        return resolve(Choice.model_validate_json(reply.content), allowed), reply.tokens
+    except ValidationError:
+        raise ProviderError("Invalid structured model response.", 502) from None
+
+
+async def request(
+    prompt: str, payload: str, schema: dict, settings: Settings | None = None
+) -> Reply:
+    """Use strict output where supported. Independently validate every response locally."""
     if not enabled():
         raise ProviderError(
             "Drafting is disabled. Configure a local model on the server.", 503
@@ -94,14 +151,11 @@ async def complete(payload: dict) -> tuple[Edit, int | None]:
     if MODE == "openai":
         endpoint = "https://api.openai.com/v1/chat/completions"
         headers["Authorization"] = "Bearer " + os.environ["OPENAI_API_KEY"]
-    allowed = choices(payload)
-    schema = Choice.model_json_schema()
-    schema["properties"]["line"]["enum"] = [*allowed, "NONE"]
     body = {
         "model": MODEL,
         "messages": [
-            {"role": "system", "content": PROMPT},
-            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": payload},
         ],
         "response_format": {
             "type": "json_schema",
@@ -111,18 +165,64 @@ async def complete(payload: dict) -> tuple[Edit, int | None]:
                 "schema": schema,
             },
         },
-        "max_completion_tokens": 128,
-        "temperature": 0,
+        "max_completion_tokens": settings.output if settings else 128,
+        "temperature": settings.temperature if settings else 0,
     }
     if MODE == "local":
         body["max_tokens"] = body.pop("max_completion_tokens")
+        if settings:
+            body["seed"] = settings.seed
+    started = perf_counter()
     with stage("model", "retrieval") as span:
+        span.set_attributes(
+            {
+                "provider": MODE,
+                "model_version": MODEL,
+                "output_limit": settings.output if settings else 128,
+            }
+        )
+        if MODE == "local":
+            span.set_attribute("usd", 0.0)
         try:
             async with (
                 asyncio.timeout(45),
                 _limit,
                 httpx.AsyncClient(timeout=40, trust_env=False) as client,
             ):
+                if MODE == "local" and settings:
+                    # Tokenize the message bodies locally. Allow 128 tokens for the
+                    # pinned ChatML template. Never send a tokenizer request upstream.
+                    resp = await client.post(
+                        "http://127.0.0.1:8089/tokenize",
+                        json={
+                            "content": prompt + "\n" + payload,
+                            "add_special": False,
+                            "parse_special": False,
+                        },
+                    )
+                    if resp.status_code != 200 or not isinstance(
+                        resp.json()["tokens"], list
+                    ):
+                        raise ProviderError("Local tokenizer unavailable.", 502)
+                    if (
+                        len(resp.json()["tokens"]) + settings.output + 128
+                        > settings.context
+                    ):
+                        raise ProviderError(
+                            "Input exceeds the model context budget.", 413
+                        )
+                if (
+                    MODE == "openai"
+                    and settings
+                    and (
+                        len(prompt.encode())
+                        + len(payload.encode())
+                        + settings.output
+                        + 128
+                        > settings.context
+                    )
+                ):
+                    raise ProviderError("Input exceeds the hosted context budget.", 413)
                 for attempt in range(2):
                     span.set_attribute("retries", attempt)
                     response = await client.post(endpoint, json=body, headers=headers)
@@ -139,20 +239,29 @@ async def complete(payload: dict) -> tuple[Edit, int | None]:
                             502,
                         )
                     data = response.json()
-                    tokens = data.get("usage", {}).get("total_tokens")
-                    if type(tokens) is int and tokens >= 0:
+                    usage = data.get("usage") or {}
+                    tokens = count(usage, "total_tokens")
+                    if tokens is not None:
                         span.set_attribute("tokens", tokens)
-                    else:
-                        tokens = None
                     choice = data["choices"][0]
-                    if choice.get("finish_reason") == "length":
-                        span.set_attribute("outcome", "truncated")
-                        return Edit(path="", before="", after=""), tokens
-                    edit = resolve(
-                        Choice.model_validate_json(choice["message"]["content"]),
-                        allowed,
+                    reason = choice.get("finish_reason")
+                    if reason == "length":
+                        outcome, content = "truncated", None
+                    elif reason == "content_filter" or choice["message"].get("refusal"):
+                        outcome, content = "refused", None
+                    else:
+                        outcome, content = "ok", choice["message"]["content"]
+                        if not isinstance(content, str) or len(content) > 65536:
+                            raise ValueError()
+                    span.set_attribute("outcome", outcome)
+                    return Reply(
+                        content,
+                        tokens,
+                        perf_counter() - started,
+                        outcome,
+                        count(usage, "prompt_tokens"),
+                        count(usage, "completion_tokens"),
                     )
-                    return edit, tokens
         except (TimeoutError, httpx.TimeoutException):
             raise ProviderError("Model timed out. Try again later.", 504) from None
         except (
