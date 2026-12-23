@@ -358,3 +358,20 @@ def test_signed_runner_artifact_and_cross_task_replay(tmp_path):
     target.write_text(json.dumps({"solved": True}))
     with pytest.raises(ValueError, match="envelope"):
         report()
+
+
+def test_independent_git_replay(tmp_path):
+    from bench.recheck import recheck
+
+    blob = DIFF.partition("\n")[2].encode()
+    key = digest(blob)
+    target = tmp_path / (key + ".patch")
+    target.write_bytes(blob)
+    sources = {"source.py": b"return1\nreturn2\n"}
+    assert recheck(key, tmp_path, sources, list(sources)) == ("source.py", True)
+    assert not recheck(key, tmp_path, {"source.py": b"other\n"}, list(sources))[1]
+    with pytest.raises(ValueError, match="scope"):
+        recheck(key, tmp_path, sources, [])
+    target.write_bytes(blob + b"forge")
+    with pytest.raises(ValueError, match="mismatch"):
+        recheck(key, tmp_path, sources, list(sources))

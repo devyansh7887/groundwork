@@ -1,0 +1,50 @@
+{
+  "summary": {
+    "baseline": {
+      "assigned": 5,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "incomplete_or_abstained": 3,
+        "no_change": 2
+      }
+    },
+    "groundwork": {
+      "assigned": 5,
+      "first_applied": 1,
+      "repaired_applied": 0,
+      "applied_assignments": 1,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "incomplete_or_abstained": 5,
+        "syntax": 1,
+        "anchor": 2
+      }
+    },
+    "no_graph": {
+      "assigned": 5,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "incomplete_or_abstained": 7,
+        "syntax": 1,
+        "anchor": 2
+      }
+    }
+  },
+  "checks": [
+    {
+      "case": "pylint-dev__pylint-4970",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "3fd45058cbc7901d0512fc6d24a8020254865af84bd5fdf3235aeded01fd9bae",
+      "applies": true,
+      "accepted_path": false
+    }
+  ]
+}
