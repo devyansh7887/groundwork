@@ -1,6 +1,6 @@
 # Paired local drafting check
 
-**Two applicable drafts in five cases on 7B. None on 1.5B. No confirmed fixes.** A developer can inspect both diffs locally. Independent reproduction, regression and preservation tests remain pending. Five pairs do not establish a reliable model advantage.
+**Two applicable drafts in five cases on 7B. None on 1.5B. One later confirmed fix.** The [follow-up VM replay](../runtime-reviewed.json) verified xarray on 33 selected tests. Two Flask setup errors prevent a verdict. The original inference logs retain the status at generation time. Five pairs do not establish a reliable model advantage.
 
 ## Protocol
 

@@ -1,5 +1,6 @@
 #!/usr/local/bin/python3.9 -IBS
 """Guest PID 1. Copied into the RAM disk, never imported by the host."""
+
 import ctypes
 import hashlib
 import json
@@ -50,8 +51,13 @@ def run(plan):
     read_fd, write_fd = os.pipe()
     proc = subprocess.Popen(
         ["/usr/local/bin/python3.9", "-IBS", "/worker.py", str(write_fd)],
-        cwd="/workspace", stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        env=ENV, pass_fds=(write_fd,), preexec_fn=restrict,
+        cwd="/workspace",
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        env=ENV,
+        pass_fds=(write_fd,),
+        preexec_fn=restrict,  # noqa: PLW1509 - single-threaded guest PID 1
     )
     os.close(write_fd)
     stdout = bytearray()
@@ -70,10 +76,10 @@ def run(plan):
             if len(stdout) > 1 << 20 or len(report) > 16384:
                 state = "output_limit"
                 break
-            for key, mask in events.select(.05):
+            for key, mask in events.select(0.05):
                 if mask == selectors.EVENT_WRITE:
                     try:
-                        pending = pending[os.write(key.fd, pending[:4096]):]
+                        pending = pending[os.write(key.fd, pending[:4096]) :]
                     except BrokenPipeError:
                         pending = b""
                     if not pending:
@@ -88,7 +94,9 @@ def run(plan):
         proc.kill()
     code = proc.wait()
     valid = re.fullmatch(rb"[PFUSX]+", report) and len(report) == len(plan["tests"])
-    if state == "complete" and (not valid or code not in (0,1) or (code == 0) != (b"F" not in report)):
+    if state == "complete" and (
+        not valid or code not in (0, 1) or (code == 0) != (b"F" not in report)
+    ):
         state = "invalid_result"
     flags = {
         "missing_dependency": b"ModuleNotFoundError",
@@ -103,9 +111,11 @@ def run(plan):
     }
     missing = re.findall(rb"No module named '([a-zA-Z_0-9.]{1,60})'", stdout)
     return {
-        "state": state, "exit": code, "output_bytes": len(stdout),
+        "state": state,
+        "exit": code,
+        "output_bytes": len(stdout),
         "output_sha256": hashlib.sha256(stdout).hexdigest(),
-        "flags": sorted(k for k,v in flags.items() if v in stdout),
+        "flags": sorted(k for k, v in flags.items() if v in stdout),
         "missing_sha256": sorted({hashlib.sha256(v).hexdigest() for v in missing})[:5],
         "vector": report.decode("ascii") if valid else "",
     }
@@ -115,8 +125,8 @@ if __name__ == "__main__":
     try:
         with open("/plan.json") as handle:
             result = run(json.load(handle))
-    except BaseException:
+    except (OSError, ValueError, subprocess.SubprocessError):
         result = {"state": "init_failed"}
-    print("GW1 " + json.dumps(result, separators=(",",":")), flush=True)
-    time.sleep(.075)
+    print("GW1 " + json.dumps(result, separators=(",", ":")), flush=True)
+    time.sleep(0.075)
     LIBC.reboot(0x4321FEDC)

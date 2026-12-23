@@ -41,5 +41,13 @@
     "numeric/pandas-1.4.4-cp39-cp39-manylinux_2_17_aarch64.manylinux2014_aarch64.whl": "9d2a7a3c1fea668d56bd91edbd5f2732e0af8feb9d2bf8d9bfacb2dea5fa9536",
     "numeric/python_dateutil-2.9.0.post0-py2.py3-none-any.whl": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
     "numeric/pytz-2025.2-py2.py3-none-any.whl": "5ddf76296dd8c44c26eb8f4b6f35488f3ccbf6fbbd7adee0b7262d43f0ec2f00"
+  },
+  "web": {
+    "web/MarkupSafe-2.1.5-cp39-cp39-manylinux_2_17_aarch64.manylinux2014_aarch64.whl": "3e53af139f8579a6d5f7b76549125f0d94d7e630761a2111bc431fd820e163b8",
+    "web/Werkzeug-2.2.3-py3-none-any.whl": "56433961bc1f12533306c624f3be5e744389ac61d722175d543e1751285da612",
+    "web/blinker-1.6.3-py3-none-any.whl": "296320d6c28b006eb5e32d4712202dbcdcbf5dc482da298c2f44881c43884aaa",
+    "web/click-8.1.8-py3-none-any.whl": "63c132bbbed01578a06712a2d1f497bb62d9c1c0d329b7903a866228027263b2",
+    "web/itsdangerous-2.1.2-py3-none-any.whl": "2c2349112351b88699d8d4b6b075022c0808887cb7ad10069318a8b0bc88db44",
+    "web/jinja2-3.1.6-py3-none-any.whl": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
   }
 }

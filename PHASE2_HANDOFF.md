@@ -41,3 +41,7 @@ On first five frozen cases, python -m bench.solve with equal hybrid budgets prod
 ## Storage and local read concurrency
 
 PRAGMA user_version 1 adds bounded aliases so reuse retains scope without copying payloads or renewing TTL. Incomplete downloads bypass reuse. Focused cache, workbench and operations suites passed 44. python -B -m bench.load recorded 320/320 correct synthetic snapshot reads. Eight-client p95 was 7.16 ms. This excludes GitHub and inference. See docs/phase2/load.md.
+
+## Isolated test results
+
+Apple Virtualization.framework, disposable 1 GiB ARM64 guests. python -B -m runner.prepare --offline verified 39 inputs. runner.replay used original evaluator groups, separate reference and generated stages. docs/phase2/runtime-original.json covers nine historical patches. runtime-reviewed.json preserves the initial pytest version correction and first two fresh candidates. runtime-pytest.json restores the pytester plugin explicitly required by tox.ini. The later file supersedes only those case environments. Historical pytest #6189 cc582843 passed 73/73 vs original 72/73. Fresh xarray #4627 58ca2c11 passed 33/33 vs 32/33. No other positive in these files. These are local check results, not maintainer validation. Receipt support added after initial runs. From backend, ruff check runner tests/test_runner.py passed. python -B -m pytest tests/test_runner.py -q reported 18 passing. Additional 25 paired cases running in docs/phase2/continuation. Never retune on exposed tasks. Keep the first 5 and remaining 25 disjoint.
