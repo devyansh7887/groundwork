@@ -1,6 +1,8 @@
 """The model proposes one edit. Local code constructs and checks the diff."""
 
 import ast
+import builtins
+import warnings
 import asyncio
 from difflib import unified_diff
 import os
@@ -102,11 +104,26 @@ def make_patch(
         )
     revised = normalized.replace(before, after, 1).replace("\n", newline)
     try:
-        old = ast.dump(ast.parse(source))
-        new = ast.dump(ast.parse(revised))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            warnings.simplefilter("ignore", DeprecationWarning)
+            old = ast.parse(source)
+            new = ast.parse(revised)
+            # Compilation checks scope and control flow without importing or running the module.
+            compile(new, "<draft>", "exec", dont_inherit=True)
     except (SyntaxError, ValueError, RecursionError):
         raise ValueError("Both versions must parse as Python.") from None
-    if old == new:
+    old_names = {n.id for n in ast.walk(old) if isinstance(n, ast.Name)}
+    new_names = {
+        n.id
+        for n in ast.walk(new)
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+    }
+    if new_names - old_names - set(vars(builtins)):
+        raise ValueError(
+            "Unknown identifier. Reuse names already present in this file."
+        )
+    if ast.dump(old) == ast.dump(new):
         raise ValueError(
             "No executable change. Comments or whitespace alone are insufficient."
         )

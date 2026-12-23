@@ -187,3 +187,10 @@ def test_numbered_tool_cannot_rename_or_invent_lines():
         assert not provider.resolve(
             provider.Choice(line=invalid, replacement="oops"), choices
         ).path
+
+
+def test_no_new_unresolved_names_or_invalid_control_flow():
+    with pytest.raises(ValueError, match="Unknown identifier"):
+        drafter.make_patch({PATH: SOURCE}, [window()], edit(after="return a + b"))
+    with pytest.raises(ValueError, match="parse"):
+        drafter.make_patch({PATH: SOURCE}, [window()], edit(after="break"))

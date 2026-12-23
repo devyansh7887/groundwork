@@ -108,6 +108,7 @@ async def generate(
                     "Both versions": "syntax",
                     "No executable": "no_change",
                     "Git rejected": "apply",
+                    "Unknown identifier.": "identifier",
                 }.get(" ".join(error.split()[:2]), "other" if error else None),
                 "tokens": attempt.get("tokens"),
                 "git_check": attempt.get("applies"),
