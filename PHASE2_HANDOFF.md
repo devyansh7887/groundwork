@@ -37,3 +37,7 @@ Frontend lint, TS, production builds, 44 live and 10 portfolio browser tests pas
 ## Bounded model and API comparison
 
 On first five frozen cases, python -m bench.solve with equal hybrid budgets produced 2/5 applicable 7B patches, 0/5 for 1.5B. Median wall seconds 12.43 vs 3.27. No paid API. See docs/phase2/models for hashes, settings and repeat failures. Added request and stream limits, readiness and loopback OTLP. From backend, ruff check . passed and python -B -m pytest tests -q passed 272 in 2.25s including protobuf receiver. Runtime replay in progress.
+
+## Storage and local read concurrency
+
+PRAGMA user_version 1 adds bounded aliases so reuse retains scope without copying payloads or renewing TTL. Incomplete downloads bypass reuse. Focused cache, workbench and operations suites passed 44. python -B -m bench.load recorded 320/320 correct synthetic snapshot reads. Eight-client p95 was 7.16 ms. This excludes GitHub and inference. See docs/phase2/load.md.
