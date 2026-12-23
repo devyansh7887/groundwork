@@ -81,3 +81,8 @@ separately from retrieval. Require independent execution evidence for a solve.
 - `make evaluate` passed. The final `make evaluate-model` returned 2 with all 105 assigned rows retained and 12 unverified drafts across the 90 non-pilot assignments. The quote audit matched byte for byte. No independent resolutions. [Results](docs/benchmark/README.md).
 - [Exact changed paths and inclusive line ranges](docs/changed-lines.txt) · [Run, release and rollback checks](docs/verification.md). The local model server was stopped. The preview is keyless. Main and production are unchanged.
 - Next evidence requires separately approved, digest-pinned isolated environments and signed operator results. Verify the reference before and after, then adjudicate the 12 pending candidates using the evidence contract. Run a new locked comparison on fresh issues before making new generalization claims. The five-developer study requires independent consent and participation. No outreach or deployment was performed.
+
+## Phase 2 recovery
+
+- Read the brief, kit, repository and reports. The pre-interruption clean check at 5f57787 passed 205 pytest cases and 36 browser cases. Independently reconciled 90 historical assignments, 12 applying, 9 unique patches, 8 issues and 3 old-line hits. The 7B download was incomplete and the existing public issue references were preserved.
+- [Phase 2 handoff](PHASE2_HANDOFF.md) records the objectives, constraints, commands and acceptance gates. Apple Virtualization.framework probe returned true. Next test a pinned ARM guest, then the reference and proposed changes. Keep the fresh comparison separate from the historical cases.

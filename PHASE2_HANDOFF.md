@@ -1,0 +1,23 @@
+# Groundwork Phase 2 handoff
+
+## Objective and authority
+
+Continue the existing branch `feature/issue-workbench-6e039ca` from Phase 1 commit `5f57787`. Preserve Git history, negative results and previously inspected benchmarks. The goal is useful, source-grounded Python issue repair with independently reproducible evidence, suitable for a developer trying a public project. Avoid unsupported behaviour claims and keep JS/TS source review.
+
+The user permits reversible project changes, free trusted tools, models, dependencies and VM setup, local tests and commits. No paid requests, remote pushes, public deployment, outside communication, system-wide security changes or personal file deletion. Never execute downloaded repository code on the host. Keep hidden evaluator material separate from solver tools. Never call a clean application a solve. Do not build Verdikt here.
+
+## Required checkpoints
+
+1. Verify prior results, reconcile running work. Isolate untrusted code in disposable restricted VMs. Independently test pristine, accepted and generated patches with evaluator and preservation tests, deduplicate execution and bind verifiable evidence to each assignment. Keep timeouts, failures and unknowns explicit.
+2. Diagnose sampling, ranking, function and line errors. Measure simpler and graph baselines, improved retrieval, coverage, precision, recall, MRR, memory and latency. Use prior data for development only. Freeze 30+ additional issues, task hashes, budgets and configuration before fresh comparisons.
+3. Build a typed evidence-driven workflow with bounded tools, context, tokens, retries, abstention, repair, anchored multi-line edits, validation, inference boundaries and a stronger compatible local model. Measure model comparisons and preserve raw redacted trajectories, failure categories, uncertainty and costs.
+4. Harden API input, budgets, concurrency, identity, operational telemetry, storage, recovery and deployment. Test OTLP interoperability, isolation, cleanup, load and failure paths. Provide a read-only static portfolio and benchmark UI. Preserve live mode. Test desktop, mobile, accessibility and offline behaviour from a clean checkout.
+5. Review independently, retain real failures, prepare five-person study without outreach. Document architecture, measured results, diagrams, setup, tradeoffs, troubleshooting, deployment, rollback and exact changes. Write ENGINEERING_DEEP_DIVE.md with worked examples, source ranges and interview questions. Final assessment includes truthful resume bullets and unresolved decisions.
+
+## Recovery checkpoint
+
+No uncommitted implementation was present at recovery. Phase 1 baseline, commands, evidence and known packaging incident are in [PROGRESS](PROGRESS.md), [verification](docs/verification.md) and [benchmark](docs/benchmark/README.md). A clean clone at 5f57787 passed `make check` with 205 pytest and 36 Playwright cases in 1.54s and 14.8s respectively. Parsed the manifest and records and checked every saved patch digest. On 30 issues, keyword, lexical and graph hit 8, 18 and 19 top-three files. 25 targets sampled, 24/205 changed lines visible for graph. Twelve applicable assignments, nine patch digests, eight cases and three matching old lines. Runtime checks pending.
+
+M5 ARM64, macOS 27.0.1, 16 GiB, about 320 GiB disk free. Project-local Node under `.local/bin`, Python 3.11 in `.venv`. Use `export PATH="$PWD/.local/bin:$PWD/.local/uvtools/bin:$PWD/.venv/bin:$PATH"` from this root. Commands include `make check`, `make demo`, `make api`, `make evaluate`. Use `python -IB` for scratch scripts. Never insert a source-data directory into Python's import path. Historical input cache in `.local/bench`, patches in `.local/bench/drafts`. Qwen 0.5B in `.local/llm/local.gguf`, 1.5B in `.local/llm/comparison/local.gguf`, llama.cpp b13638 in `.local/llm/llama-b13638`. The interrupted 7B download under `.local/llm/phase2` is sparse. Resume its chunks and verify the digest before use.
+
+No Docker or Podman at recovery. Swift and Apple Virtualization.framework confirmed available by a locally signed project probe. Next build and probe a minimal ARM Linux guest with no network or filesystem shares. Validate hidden regression and preservation tests first on pytest case 6202, then all prior candidates. Retrieval, solver and frontend work proceed in separate files. See the most recent checkpoints below for current state.
