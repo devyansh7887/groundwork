@@ -273,10 +273,17 @@ async def main() -> None:
     parser.add_argument("directory", type=Path)
     parser.add_argument("--model", choices=MODELS, default="1.5b")
     parser.add_argument("--arm", choices=ARMS, default="hybrid")
+    parser.add_argument(
+        "--limit", type=int, help="Freeze or run the first N cases in manifest order."
+    )
     args = parser.parse_args()
     if os.environ.get("PYTHONHASHSEED") != "0":
         parser.error("Set PYTHONHASHSEED=0")
     cases = tasks(args.split)
+    if args.limit is not None:
+        if not 1 <= args.limit <= len(cases):
+            parser.error("--limit must be between 1 and the number of cases.")
+        cases = cases[: args.limit]
     spec = configuration(args.split, cases)
     config = args.directory / "solver.config.json"
     if args.mode == "freeze":

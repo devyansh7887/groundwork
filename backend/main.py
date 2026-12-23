@@ -20,10 +20,12 @@ import cache_manager as cache
 import contribution_drafter
 import pipeline
 import provider
+from http_limits import RequestBoundary
 from ingestor import Problem, parse_url
-from telemetry import stage
+from telemetry import stage, stream_error
 
 app = FastAPI(title="Groundwork")
+app.add_middleware(RequestBoundary)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv(
@@ -31,6 +33,7 @@ app.add_middleware(
     ).split(","),
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
+    expose_headers=["X-Request-ID"],
 )
 logger = logging.getLogger("groundwork")
 Identifier = Annotated[str, Field(pattern=r"^[a-f0-9]{48}$")]
@@ -44,7 +47,7 @@ class Analyze(Input):
     repo_url: str | None = None
     issue_number: int | None = Field(default=None, ge=1, lt=10**10)
     revision: str | None = Field(default=None, pattern=r"^[a-f0-9]{40}$")
-    arm: Literal["graph", "lexical", "keyword"] = "lexical"
+    arm: Literal["hybrid", "graph", "lexical", "keyword"] = "hybrid"
     analysis_id: Identifier | None = None
 
     @model_validator(mode="after")
@@ -74,6 +77,12 @@ async def validation_error(_: Request, exc: RequestValidationError):
     )
 
 
+@app.exception_handler(sqlite3.Error)
+async def storage_error(_: Request, exc: sqlite3.Error):
+    logger.error("storage_unavailable error_class=%s", type(exc).__name__)
+    return JSONResponse({"detail": "Storage unavailable. Retry later."}, 503)
+
+
 @app.exception_handler(Problem)
 async def known_error(_: Request, exc: Problem):
     return JSONResponse({"detail": str(exc)}, exc.code)
@@ -97,6 +106,20 @@ def health():
     return {"status": "ok", "provider": provider.enabled(), "execution": False}
 
 
+@app.get("/api/ready")
+def ready():
+    try:
+        with cache.connection() as db:
+            db.execute("PRAGMA busy_timeout=250")
+            # Exercise the write path without touching any rows.
+            db.execute("UPDATE snapshots SET hit=hit WHERE 0")
+            db.execute("UPDATE drafts SET diff=diff WHERE 0")
+            db.rollback()
+    except (sqlite3.Error, OSError):
+        return JSONResponse({"status": "unavailable"}, 503)
+    return {"status": "ready"}
+
+
 @app.get("/api/key-status")
 def capability():
     return {"provider": provider.enabled(), "accepts_keys": False}
@@ -118,8 +141,10 @@ async def stream(
             )
             return event(type="result", data=result)
         except Problem as exc:
+            stream_error(exc.code)
             return event(type="error", message=str(exc), code=exc.code)
         except TimeoutError:
+            stream_error(504)
             return event(
                 type="error",
                 message="Analysis timed out. Retry the analysis.",
@@ -134,6 +159,7 @@ async def stream(
             AttributeError,
             sqlite3.Error,
         ) as exc:
+            stream_error(500)
             logger.error("analysis_failed error_class=%s", type(exc).__name__)
             return event(
                 type="error",

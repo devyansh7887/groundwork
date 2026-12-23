@@ -98,3 +98,7 @@ From backend, python -B -m bench.phase2_audit checked 210 development and 210 he
 ## Portfolio and client
 
 Frontend lint, TS, production builds, 44 live and 10 portfolio browser tests passed. Static export checked 42 entries without API handlers. Real provider-off Click 3903 hybrid smoke 8371 ms desktop miss and 854 ms mobile cache hit. See frontend/evidence/phase2-recovery.txt. Preview on 3192, workbench 3001, keyless API 8000. Model browser responses mocked in automation.
+
+## Bounded model and API comparison
+
+On first five frozen cases, python -m bench.solve with equal hybrid budgets produced 2/5 applicable 7B patches, 0/5 for 1.5B. Median wall seconds 12.43 vs 3.27. No paid API. See docs/phase2/models for hashes, settings and repeat failures. Added request and stream limits, readiness and loopback OTLP. From backend, ruff check . passed and python -B -m pytest tests -q passed 272 in 2.25s including protobuf receiver. Runtime replay in progress.

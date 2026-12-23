@@ -33,3 +33,12 @@ httpx2==2.18.1
 truststore==0.10.5
 
 ruff==0.17.8
+
+# Local OTLP/gRPC trace export and receiver test
+googleapis-common-protos==1.76.0
+grpcio==1.86.1
+opentelemetry-exporter-otlp-common==0.67b2
+opentelemetry-exporter-otlp-proto-common==1.46.2
+opentelemetry-exporter-otlp-proto-grpc==1.46.2
+opentelemetry-proto==1.46.2
+protobuf==7.37.1

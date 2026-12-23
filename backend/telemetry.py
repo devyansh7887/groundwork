@@ -1,4 +1,4 @@
-"""OTel spans with a local rotating JSONL export. No automatic exception recording."""
+"""OTel spans with rotating JSONL and optional loopback OTLP export. No automatic exception recording."""
 
 import json
 import logging
@@ -11,13 +11,15 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from uuid import uuid4
 
+from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import (
+    BatchSpanProcessor,
     SimpleSpanProcessor,
     SpanExporter,
     SpanExportResult,
 )
-from opentelemetry.trace import StatusCode
+from opentelemetry.trace import StatusCode, get_current_span
 
 
 class LocalExporter(SpanExporter):
@@ -66,9 +68,43 @@ def revision() -> str:
     return "unknown"
 
 
-_provider = TracerProvider()
-if path := os.getenv("GROUNDWORK_TRACE"):
-    _provider.add_span_processor(SimpleSpanProcessor(LocalExporter(path)))
+def build_provider() -> TracerProvider:
+    # Supply only the service name. Default resource detectors can leak host metadata.
+    tp = TracerProvider(resource=Resource({"service.name": "groundwork"}))
+    if port := os.getenv("GROUNDWORK_OTLP_PORT"):
+        if not re.fullmatch("[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
+            raise ValueError("GROUNDWORK_OTLP_PORT must be a port from 1 to 65535")
+        from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (
+            OTLPSpanExporter,
+        )
+
+        exporter = OTLPSpanExporter(
+            endpoint=f"127.0.0.1:{int(port)}",
+            insecure=True,
+            headers={"x-service": "groundwork"},
+            channel_options=(("grpc.enable_http_proxy", 0),),
+            timeout=2,
+        )
+        tp.add_span_processor(
+            BatchSpanProcessor(
+                exporter,
+                max_queue_size=512,
+                max_export_batch_size=64,
+                schedule_delay_millis=500,
+            )
+        )
+    if path := os.getenv("GROUNDWORK_TRACE"):
+        tp.add_span_processor(SimpleSpanProcessor(LocalExporter(path)))
+    return tp
+
+
+def stream_error(code: int) -> None:
+    span = get_current_span()
+    span.set_attributes({"outcome": "error", "stream.error_code": code})
+    span.set_status(StatusCode.ERROR)
+
+
+_provider = build_provider()
 _tracer = _provider.get_tracer("groundwork")
 _agent = revision()
 _scope = ContextVar("scope", default=None)
