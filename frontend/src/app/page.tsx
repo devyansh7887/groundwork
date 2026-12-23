@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, CircleAlert, GitPullRequest, LoaderCircle, Settings2, X } from "lucide-react";
+import { xarray } from "@/verified";
 import { analyze, downloadUrl, ask, describe, example, generate, github, recording, restore, revision, type Analysis, type RequestInput } from "@/api";
 import { Benchmark } from "@/components/Benchmark";
 import { Review } from "@/components/Review";
@@ -91,6 +92,7 @@ export default function Home() {
   const controller = useRef<AbortController | null>(null);
 
   const snapshot = !route.id || route.id === "example" ? example.analysis
+    : route.id === "xarray" ? xarray.analysis
     : route.id === "recording" ? recording.analysis
     : active?.analysis_id === route.id ? active : undefined;
   const benchmark = route.id === "benchmark";
@@ -179,7 +181,7 @@ export default function Home() {
         }}>Retry</button>
         {!!hash && <button onClick={() => { setFailure(undefined); navigate("example"); }}>Open example</button>}
       </section>}
-      {!running && snapshot && (!error || !!route.id) && <Review key={snapshot.analysis_id} snapshot={snapshot} route={route} live={{ downloadUrl, ask, generate, describe, refresh: run }} />}
+      {!running && snapshot && (!error || !!route.id) && <Review key={snapshot.analysis_id} snapshot={snapshot} route={route} live={route.id === "xarray" ? undefined : { downloadUrl, ask, generate, describe, refresh: run }} />}
       </>}
     </main>
   </>;

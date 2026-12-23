@@ -1,6 +1,6 @@
 import { ArrowUpRight, ChevronDown, FileDiff } from "lucide-react";
 import { useState } from "react";
-import { arms, cases, heldout, retrieval } from "@/benchmark.json";
+import { arms, cases, heldout, retrieval, models, verifiedReplay, pytest } from "@/benchmark.json";
 import { navigate } from "@/navigation";
 
 const [keyword, lexical, graph] = arms;
@@ -112,6 +112,7 @@ function OriginalBenchmark() {
         </tr>)}</tbody>
       </table>
       <p>Groundwork revision dfa4755. The keyword baseline had one attempt. Other methods allowed one correction. Times include retrieval, generation and local patch checks. {tokens.toLocaleString("en-US")} tokens cost ${fees} in provider fees. Cost per fix is unknown.</p>
+      <p>24 December 2026 follow-up · The pytest replay passed all {pytest.total} selected tests in an isolated VM. Before the patch, {pytest.preserved} passed. The accepted change also passed all {pytest.total}.</p>
       <button className="plain" onClick={() => navigate("recording/0/code/diff")}><FileDiff />Inspect the pytest draft</button>
     </section>
   </>;
@@ -160,6 +161,20 @@ function FreshBenchmark() {
       <p>Function hits require a window midpoint inside a changed function. Line hits require an excerpt to contain a changed pre-fix line. Both use only the first three excerpts. Denominators exclude issues with no eligible function or old line. Hybrid quoted {hybrid.quotes} excerpts exactly. {hybrid.observed} supported an observed claim.</p>
       <p>Timings cover sampling, mapping, ranking and checks on local source. The interval uses 10,000 paired bootstrap draws by issue. Small samples and clustered repositories limit generalization.</p>
     </details>
+    <section className="diagnostic">
+      <p className="eyebrow">Local model comparison · First five held-out issues</p>
+      <h2>One xarray fix passed independent tests</h2>
+      <p>Both Qwen2.5-Coder models used the same source, hybrid ranking and two-call limit. Git accepted two 7B patches. The Flask run had incomplete test results, so its outcome remains unknown.</p>
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Applied</th><th scope="col">Verified</th><th scope="col">Median</th><th scope="col">Tokens</th></tr></thead>
+        <tbody>{models.map(m => <tr key={m.model}>
+          <th scope="row">{m.model}</th><td>{m.applied}/{m.count}</td><td>{m.verified}/{m.count}</td>
+          <td>{m.median.toFixed(2)} s</td><td>{m.tokens.toLocaleString("en-US")}</td>
+        </tr>)}</tbody>
+      </table>
+      <p>In isolated VMs, the original xarray code passed {verifiedReplay.preserved}/{verifiedReplay.total} tests. The accepted change and the model patch each passed {verifiedReplay.total}/{verifiedReplay.total}. This covers one regression and {verifiedReplay.preserved} preservation tests. Five pairs are too few to rank the models reliably.</p>
+      <button className="plain" onClick={() => navigate("xarray/0/code/diff")}><FileDiff />Inspect the xarray fix</button>
+    </section>
     <CaseBrowser />
   </>;
 }

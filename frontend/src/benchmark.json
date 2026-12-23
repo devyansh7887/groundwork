@@ -1,4 +1,43 @@
 {
+  "verifiedReplay": {
+    "preserved": 32,
+    "total": 33,
+    "sha": "a41edc7bf5302f2ea327943c0c48c532b12009bc",
+    "issue": "https://github.com/pydata/xarray/issues/4627",
+    "patch": "58ca2c11d0e683d9d52dc327a5cdcae919c64710df082f63b903fbcc76a9d717",
+    "tokens": 2369,
+    "modelSeconds": 9.2117,
+    "seconds": 10.22307,
+    "citation": {
+      "path": "xarray/core/merge.py",
+      "sha": "a41edc7bf5302f2ea327943c0c48c532b12009bc",
+      "start": 504,
+      "end": 504,
+      "quote": "        return variable_attrs[0]"
+    }
+  },
+  "models": [
+    {
+      "model": "1.5B",
+      "applied": 0,
+      "count": 5,
+      "tokens": 16301,
+      "median": 3.27145,
+      "verified": 0
+    },
+    {
+      "model": "7B",
+      "applied": 2,
+      "count": 5,
+      "tokens": 14572,
+      "median": 12.42543,
+      "verified": 1
+    }
+  ],
+  "pytest": {
+    "preserved": 72,
+    "total": 73
+  },
   "heldout": {
     "count": 30,
     "repos": 6,

@@ -110,7 +110,73 @@ const heldout = {
     };
   }),
 };
+// Only attach a test verdict when the exact draft digest and all controls agree.
+function verified(record, sha) {
+  const candidate = record.candidates[sha];
+  assert.equal(candidate.outcome, "verified");
+  assert.equal(record.fail, 1);
+  const total = record.pass + record.fail;
+  for (const [index, result] of [record.before, record.accepted, candidate.after].entries()) {
+    assert.equal(result.state, "complete");
+    assert.equal(result.exit, index === 0 ? 1 : 0);
+    assert.equal(result.vector, (index === 0 ? "F" : "P") + "P".repeat(record.pass));
+    assert.deepEqual(result.flags, []);
+    assert.deepEqual(result.missing_sha256, []);
+  }
+  return { preserved: record.pass, total };
+}
+const pytest = verified(read("../docs/phase2/runtime-pytest.json").cases["pytest-dev__pytest-6202"], live.patch_sha256);
+const reviewed = read("../docs/phase2/runtime-reviewed.json");
+const run = reviewed.cases;
+const firstBatch = model => readFileSync("../docs/phase2/models/solver-" + model + "-hybrid.jsonl", "utf8");
+assert.equal(reviewed.fresh, digest(firstBatch("7b")));
+const paired = read("../docs/phase2/models/results.json");
+const xarray = read("src/xarray.json");
+// Reproduce both pins offline with python -IB scripts/check_xarray.py and shasum.
+assert.equal(digest(JSON.stringify(xarray.files)), "2f43fd188f1b72d375b74449e9fd4db8857ed6a13fb7b9da3f7780687ac6bd43");
+assert.equal(digest(readFileSync("public/xarray-license.txt")), "73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68");
+const models = ["1.5b", "7b"].map(model => {
+  const sample = firstBatch(model)
+    .trim().split("\n").map(line => JSON.parse(line));
+  assert.deepEqual(sample.map(r => r.case), fresh.slice(0, 5).map(t => t.case));
+  assert.ok(sample.every((r, i) => r.sha === fresh[i].sha && r.model === model && r.arm === "hybrid"));
+  const stats = paired[model];
+  const applicable = sample.filter(r => r.attempts.at(-1).git_check);
+  assert.equal(stats.final_apply, applicable.length);
+  assert.equal(stats.cases, sample.length);
+  assert.equal(stats.tokens, sample.reduce((sum, r) => sum + r.tokens, 0));
+  assert.equal(stats.median_s, sample.map(r => r.seconds).sort((a, b) => a - b)[2]);
+  const outcomes = applicable.map(r => run[r.case].candidates[r.attempts.at(-1).patch].outcome);
+  assert.deepEqual(outcomes, model === "7b" ? ["verified", "unavailable"] : []);
+  return { model: model.toUpperCase(), applied: applicable.length, count: sample.length,
+    tokens: stats.tokens, median: stats.median_s, verified: outcomes.filter(o => o === "verified").length };
+});
+const task = fresh.find(t => t.case === "pydata__xarray-4629");
+const solver = firstBatch("7b")
+  .trim().split("\n").map(line => JSON.parse(line)).find(r => r.case === task.case);
+const [attempt] = solver.attempts;
+assert.equal(solver.attempts.length, 1);
+assert.equal(solver.statement, task.solver_sha256);
+assert.equal(run[task.case].tree, task.tree_sha256);
+assert.equal(attempt.patch, digest(xarray.diff));
+assert.equal(attempt.git_check, true);
+const rankedCase = ranked.find(r => r.case === task.case && r.arm === "hybrid");
+assert.equal(solver.sample, rankedCase.sample);
+assert.deepEqual(xarray.files.map(f => [f.path, f.start, f.end]), rankedCase.locations.slice(0, 3));
+assert.ok(xarray.files.every(file => file.sha === task.sha));
+const [anchor] = attempt.ranges;
+const [excerpt] = xarray.files;
+assert.equal(anchor.path, excerpt.path);
+assert.equal(anchor.sha, task.sha);
+const quote = excerpt.quote.split("\n").slice(anchor.start - excerpt.start, anchor.end - excerpt.start + 1).join("\n");
+assert.equal(digest(quote), anchor.digest);
+const verifiedReplay = {
+  ...verified(run[task.case], attempt.patch), sha: task.sha, issue: task.issue, patch: attempt.patch,
+  tokens: solver.tokens, modelSeconds: attempt.model_s, seconds: solver.seconds,
+  citation: { path: anchor.path, sha: task.sha, start: anchor.start, end: anchor.end, quote },
+};
 const report = {
+  verifiedReplay, models, pytest,
   heldout,
   retrieval: {
     count: tasks.length, repos: new Set(tasks.map(task => task.repo)).size, limit: manifest.ranking_limit,
@@ -123,4 +189,4 @@ const target = "src/benchmark.json";
 const encoded = JSON.stringify(report, null, 2) + "\n";
 if (process.argv.includes("--write")) writeFileSync(target, encoded);
 assert.ok(readFileSync(target, "utf8") === encoded, "Stale portfolio data. Run npm run evidence:refresh and inspect the diff.");
-console.log("Checked", rows.length, "rankings,", git.checks.length, "applying drafts, the live replay and", ranked.length, "held-out rankings.");
+console.log("Checked", rows.length, "rankings,", git.checks.length, "applying drafts, the live replay and", ranked.length, "held-out rankings. Verified xarray and pytest controls.");

@@ -360,6 +360,12 @@ test("benchmark stays offline in the local workbench", async ({ page }) => {
   await page.reload();
   await expect(page.getByText(/The advantage is inconclusive/)).toBeVisible();
   await audit(page);
+  await button(page, "Inspect the xarray fix").click();
+  await expect(page.getByText("Download tested patch")).toHaveAttribute("href", /^data:text\/x-diff/);
+  await expect(button(page, "Refresh")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel("Unified diff")).toContainText("dict(variable_attrs[0])");
+  await audit(page);
   await button(page, "← New analysis").click();
   await expect(issueInput(page)).toBeVisible();
 });

@@ -1,0 +1,26 @@
+{
+  "files": [
+    {
+      "path": "xarray/core/merge.py",
+      "start": 492,
+      "end": 529,
+      "quote": "            )\n\n\ndef merge_attrs(variable_attrs, combine_attrs):\n    \"\"\"Combine attributes from different variables according to combine_attrs\"\"\"\n    if not variable_attrs:\n        # no attributes to merge\n        return None\n\n    if combine_attrs == \"drop\":\n        return {}\n    elif combine_attrs == \"override\":\n        return variable_attrs[0]\n    elif combine_attrs == \"no_conflicts\":\n        result = dict(variable_attrs[0])\n        for attrs in variable_attrs[1:]:\n            try:\n                result = compat_dict_union(result, attrs)\n            except ValueError:\n                raise MergeError(\n                    \"combine_attrs='no_conflicts', but some values are not \"\n                    \"the same. Merging %s with %s\" % (str(result), str(attrs))\n                )\n        return result\n    elif combine_attrs == \"identical\":\n        result = dict(variable_attrs[0])\n        for attrs in variable_attrs[1:]:\n            if not dict_equiv(result, attrs):\n                raise MergeError(\n                    \"combine_attrs='identical', but attrs differ. First is %s \"\n                    \", other is %s.\" % (str(result), str(attrs))\n                )\n        return result\n    else:\n        raise ValueError(\"Unrecognised value for combine_attrs=%s\" % combine_attrs)\n\n\nclass _MergeResult(NamedTuple):",
+      "sha": "a41edc7bf5302f2ea327943c0c48c532b12009bc"
+    },
+    {
+      "path": "xarray/core/combine.py",
+      "start": 209,
+      "end": 240,
+      "quote": "    return combined_ds\n\n\ndef _combine_all_along_first_dim(\n    combined_ids,\n    dim,\n    data_vars,\n    coords,\n    compat,\n    fill_value=dtypes.NA,\n    join=\"outer\",\n    combine_attrs=\"drop\",\n):\n\n    # Group into lines of datasets which must be combined along dim\n    # need to sort by _new_tile_id first for groupby to work\n    # TODO: is the sorted need?\n    combined_ids = dict(sorted(combined_ids.items(), key=_new_tile_id))\n    grouped = itertools.groupby(combined_ids.items(), key=_new_tile_id)\n\n    # Combine all of these datasets along dim\n    new_combined_ids = {}\n    for new_id, group in grouped:\n        combined_ids = dict(sorted(group))\n        datasets = combined_ids.values()\n        new_combined_ids[new_id] = _combine_1d(\n            datasets, dim, compat, data_vars, coords, fill_value, join, combine_attrs\n        )\n    return new_combined_ids\n\n\ndef _combine_1d(",
+      "sha": "a41edc7bf5302f2ea327943c0c48c532b12009bc"
+    },
+    {
+      "path": "xarray/core/dataset.py",
+      "start": 4427,
+      "end": 4450,
+      "quote": "        new = _apply_over_vars_with_dim(bfill, self, dim=dim, limit=limit)\n        return new\n\n    def combine_first(self, other: \"Dataset\") -> \"Dataset\":\n        \"\"\"Combine two Datasets, default to data_vars of self.\n\n        The new coordinates follow the normal broadcasting and alignment rules\n        of ``join='outer'``.  Vacant cells in the expanded coordinates are\n        filled with np.nan.\n\n        Parameters\n        ----------\n        other : Dataset\n            Used to fill all matching missing values in this array.\n\n        Returns\n        -------\n        Dataset\n        \"\"\"\n        out = ops.fillna(self, other, join=\"outer\", dataset_join=\"outer\")\n        return out\n\n    def reduce(\n        self,",
+      "sha": "a41edc7bf5302f2ea327943c0c48c532b12009bc"
+    }
+  ],
+  "diff": "--- a/xarray/core/merge.py\n+++ b/xarray/core/merge.py\n@@ -501,7 +501,7 @@\n     if combine_attrs == \"drop\":\n         return {}\n     elif combine_attrs == \"override\":\n-        return variable_attrs[0]\n+        return dict(variable_attrs[0])\n     elif combine_attrs == \"no_conflicts\":\n         result = dict(variable_attrs[0])\n         for attrs in variable_attrs[1:]:\n"
+}

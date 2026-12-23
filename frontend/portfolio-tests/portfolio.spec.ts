@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { replay, cases } from "../src/benchmark.json";
+import { replay, cases, verifiedReplay } from "../src/benchmark.json";
 import vercel from "../vercel.json";
 
 const failures = new WeakMap<Page, string[]>();
@@ -46,9 +46,40 @@ async function inspect(page: Page, info: TestInfo, name: string) {
   expect(report.violations.map(v => [v.id, ...v.nodes.map(n => n.target)])).toEqual([]);
 }
 
+test("verified xarray replay links the exact 7B diff to isolated controls and source", async ({ page }, info) => {
+  await page.goto("/");
+  await expect(page.getByText(/33\/33 tests passed/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /pydata/ })).toHaveAttribute("href", verifiedReplay.issue);
+  await expect(page.getByLabel("Unified diff")).toBeInViewport();
+  await expect(page.getByLabel("Unified diff")).toContainText("+        return dict(variable_attrs[0])", { useInnerText: true });
+  await expect(page.getByText(/2369 tokens across 1 attempt/)).toBeVisible();
+  await inspect(page, info, "portfolio");
+  const pending = page.waitForEvent("download");
+  await page.getByText("Download tested patch").click();
+  expect(createHash("sha256").update(await readFile(await (await pending).path())).digest("hex")).toBe(verifiedReplay.patch);
+  await button(page, "Source").click();
+  await expect(page.getByLabel("Open line 504 on GitHub")).toHaveAttribute("href",
+    "https://github.com/pydata/xarray/blob/" + verifiedReplay.sha + "/xarray/core/merge.py#L504");
+  await button(page, "Draft diff").click();
+  if (info.project.name === "mobile") await button(page, "checks").click();
+  for (const name of ["Bug reproduced", "Reference passed", "Regression fixed", "Behavior preserved"]) {
+    await page.getByText(name, { exact: true }).click();
+  }
+  await expect(page.getByText(/accepted change passed all 33/)).toBeVisible();
+  await expect(page.getByText(/All 32 preservation tests passed again/)).toBeVisible();
+  await expect(page.getByText("Pass", { exact: true })).toHaveCount(6);
+  await inspect(page, info, "portfolio-checks");
+  await button(page, "Benchmark").click();
+  await expect(page.getByRole("row", { name: /7B.*2\/5.*1\/5.*12.43 s/ })).toBeVisible();
+  await button(page, "Inspect the xarray fix").click();
+  await expect(page.getByLabel("Unified diff")).toBeInViewport();
+  await button(page, "View pytest replay").click();
+  await expect(page.getByText(/A later VM run passed all 73/)).toBeVisible();
+});
+
 test("read-only replay exposes a genuine patch, pinned source, measured timing and unavailable tests", async ({ page }, info) => {
   const start = Date.now();
-  await page.goto("/");
+  await page.goto("/#recording/0/code/diff");
   await expect(page.getByLabel("Unified diff")).toBeInViewport();
   await expect(page.getByText("Read-only demo")).toBeVisible();
   await expect(page.getByText(/Analysis 21.72 s · Draft 902 ms/)).toBeVisible();
@@ -63,7 +94,7 @@ test("read-only replay exposes a genuine patch, pinned source, measured timing a
   await page.goBack();
   await expect(page.getByLabel("Unified diff")).toBeVisible();
   await page.locator("body").click({ position: { x: 2, y: 2 } });
-  await inspect(page, info, "portfolio");
+  await inspect(page, info, "pytest-replay");
   const pending = page.waitForEvent("download");
   await page.getByText("Download untested draft").click();
   expect(createHash("sha256").update(await readFile(await (await pending).path())).digest("hex")).toBe(replay.sha256);
@@ -71,7 +102,7 @@ test("read-only replay exposes a genuine patch, pinned source, measured timing a
   await page.getByText("Bug reproduced").click();
   await expect(page.getByText(/No vetted sandbox/).first()).toBeVisible();
   await expect(page.getByText("Unavailable", { exact: true })).toHaveCount(3);
-  await inspect(page, info, "portfolio-checks");
+  await inspect(page, info, "pytest-replay-checks");
   await button(page, "Try the Click example").click();
   await expect(page.getByText(/Synthetic draft/)).toBeVisible();
   await expect(page.getByLabel("Open line 470 on GitHub")).toBeVisible();
@@ -97,6 +128,7 @@ test("benchmark compares all three arms, exposes misses and restores from histor
   await expect(page.getByText(/sixth to fourth/)).toBeVisible();
   await inspect(page, info, "benchmark-method");
   await button(page, "Historical").click();
+  await expect(page.getByText(/24 December 2026 follow-up/)).toContainText("73 selected tests");
   await expect(page.getByText("8/30", { exact: true })).toBeVisible();
   await expect(page.getByText("19/30", { exact: true })).toBeVisible();
   await expect(page.getByText("18/30", { exact: true })).toBeVisible();
@@ -133,9 +165,9 @@ test("foreign fragments cannot unlock live tools or issue network requests", asy
   }
 });
 
-test("Vercel headers permit the exported app and narrow screens reflow", async ({ page }) => {
+test("Vercel headers permit the exported app and narrow screens reflow", async ({ page, baseURL }) => {
   const headers = Object.fromEntries(vercel.headers[0].headers.map(({ key, value }) => [key, value]));
-  await page.route("http://127.0.0.1:3192/", async route => {
+  await page.route(baseURL + "/", async route => {
     const original = await route.fetch();
     await route.fulfill({ response: original, headers: { ...original.headers(), ...headers } });
   });

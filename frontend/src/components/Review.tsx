@@ -4,6 +4,7 @@ import {
   CircleDashed, CircleX, FileCode2, FileText, GitCommitHorizontal, GitFork,
   ListChecks, LockKeyhole, RefreshCw, Search, Tag,
 } from "lucide-react";
+import { xarray } from "@/verified";
 import { example, recording, type Analysis, type Draft } from "@/snapshots";
 import type { Answer, RequestInput } from "@/api";
 import { navigate, type Route } from "@/navigation";
@@ -124,8 +125,9 @@ export function Review({ snapshot, route, live }: Props) {
   const { issue, files, warnings, analysis_id: id } = snapshot;
   const manual = id === "example";
   const replay = id === "recording";
+  const verified = id === "xarray";
   const generated = useTask<Draft>(live?.describe);
-  const draft = manual ? example.draft : replay ? recording.draft : generated.result;
+  const draft = verified ? xarray.draft : manual ? example.draft : replay ? recording.draft : generated.result;
   const selected = files[route.index] ? route.index : 0;
   const file = files[selected];
   const repoName = snapshot.repo_url.replace("https://github.com/", "");
@@ -133,7 +135,7 @@ export function Review({ snapshot, route, live }: Props) {
   return <section className={"review" + (route.id ? " expanded" : "")} aria-label="Issue review">
     <div className="toolbar">
       <div className="crumbs">
-        {(manual || replay) && <span className="example"><Tag />{manual ? "Example" : "Replay"}</span>}
+        {(manual || replay || verified) && <span className="example"><Tag />{manual ? "Example" : verified ? "Verified" : "Replay"}</span>}
         <a href={snapshot.repo_url + (issue ? "/issues/" + issue.number : "")} target="_blank" rel="noreferrer">
           <bdi>{repoName}</bdi>{issue && <span>#{issue.number}</span>}<ArrowUpRight />
         </a>
@@ -142,6 +144,7 @@ export function Review({ snapshot, route, live }: Props) {
         <GitCommitHorizontal />{snapshot.sha.slice(0, 8)}
       </a>
       {manual ? <span className="origin">Recorded source · Hand-authored draft</span>
+        : verified ? <span className="origin">Recorded · Qwen2.5-Coder 7B · {xarray.draft.tokens} tokens</span>
         : replay ? <span className="origin">Recorded · Qwen2.5-Coder 1.5B · {recording.tokens} tokens</span> : live && <>
         <span className="origin">{snapshot.from_cache ? "Cache hit" : "Cache miss"} · {snapshot.arm}</span>
         <a href={live.downloadUrl(id)} download className="plain"><FileText />Report</a>
@@ -178,7 +181,7 @@ export function Review({ snapshot, route, live }: Props) {
         {generated.busy && <button onClick={generated.cancel}>Cancel</button>}
         {generated.error && <p className="error detail" role="alert">{generated.error}</p>}
         {snapshot.summary && <div className="detail summary">
-          <h3>{manual || replay ? "Why it matters" : "Analysis summary"}</h3>
+          <h3>{manual || replay || verified ? "Why it matters" : "Analysis summary"}</h3>
           <p>{snapshot.summary}</p>
         </div>}
       </section>
@@ -192,8 +195,11 @@ export function Review({ snapshot, route, live }: Props) {
     {manual ? <div className="provenance">
       <span>Paraphrased Click issue • Synthetic draft • No model or repository tests run</span>
       <a href="/click-license.txt" target="_blank" rel="noreferrer">Source license<ArrowUpRight /></a>
+    </div> : verified ? <div className="provenance">
+      <span>Paraphrased xarray issue · Top 3 of 8 results · Hybrid ranking · Selected tests only</span>
+      <a href="/xarray-license.txt" target="_blank" rel="noreferrer">Source license<ArrowUpRight /></a>
     </div> : replay ? <div className="provenance">
-      <span>Paraphrased pytest issue · Top 3 of 8 results · Graph ranking · No repository tests run</span>
+      <span>Paraphrased pytest issue · Top 3 of 8 results · Graph ranking · No tests in original run</span>
       <a href="/pytest-license.txt" target="_blank" rel="noreferrer">Source license<ArrowUpRight /></a>
     </div> : live && <SourceTools snapshot={snapshot} live={live} />}
   </section>;
