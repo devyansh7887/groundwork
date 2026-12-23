@@ -42,3 +42,16 @@ separately from retrieval. Require independent execution evidence for a solve.
 - The locked model run at 7c980b2 completed all 90 assignments. 13 produced candidate patches, 77 had none. Unexecuted patches remain pending. Added a separate post-run guard after observing bare expressions. Preserve the locked result separately from the next replay.
 - Current `python -B -m pytest tests -q --tb=short` passed 179 on Python 3.11.18. `ruff check .` passed from backend. No-key, public-static analysis uses no paid provider or token rotation.
 - Frontend lint, typecheck, production build and Playwright passed. 30 desktop/mobile cases in 12.2s. Next are independent Git replay, post-review evaluation, live browser path, release instructions, exact line map, clean install and rollback check.
+
+## Independent replay and review
+
+- f079cd6, 446da34 and 06cc277 integrated the API, frontend and historical comparisons. The independent critic checked 90 assignments in each model run against Git and the source. In the second run 9 applied. Three edits only changed docstrings, two introduced recursion and two dropped a return. The remaining two dropped assignments. Application is a weak quality signal.
+- fcec08e rejects those patterns and cancels model work on client disconnect or deadline. From backend, `ruff check .` passed and `python -B -m pytest -q tests --tb=short` passed 186 in 1.44s. A fresh diagnostic run on these already seen issues is under way. Keep it separate from the locked metrics.
+- A clean local clone at 06cc277 passed both dependency installs, pip check, Ruff, 180 backend tests, 13 contract tests, lint, types, build and 30 Playwright cases. The real Click #3903 smoke used loopback services. Cold desktop analysis took 7869ms, cached mobile 825ms. Raw browser evidence in frontend/evidence.
+- Remaining work includes local entry points, clean verification of current HEAD, final evidence and rollback notes. No permitted isolation for historical code or independent human judgements available. Neither is counted as success.
+
+## Final release review
+
+- Re-read the full kit, verified the starter patch diff again and compared fcec08e to all new run configuration hashes. 115 focused tests passed. The retrieval replay matched all 105 assignments by SHA, source sample, arm and top three. Identical quote audit. The tighter edit checks left 0 of 90 usable drafts for the 0.5B model.
+- Acceptance for the final fixes is to keep missing token counts distinct from provider failures, reject new ellipsis placeholders and extra same-line statements, require a pinned SHA on every live excerpt and reject a refresh with a different issue. Run synthetic regressions and use the same task budgets for a larger local model on previously exposed cases. Keep the original runs unchanged.
+- Local make demo and make api booted successfully. A fresh provider-off Click browser test returned pinned source, lookup and reload at both widths. Corrected the project-local uv environment by seeding pip. No machine-wide install.

@@ -375,3 +375,22 @@ def test_independent_git_replay(tmp_path):
     target.write_bytes(blob + b"forge")
     with pytest.raises(ValueError, match="mismatch"):
         recheck(key, tmp_path, sources, list(sources))
+
+
+@pytest.mark.parametrize("outage", [True, False])
+def test_usage_missing_is_independent_of_provider_failure(monkeypatch, tmp_path, outage):
+    import provider
+
+    async def complete(payload):
+        if outage and "correction" in payload:
+            raise provider.ProviderError("Rate limited.", 429)
+        return provider.Edit(path="", before="", after=""), None
+
+    monkeypatch.setattr(provider, "complete", complete)
+    event = {"arm": "groundwork", "sha": "a" * 40}
+    source = "def f():\n    return 0\n"
+    window = {"path": "a.py", "start": 1, "quote": source, "status": "observed"}
+    asyncio.run(generate(event, "bug", {"a.py": source}, [window], tmp_path, 2))
+    assert event["tokens"] is None
+    assert len(event["attempts"]) == 2
+    assert event["status"] == ("infra_error" if outage else "no_patch")

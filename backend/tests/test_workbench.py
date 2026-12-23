@@ -344,3 +344,32 @@ async def test_draft_disconnect_cancels_worker(monkeypatch):
             main.draft(main.Snapshot(analysis_id="a" * 48), Connection()), 1
         )
     assert failure.value.code == 499 and cancelled.is_set()
+
+
+def test_eviction_while_storing_draft_returns_expired(hub, monkeypatch):
+    from contextlib import contextmanager
+
+    key = run()["analysis_id"]
+    connection = cache.connection
+
+    @contextmanager
+    def interleaved():
+        with connection() as db:
+
+            class Writer:
+                def execute(self, sql, params=()):
+                    if "INSERT INTO drafts" in sql:
+                        with connection() as concurrent:
+                            concurrent.execute(
+                                "DELETE FROM snapshots WHERE id=?", (key,)
+                            )
+                    return db.execute(sql, params)
+
+            yield Writer()
+
+    monkeypatch.setattr(cache, "connection", interleaved)
+    with pytest.raises(ingestor.Problem) as caught:
+        cache.store_patch(key, "untrusted")
+    assert caught.value.code == 410
+    with connection() as db:
+        assert db.execute("SELECT COUNT(*) FROM drafts").fetchone() == (0,)

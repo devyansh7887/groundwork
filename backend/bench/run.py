@@ -124,12 +124,7 @@ async def generate(
             }
         )
 
-    if (
-        len(result["attempts"]) > 1
-        and error
-        and not patch
-        and attempt.get("tokens") is None
-    ):
+    if any("provider_error" in item for item in result["attempts"]):
         row.update(status="infra_error", error="repair_unavailable")
 
 

@@ -31,6 +31,21 @@ def links(path: str, text: str) -> set[tuple[str, str]]:
     }
 
 
+def placeholders(tree: ast.Module) -> Counter:
+    """Count placeholder values and statements sharing one line, ignoring string contents."""
+    result = Counter()
+    lines = Counter()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.stmt):
+            lines[node.lineno] += 1
+        if isinstance(node, ast.Constant) and node.value is Ellipsis:
+            result["ellipsis"] += 1
+        if isinstance(node, ast.Pass):
+            result["pass"] += 1
+    result["extra statements"] = sum(count - 1 for count in lines.values())
+    return result
+
+
 def guard(
     old: ast.Module, new: ast.Module, path: str, source: str, revised: str
 ) -> None:
@@ -48,6 +63,10 @@ def guard(
     if ast.dump(old) == ast.dump(new):
         raise ValueError(
             "No executable change. Comments, docstrings and formatting do not count."
+        )
+    if placeholders(new) - placeholders(old):
+        raise ValueError(
+            "No executable fix. Avoid placeholders or extra inline statements."
         )
     if effects(old) - effects(new):
         raise ValueError(

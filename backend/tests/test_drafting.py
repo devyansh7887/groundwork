@@ -242,3 +242,16 @@ def test_static_risk_guards(src, before, after, error):
         drafter.make_patch(
             {PATH: src}, [window(source=src)], edit(before=before, after=after)
         )
+
+
+@pytest.mark.parametrize(
+    "replacement", ["return ...", "return 0; pass", "return 0; return 1"]
+)
+def test_placeholders_and_hidden_second_statement(replacement):
+    with pytest.raises(ValueError, match="No executable"):
+        drafter.make_patch({PATH: SOURCE}, [window()], edit(after=replacement))
+
+
+def test_literal_semicolon_is_data():
+    _, text = drafter.make_patch({PATH: SOURCE}, [window()], edit(after="return ';'"))
+    assert "return ';'" in text

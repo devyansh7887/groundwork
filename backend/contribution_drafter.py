@@ -225,7 +225,13 @@ async def draft(
                 if not attempts:
                     raise
                 attempts.append(
-                    {"diff": "", "error": str(exc), "applies": False, "tokens": None}
+                    {
+                        "diff": "",
+                        "error": str(exc),
+                        "applies": False,
+                        "tokens": None,
+                        "provider_error": exc.code,
+                    }
                 )
                 break
             delta, error, ok = "", None, False

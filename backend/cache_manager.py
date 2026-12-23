@@ -107,12 +107,14 @@ def match(context: dict) -> dict | None:
 def store_patch(parent: str, diff: str) -> str:
     key = token_hex(24)
     with connection() as db:
-        if not db.execute(
-            "SELECT 1 FROM snapshots WHERE id=? AND created>?",
-            (parent, time.time() - TTL),
-        ).fetchone():
+        # Check the parent and insert in one write transaction so eviction cannot race us.
+        inserted = db.execute(
+            """INSERT INTO drafts (id, parent, diff)
+               SELECT ?, id, ? FROM snapshots WHERE id=? AND created>?""",
+            (key, diff, parent, time.time() - TTL),
+        )
+        if inserted.rowcount != 1:
             raise Problem(EXPIRED, 410)
-        db.execute("INSERT INTO drafts VALUES(?,?,?)", (key, parent, diff))
         db.execute(
             "DELETE FROM drafts WHERE rowid NOT IN (SELECT rowid FROM drafts ORDER BY rowid DESC LIMIT 96)"
         )
