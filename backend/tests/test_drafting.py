@@ -255,3 +255,32 @@ def test_placeholders_and_hidden_second_statement(replacement):
 def test_literal_semicolon_is_data():
     _, text = drafter.make_patch({PATH: SOURCE}, [window()], edit(after="return ';'"))
     assert "return ';'" in text
+
+
+@pytest.mark.parametrize(
+    "source, before, after",
+    [
+        ("from a import x, y\n", "from a import x, y", "import warnings"),
+        ("def f():\n    return 0\n", "def f():", "import sys\ndef f():"),
+        (
+            "def outer(args):\n    def inner(s):\n        return s\n    if args:\n        return inner(args)\n",
+            "if args:",
+            "if isinstance(s, bytes):",
+        ),
+    ],
+)
+def test_scope_and_import_boundaries(source, before, after):
+    with pytest.raises(ValueError, match="import|scope"):
+        drafter.make_patch(
+            {PATH: source}, [window(source=source)], edit(before=before, after=after)
+        )
+
+
+def test_closure_and_global_import_are_in_scope():
+    source = "import math\ndef outer(x):\n    def inner():\n        return x\n    return inner()\n"
+    delta, _ = drafter.make_patch(
+        {PATH: source},
+        [window(source=source)],
+        edit(before="return x", after="return math.floor(x)"),
+    )
+    assert "math.floor(x)" in delta

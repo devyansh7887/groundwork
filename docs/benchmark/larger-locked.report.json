@@ -1,0 +1,294 @@
+{
+  "arms": {
+    "baseline": {
+      "assigned": 30,
+      "counts": {
+        "no_patch": 26,
+        "pending": 4
+      },
+      "errors": {},
+      "seconds": {
+        "50": 2.292218,
+        "95": 4.217798,
+        "n": 30
+      },
+      "runner_seconds": {
+        "50": null,
+        "95": null,
+        "n": 0
+      },
+      "sampled_target": {
+        "yes": 25,
+        "no": 5,
+        "unknown": 0
+      },
+      "hit": {
+        "yes": 8,
+        "no": 22,
+        "unknown": 0
+      },
+      "applies": {
+        "yes": 0,
+        "no": 26,
+        "unknown": 4
+      },
+      "reproduced": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "fixed": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "suite_clean": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "first_solved": {
+        "yes": 0,
+        "no": 26,
+        "unknown": 4
+      },
+      "solved": {
+        "yes": 0,
+        "no": 26,
+        "unknown": 4
+      },
+      "usd": {
+        "n": 30,
+        "total": 0
+      },
+      "tokens": {
+        "n": 30,
+        "total": 72050
+      },
+      "usd_per_solve": null
+    },
+    "groundwork": {
+      "assigned": 30,
+      "counts": {
+        "no_patch": 23,
+        "pending": 7
+      },
+      "errors": {},
+      "seconds": {
+        "50": 2.194939,
+        "95": 3.504547,
+        "n": 30
+      },
+      "runner_seconds": {
+        "50": null,
+        "95": null,
+        "n": 0
+      },
+      "sampled_target": {
+        "yes": 25,
+        "no": 5,
+        "unknown": 0
+      },
+      "hit": {
+        "yes": 19,
+        "no": 11,
+        "unknown": 0
+      },
+      "applies": {
+        "yes": 0,
+        "no": 23,
+        "unknown": 7
+      },
+      "reproduced": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "fixed": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "suite_clean": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "first_solved": {
+        "yes": 0,
+        "no": 24,
+        "unknown": 6
+      },
+      "solved": {
+        "yes": 0,
+        "no": 23,
+        "unknown": 7
+      },
+      "usd": {
+        "n": 30,
+        "total": 0
+      },
+      "tokens": {
+        "n": 30,
+        "total": 126627
+      },
+      "usd_per_solve": null
+    },
+    "no_graph": {
+      "assigned": 30,
+      "counts": {
+        "no_patch": 25,
+        "pending": 5
+      },
+      "errors": {},
+      "seconds": {
+        "50": 1.596573,
+        "95": 3.507244,
+        "n": 30
+      },
+      "runner_seconds": {
+        "50": null,
+        "95": null,
+        "n": 0
+      },
+      "sampled_target": {
+        "yes": 25,
+        "no": 5,
+        "unknown": 0
+      },
+      "hit": {
+        "yes": 18,
+        "no": 12,
+        "unknown": 0
+      },
+      "applies": {
+        "yes": 0,
+        "no": 25,
+        "unknown": 5
+      },
+      "reproduced": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "fixed": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "suite_clean": {
+        "yes": 0,
+        "no": 0,
+        "unknown": 30
+      },
+      "first_solved": {
+        "yes": 0,
+        "no": 25,
+        "unknown": 5
+      },
+      "solved": {
+        "yes": 0,
+        "no": 25,
+        "unknown": 5
+      },
+      "usd": {
+        "n": 30,
+        "total": 0
+      },
+      "tokens": {
+        "n": 30,
+        "total": 129834
+      },
+      "usd_per_solve": null
+    }
+  },
+  "bootstrap": {
+    "unit": "issue",
+    "draws": 10000,
+    "seed": 20261222
+  },
+  "paired": {
+    "groundwork_minus_baseline": {
+      "hit": {
+        "wins": 11,
+        "losses": 0,
+        "ties": 19,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.366667,
+        "ci95": [
+          0.2,
+          0.533333
+        ]
+      },
+      "first_solved": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 21,
+        "paired": 21,
+        "excluded": 9,
+        "issues": 21,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "solved": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 20,
+        "paired": 20,
+        "excluded": 10,
+        "issues": 20,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "groundwork_minus_no_graph": {
+      "hit": {
+        "wins": 2,
+        "losses": 1,
+        "ties": 27,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.033333,
+        "ci95": [
+          -0.066667,
+          0.166667
+        ]
+      },
+      "first_solved": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 23,
+        "paired": 23,
+        "excluded": 7,
+        "issues": 23,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "solved": {
+        "wins": 0,
+        "losses": 0,
+        "ties": 22,
+        "paired": 22,
+        "excluded": 8,
+        "issues": 22,
+        "delta": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

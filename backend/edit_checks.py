@@ -1,6 +1,9 @@
 """Conservative rejection checks for short edits. They do not establish correctness."""
 
 import ast
+import builtins
+import symtable
+import warnings
 from collections import Counter, defaultdict
 
 from retrieval import build_index
@@ -46,6 +49,44 @@ def placeholders(tree: ast.Module) -> Counter:
     return result
 
 
+def unresolved(source: str) -> Counter:
+    """Use the compiler's distinction between free variables and global references."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        warnings.simplefilter("ignore", DeprecationWarning)
+        try:
+            module = symtable.symtable(source, "<draft>", "exec")
+        except (ValueError, SyntaxError, RecursionError):
+            raise ValueError("Both versions must parse as Python.") from None
+    available = set(vars(builtins)) | {
+        item.get_name()
+        for item in module.get_symbols()
+        if item.is_assigned() or item.is_imported() or item.is_namespace()
+    }
+    pending = [(module, ())]
+    missing = Counter()
+    while pending:
+        table, scope = pending.pop()
+        for item in table.get_symbols():
+            if (
+                item.is_referenced()
+                and item.is_global()
+                and item.get_name() not in available
+            ):
+                missing[scope, item.get_name()] += 1
+        for child in table.get_children():
+            pending.append((child, (*scope, child.get_name())))
+    return missing
+
+
+def imports(tree: ast.Module) -> list[str]:
+    return [
+        ast.dump(node)
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+    ]
+
+
 def guard(
     old: ast.Module, new: ast.Module, path: str, source: str, revised: str
 ) -> None:
@@ -72,6 +113,10 @@ def guard(
         raise ValueError(
             "Lost return, yield or assignment. Preserve the surrounding statement."
         )
+    if imports(old) != imports(new):
+        raise ValueError("Keep imports unchanged. Use the existing dependencies.")
+    if unresolved(revised) - unresolved(source):
+        raise ValueError("Unknown identifier. Use names available in this scope.")
     before, after = links(path, source), links(path, revised)
     graph = defaultdict(set)
     for caller, callee in after:

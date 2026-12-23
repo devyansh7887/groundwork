@@ -115,6 +115,7 @@ async def generate(
                     "No executable": "no_change",
                     "Git rejected": "apply",
                     "New call": "call_cycle",
+                    "Keep imports": "imports",
                     "Lost return,": "lost_statement",
                     "Unknown identifier.": "identifier",
                 }.get(" ".join(error.split()[:2]), "other" if error else None),

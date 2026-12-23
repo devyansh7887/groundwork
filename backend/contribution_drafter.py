@@ -2,7 +2,6 @@
 
 import ast
 import asyncio
-import builtins
 import os
 import subprocess
 import tempfile
@@ -114,16 +113,6 @@ def make_patch(
             compile(new, "<draft>", "exec", dont_inherit=True)
     except (SyntaxError, ValueError, RecursionError):
         raise ValueError("Both versions must parse as Python.") from None
-    old_names = {n.id for n in ast.walk(old) if isinstance(n, ast.Name)}
-    new_names = {
-        n.id
-        for n in ast.walk(new)
-        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
-    }
-    if new_names - old_names - set(vars(builtins)):
-        raise ValueError(
-            "Unknown identifier. Reuse names already present in this file."
-        )
     # A literal or bare name in place of a statement can parse and apply while doing nothing.
     first_line = normalized.count("\n", 0, normalized.index(before)) + 1
     last_line = first_line + after.count("\n")

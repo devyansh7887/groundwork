@@ -394,3 +394,16 @@ def test_usage_missing_is_independent_of_provider_failure(monkeypatch, tmp_path,
     assert event["tokens"] is None
     assert len(event["attempts"]) == 2
     assert event["status"] == ("infra_error" if outage else "no_patch")
+
+
+def test_draft_overlap_requires_same_old_line_and_path():
+    from bench.recheck import overlaps
+
+    patch = DIFF.partition("\n")[2].encode()
+    key = digest(patch)
+    assert overlaps("source.py", patch, key, DIFF)
+    assert not overlaps("source.py", patch, key, DIFF.replace("source.py", "b.py"))
+    assert not overlaps("source.py", patch, key, DIFF.replace("-1,2", "-4,2"))
+    assert not overlaps("source.py", patch, key, DIFF.replace("-return2\n", ""))
+    with pytest.raises(ValueError, match="mismatch"):
+        overlaps("source.py", patch + b"x", key, DIFF)

@@ -54,3 +54,7 @@ npm run test:e2e
 | 390 × 844 | 189 ms | 25 ms |
 
 Each value is a single Playwright observation against a running local production server. Fresh navigation includes loading the page in a new browser context and clicking both controls. Mobile uses viewport and touch emulation. No throttling, model latency or network round trip to GitHub is included.
+
+## Release recheck
+
+The [clean checkout](evidence/release-checks.txt) at b378839 ran 34 browser cases in 21.0 seconds, including stale refresh and missing citation SHA rejection on both viewports. Fresh navigation to the diff took 304 ms on desktop and 314 ms on emulated mobile while another local workload was running. The original 30-case recording above documents the screenshots. The [separate keyless live test](evidence/live-b378839.txt) used real Chrome, the local API and the pinned Click issue. Source, lookup and reload passed. Desktop cache miss took 2849 ms, mobile hit 841 ms. These observations are individual runs.

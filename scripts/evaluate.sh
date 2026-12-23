@@ -27,7 +27,7 @@ for split in pilot locked; do
         result=2
     }
     if [ "$#" -gt 0 ]; then
-        "$python_bin" -B -m bench.recheck "$split" "$stem.jsonl" > "$stem.git.json"
+        "$python_bin" -B -m bench.recheck "$split" "$stem.jsonl" --lines > "$stem.git.json"
     fi
     cat "$stem.report.json"
 done

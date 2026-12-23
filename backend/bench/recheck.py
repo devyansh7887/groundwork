@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from bench.adjudicate import HASH, require
+from bench.audit import changed_lines
 from bench.corpus import CACHE, DOCS, applies, digest, manifest, paths, snapshot
 from bench.report import join
 from bench.run import select_sources
@@ -38,7 +39,14 @@ def recheck(
     return name, applies(sources, f"diff --git a/{name} b/{name}\n" + patch)
 
 
-def replay(split: str, attempts: Path) -> dict:
+def overlaps(path: str, patch: bytes, key: str, reference: str) -> bool:
+    """Exploratory only. A matching old line cannot establish a behavioural fix."""
+    require(digest(patch) == key, "patch content mismatch")
+    diff = f"diff --git a/{path} b/{path}\n" + patch.decode("utf8")
+    return bool(changed_lines(diff) & changed_lines(reference))
+
+
+def replay(split: str, attempts: Path, *, lines: bool = False) -> dict:
     tasks, records = manifest(offline=True)
     spec = json.loads((DOCS / "manifest.json").read_text())
     config = json.loads(attempts.with_suffix(".config.json").read_text())
@@ -97,6 +105,11 @@ def replay(split: str, attempts: Path) -> dict:
                             "accepted_path": path in targets,
                         }
                     )
+                    if lines:
+                        patch = (CACHE / "drafts" / (key + ".patch")).read_bytes()
+                        checks[-1]["accepted_line"] = overlaps(
+                            path, patch, key, records[case]["patch"]
+                        )
     summary = {}
     for arm in spec["arms"]:
         assigned = [r for r in rows if r["arm"] == arm]
@@ -115,6 +128,10 @@ def replay(split: str, attempts: Path) -> dict:
             "applied_on_accepted_path": sum(r["accepted_path"] for r in successful),
             "failed_proposals": dict(failed),
         }
+        if lines:
+            summary[arm]["applied_on_accepted_line"] = len(
+                {(r["case"], r["repeat"]) for r in successful if r["accepted_line"]}
+            )
     return {"summary": summary, "checks": checks}
 
 
@@ -122,5 +139,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("split", choices=["pilot", "locked"])
     parser.add_argument("attempts", type=Path)
+    parser.add_argument(
+        "--lines", action="store_true", help="include pre-fix line overlap"
+    )
     args = parser.parse_args()
-    print(json.dumps(replay(args.split, args.attempts), indent=2))
+    print(json.dumps(replay(args.split, args.attempts, lines=args.lines), indent=2))
