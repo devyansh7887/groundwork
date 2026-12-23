@@ -119,12 +119,12 @@ function OriginalBenchmark() {
 
 function FreshBenchmark() {
   const { count, repos, pair, methods } = heldout;
-  const [keyword, lexical, , , , , hybrid] = methods;
+  const [keyword, lexical, hybrid] = ["keyword", "lexical", "hybrid"].map(key => methods.find(arm => arm.key === key)!);
   const featured = [keyword, lexical, hybrid];
   return <>
     <p className="eyebrow">Held-out benchmark · {count} Python issues · <span>{repos} repositories</span></p>
     <h1>Did we find the file that changed?</h1>
-    <p className="lede">Hybrid ranking found an accepted file in the first three results for {hybrid.hits} issues. Lexical search found one for {lexical.hits} and keyword search for {keyword.hits}. Finding the right line was harder.</p>
+    <p className="lede">The new sample included an accepted file for {hybrid.sampled}/{count} issues, up from {lexical.sampled}/{count}. Hybrid ranking placed one in the top three for {hybrid.hits}/{count} issues. Only {hybrid.line} of {hybrid.eligible} eligible issues showed a changed line in the first three excerpts.</p>
     <div className="comparison">
       <section>
         <h2>Top-three file hits</h2>
@@ -149,7 +149,7 @@ function FreshBenchmark() {
     <details className="method">
       <summary>All seven methods and limitations<ChevronDown /></summary>
       <p>We held these public SWE-bench Verified issues out of development. Repositories overlap with the earlier study. Training data overlap is unknown. No model call or execution test contributes to these rankings.</p>
-      <p>Each method ran once per issue. A hit means at least one accepted Python path appeared in the first one, three or five results. Hybrid ranking uses issue titles, symbol matches and nearby code with a new sampling strategy. It sampled an accepted file in {hybrid.sampled}/{count} cases.</p>
+      <p>Each method ran once per issue. A hit means at least one accepted Python path appeared in the first one, three or five results. Hybrid ranking uses issue titles, symbol matches and nearby code with a new sampling strategy. The new sample fell short of the 95% target.</p>
       {[false, true].map(improved => <table key={String(improved)}>
         <caption>{improved ? "New sampling" : "Original sampling"}</caption>
         <thead><tr><th scope="col">Method</th><th scope="col">Top 1</th><th scope="col">Top 3</th><th scope="col">Top 5</th><th scope="col">p95</th></tr></thead>
@@ -157,7 +157,7 @@ function FreshBenchmark() {
           <th scope="row">{arm.name}</th><td>{arm.first}/{count}</td><td>{arm.hits}/{count}</td><td>{arm.fifth}/{count}</td><td>{arm.p95} ms</td>
         </tr>)}</tbody>
       </table>)}
-      <p>Function hits require a window midpoint inside a changed function. Line hits require an excerpt to contain a changed pre-fix line. Both use only the first three excerpts. Denominators exclude issues with no eligible function or old line. Hybrid quoted {hybrid.quotes} excerpts exactly. Only {hybrid.observed} supported an observed claim.</p>
+      <p>Function hits require a window midpoint inside a changed function. Line hits require an excerpt to contain a changed pre-fix line. Both use only the first three excerpts. Denominators exclude issues with no eligible function or old line. Hybrid quoted {hybrid.quotes} excerpts exactly. {hybrid.observed} supported an observed claim.</p>
       <p>Timings cover sampling, mapping, ranking and checks on local source. The interval uses 10,000 paired bootstrap draws by issue. Small samples and clustered repositories limit generalization.</p>
     </details>
     <CaseBrowser />

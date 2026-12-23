@@ -11,7 +11,7 @@ const event = z.discriminatedUnion("type", [
 ]);
 export type Answer = z.infer<typeof answer>;
 export type RequestInput = { analysis_id: string } | {
-  repo_url: string; revision?: string; issue_number?: number; arm?: "lexical" | "keyword" | "graph";
+  repo_url: string; revision?: string; issue_number?: number; arm: "hybrid" | "lexical" | "keyword" | "graph";
 };
 
 class ServiceError extends Error {
@@ -71,7 +71,7 @@ export async function analyze(input: RequestInput, signal: AbortSignal, progress
             const number = input.issue_number ?? Number(github.exec(input.repo_url)?.[1] ?? 0);
             if (requested !== item.data.repo_url.toLowerCase() ||
                 number !== (item.data.issue?.number ?? 0) ||
-                item.data.arm !== (input.arm ?? "lexical") ||
+                item.data.arm !== input.arm ||
                 item.data.revision !== (input.revision ?? null)) {
               throw new ServiceError(502, "The returned snapshot does not match this request.");
             }

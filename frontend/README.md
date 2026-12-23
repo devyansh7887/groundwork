@@ -66,3 +66,25 @@ The [clean checkout](evidence/release-checks.txt) at b378839 ran 34 browser case
 [Recording](src/recording.json) includes the first three of eight live source windows in their original order, the real patch, scope warning, token count and check results. We paraphrased the issue and wrote the explanatory summary. Server IDs, raw issue body, other results and edges are omitted. All three excerpts were compared against the pinned archive and the [MIT license](public/pytest-license.txt) is included. The [live response metadata](../docs/live-model.json) and [trace](../docs/live-model-trace.jsonl) identify the exact request. Compare the downloaded SHA-256 to the graph draft for pytest-dev__pytest-6202 in the [benchmark rows](../docs/benchmark/release-locked.jsonl). GitHub issue and PR numbers differ.
 
 The [updated screenshot run](evidence/recorded-final.txt) passed 36 browser cases in 14.0s, including SHA-256 verification of the offline model download, source links, reload, accessibility and no external traffic. Fresh model replay took 143 ms desktop and 126 ms mobile on a running production server. The Click diff took 186 ms and 190 ms. Both use the same viewport and measurement protocol as above.
+
+## Phase 2 read-only portfolio
+
+From this directory with dependencies installed, run the following with ports 3191 and 3192 free. The final command keeps the static preview open. Stop that process before repeating the portfolio tests.
+
+~~~sh
+npm run lint && npm run typecheck && npm run build
+npm run build:portfolio
+RECORD_UI=1 npm run test:portfolio
+npm run test:e2e
+npm run preview:portfolio
+~~~
+
+Open the [pytest replay](http://127.0.0.1:3192/) or [benchmark](http://127.0.0.1:3192/#benchmark). The static entry point in `portfolio/` uses the shared review and benchmark views with bundled examples. It needs no provider, database or API. External references require network access. The live workbench requests hybrid ranking for new analyses and requires an exact arm match. Historical replays keep their original ranking method.
+
+The [desktop](evidence/desktop-benchmark.png) and [mobile](evidence/mobile-benchmark-method.png) dashboard separate sampling (28/30) from hybrid top-three accuracy (24/30) and excerpt coverage (12/113 changed old lines). Keyword and lexical search scored 9/30 and 22/30. The paired interval includes zero. No functional outcome follows from a ranking. The 30 historical cases and 30 held-out cases stay separate. From the full repository, `npm run evidence:check` checks the public extract against 90 historical rankings, 12 applicable patches, the replay and 210 held-out rankings. Only regenerate via `npm run evidence:refresh` after reviewing changes to report inputs.
+
+Phase 2 recovery checks passed lint, TypeScript, both production builds, 44 workbench browser tests in 22.8 seconds and 10 portfolio tests in 8.5 seconds. Static navigation through keyboard activation of Source took 208 ms desktop and 122 ms emulated mobile in a single local run. Browser coverage includes simulated API responses, stale ranking rejection, unavailable runtime checks, a download digest, automated accessibility checks and blocked outbound requests. These timings do not measure comprehension.
+
+For a future static release, select `frontend/` as the Vercel root and use [vercel.json](vercel.json). Deploy only `portfolio/out`. The export check rejects workbench endpoints in generated text assets. Review the headers, license links, offline replay and benchmark in a preview before any promotion. Keep the last verified static deployment available for rollback. No deployment was performed.
+
+The [recovery log](evidence/phase2-recovery.txt) includes a separate `node scripts/live-smoke.mjs` run against the provider-off API on port 8000 and production frontend on 3001. Hybrid retrieval returned the pinned Click source, lookup and reload at both widths. The desktop cache miss took 8,371 ms and the mobile cache hit took 854 ms. Neither request generated a draft.

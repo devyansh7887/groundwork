@@ -29,3 +29,7 @@ Supersedes the earlier download note. Both models are complete and SHA-256 check
 ## Retrieval integration
 
 From backend, python -B -m bench.phase2_audit checked 210 development and 210 held-out assignments offline. Canonical JSON comparison now handles integer percentile keys without changing measurements. Fresh hybrid top one 22/30, top three 24/30, sample 28/30, function hits 3/20 eligible issues and 3/52 functions, visible old lines 12/113. Hybrid uses enhanced sampling in pipeline and cache invalidation includes both edit modules. Existing 260 tests passed after pipeline wiring. Next validate default API and runtime evidence.
+
+## Portfolio and client
+
+Frontend lint, TS, production builds, 44 live and 10 portfolio browser tests passed. Static export checked 42 entries without API handlers. Real provider-off Click 3903 hybrid smoke 8371 ms desktop miss and 854 ms mobile cache hit. See frontend/evidence/phase2-recovery.txt. Preview on 3192, workbench 3001, keyless API 8000. Model browser responses mocked in automation.

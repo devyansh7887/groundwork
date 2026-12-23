@@ -12,7 +12,7 @@ const draftId = "d".repeat(48);
 const snapshot = {
   ...example.analysis, analysis_id: analysisId, from_cache: true, revision: null,
   files: example.analysis.files.map(file => ({ ...file, sha: example.analysis.sha })),
-  provider: true, arm: "lexical", edges: [{ source: "utils.py", target: "_compat.py" }],
+  provider: true, arm: "hybrid", edges: [{ source: "utils.py", target: "_compat.py" }],
 };
 const issueInput = (page: Page) => page.getByLabel("GitHub issue or repository URL");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -146,7 +146,7 @@ test("issue stream, exact follow-ups, draft, source lookup, refresh and restart"
   await expect(page.getByText("Download untested draft")).toHaveAttribute("href", endpoint + "/api/analysis/" + analysisId + "/draft/" + draftId);
   await button(page, "Refresh").click();
   await expect(page.getByText(/Cache hit/)).toBeVisible();
-  expect(calls).toEqual([{ repo_url: url }, { analysis_id: analysisId, question: "Which class?" },
+  expect(calls).toEqual([{ repo_url: url, arm: "hybrid" }, { analysis_id: analysisId, question: "Which class?" },
     { analysis_id: analysisId }, { analysis_id: analysisId }]);
   if (info.project.name === "mobile") await button(page, "issue").click();
   await page.getByRole("button", { name: /types.py/ }).click();
@@ -191,7 +191,7 @@ test("partial repository analysis, unavailable model and no source", async ({ pa
   await expect(page.getByText(/No matching source/)).toBeVisible();
   await button(page, "Draft diff").click();
   await expect(page.getByText(/No model provider/)).toBeVisible();
-  expect(calls).toEqual([{ repo_url: snapshot.repo_url, revision: snapshot.sha, issue_number: 3903 }]);
+  expect(calls).toEqual([{ repo_url: snapshot.repo_url, arm: "hybrid", revision: snapshot.sha, issue_number: 3903 }]);
 });
 
 for (const [code, message] of [[429, "Rate limit"], [503, "provider is unavailable"], [504, "timed out"], [410, "expired"]] as const) {
@@ -268,6 +268,13 @@ test("TypeScript results explain the source-only scope", async ({ page }) => {
   await button(page, "Draft diff").click();
   await expect(page.getByText(/TypeScript support source review only/)).toBeVisible();
   await expect(button(page, "Generate draft")).toHaveCount(0);
+});
+
+test("reject a lexical result for a hybrid request", async ({ page }) => {
+  await stub(page, route => events(route, { type: "result", data: { ...snapshot, arm: "lexical" } }));
+  await analyze(page);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("does not match");
+  await expect(page.getByLabel("Pinned source")).toHaveCount(0);
 });
 
 test("reject a result from a different repository", async ({ page }) => {

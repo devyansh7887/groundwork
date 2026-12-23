@@ -84,6 +84,8 @@ test("benchmark compares all three arms, exposes misses and restores from histor
   await button(page, "Benchmark").focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#benchmark$/);
+  await expect(page.getByText(/included an accepted file for 28\/30 issues, up from 27\/30/)).toBeVisible();
+  await expect(page.getByRole("row", { name: /Hybrid.*3\/20.*5\/21.*552 ms/ })).toBeVisible();
   await expect(page.getByText("24/30", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("9/30", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/12 of 113/)).toBeVisible();

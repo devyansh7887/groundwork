@@ -46,7 +46,7 @@ function Search({ run, clear }: { run: (input: RequestInput) => void; clear: () 
         if (!github.test(repo_url)) return setError("Enter a public GitHub URL such as https://github.com/owner/repo/issues/42.");
         if (sha && !revision.test(sha)) return setError("Use all 40 hexadecimal characters of a commit SHA.");
         if (number && !/^[1-9]\d{0,9}$/.test(number)) return setError("Use a positive issue number of up to ten digits.");
-        run({ repo_url, revision: sha || undefined, issue_number: number ? Number(number) : undefined });
+        run({ repo_url, arm: "hybrid", revision: sha || undefined, issue_number: number ? Number(number) : undefined });
       }}>
         <div className="query">
           <label><GitPullRequest aria-hidden="true" />
