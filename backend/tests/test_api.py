@@ -11,8 +11,12 @@ Run with:
   cd backend
   pytest tests/test_api.py -v
 """
-import pytest
+
+import json
+
 from fastapi.testclient import TestClient
+
+import pipeline
 
 # Import the FastAPI app — this also validates that all imports succeed at startup
 from main import app
@@ -21,6 +25,7 @@ client = TestClient(app, raise_server_exceptions=False)
 
 
 # ─── Health / Root ────────────────────────────────────────────────────────────
+
 
 def test_health_endpoint_returns_200():
     """Backend must be reachable and return a 200."""
@@ -33,9 +38,12 @@ def test_health_endpoint_returns_200():
 
 # ─── Input Validation ─────────────────────────────────────────────────────────
 
+
 def test_analyze_rejects_non_github_url():
     """Non-GitHub URLs must be rejected with 422 (validation error)."""
-    response = client.post("/api/analyze", json={"repo_url": "https://gitlab.com/user/repo"})
+    response = client.post(
+        "/api/analyze", json={"repo_url": "https://gitlab.com/user/repo"}
+    )
     assert response.status_code == 422
 
 
@@ -58,34 +66,40 @@ def test_analyze_stream_rejects_non_github_url():
 
 
 def test_qa_rejects_missing_repo():
-    """Q&A endpoint must require repo_url."""
+    """Q&A endpoint must require analysis_id."""
     response = client.post("/api/qa", json={"question": "What is the entry point?"})
     assert response.status_code == 422
 
 
 def test_draft_rejects_missing_repo():
-    """Draft endpoint must require repo_url."""
+    """Draft endpoint must require analysis_id."""
     response = client.post("/api/draft", json={"issue": {"title": "test", "number": 1}})
     assert response.status_code == 422
 
 
 # ─── Valid URL Format Accepted ────────────────────────────────────────────────
 
-def test_analyze_accepts_valid_github_url():
-    """
-    A valid GitHub URL must pass validation (not 422).
-    We don't assert 200 because the analysis may be slow or quota-limited —
-    we only verify the *input validation* layer passes.
-    """
-    response = client.post("/api/analyze", json={"repo_url": "https://github.com/encode/starlette"})
-    # Should not be a validation error — could be 200 (cached) or 503 (no keys), but NOT 422
-    assert response.status_code != 422
+
+def test_analyze_accepts_valid_github_url(monkeypatch):
+    """Offline route check. Full GitHub fixtures live in test_workbench.py."""
+
+    async def record(repo, number, revision, arm, notify, *, refresh):
+        return {"accepted": repo}
+
+    monkeypatch.setattr(pipeline, "analyze", record)
+    response = client.post(
+        "/api/analyze", json={"repo_url": "https://github.com/encode/starlette"}
+    )
+    assert response.status_code == 200
+    assert json.loads(response.text.split("data: ")[1]) == {
+        "type": "result",
+        "data": {"accepted": "encode/starlette"},
+    }
 
 
 def test_key_pool_status_endpoint():
-    """Key pool status route must exist and return key data."""
+    """Expose capability flags only."""
     response = client.get("/api/key-status")
     assert response.status_code == 200
     data = response.json()
-    # Response is either a list or a dict with a 'keys' field
-    assert isinstance(data, (list, dict))
+    assert set(data) == {"provider", "accepts_keys"} and not data["accepts_keys"]

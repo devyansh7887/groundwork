@@ -97,13 +97,13 @@ async def complete(payload: dict) -> tuple[Edit, int | None]:
     allowed = choices(payload)
     schema = Choice.model_json_schema()
     schema["properties"]["line"]["enum"] = [*allowed, "NONE"]
-    body = dict(
-        model=MODEL,
-        messages=[
-            dict(role="system", content=PROMPT),
-            dict(role="user", content=json.dumps(payload, ensure_ascii=False)),
+    body = {
+        "model": MODEL,
+        "messages": [
+            {"role": "system", "content": PROMPT},
+            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
-        response_format={
+        "response_format": {
             "type": "json_schema",
             "json_schema": {
                 "name": "edit",
@@ -111,9 +111,9 @@ async def complete(payload: dict) -> tuple[Edit, int | None]:
                 "schema": schema,
             },
         },
-        max_completion_tokens=128,
-        temperature=0,
-    )
+        "max_completion_tokens": 128,
+        "temperature": 0,
+    }
     if MODE == "local":
         body["max_tokens"] = body.pop("max_completion_tokens")
     with stage("model", "retrieval") as span:

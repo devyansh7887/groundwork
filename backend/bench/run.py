@@ -10,12 +10,11 @@ from subprocess import SubprocessError
 from time import perf_counter
 from zipfile import BadZipFile
 
+from bench.corpus import CACHE, DOCS, ROOT, applies, digest, manifest, paths, snapshot
 from evidence import check_all
 from ingestor import select
 from retrieval import build_index, rank
 from telemetry import stage
-
-from bench.corpus import CACHE, DOCS, ROOT, applies, digest, manifest, paths, snapshot
 
 
 def configuration(spec: dict, model: str | None) -> dict:

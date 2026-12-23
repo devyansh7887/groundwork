@@ -1,14 +1,14 @@
 """OTel spans with a local rotating JSONL export. No automatic exception recording."""
 
-from contextlib import contextmanager
-from contextvars import ContextVar
 import json
 import logging
-from logging.handlers import RotatingFileHandler
 import os
-from pathlib import Path
 import re
 import subprocess
+from contextlib import contextmanager
+from contextvars import ContextVar
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from uuid import uuid4
 
 from opentelemetry.sdk.trace import TracerProvider
@@ -71,7 +71,7 @@ if path := os.getenv("GROUNDWORK_TRACE"):
     _provider.add_span_processor(SimpleSpanProcessor(LocalExporter(path)))
 _tracer = _provider.get_tracer("groundwork")
 _agent = revision()
-_scope = ContextVar("scope", default={})
+_scope = ContextVar("scope", default=None)
 
 
 @contextmanager

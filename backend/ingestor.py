@@ -1,4 +1,5 @@
 """Read a bounded public GitHub snapshot. No checkout, branch-based reads or redirects."""
+
 import asyncio
 import hashlib
 import json
@@ -13,13 +14,24 @@ URL = re.compile(
     r"([a-zA-Z0-9_.-]{1,100})(?:/issues/([1-9][0-9]{0,9}))?/?"
 )
 SHA = re.compile(r"[0-9a-f]{40}")
-SKIP = {"node_modules", "build", "dist", "venv", "vendor", "out", "target", "__pycache__", "third_party"}
+SKIP = {
+    "node_modules",
+    "build",
+    "dist",
+    "venv",
+    "vendor",
+    "out",
+    "target",
+    "__pycache__",
+    "third_party",
+}
 EXT = (".py", ".js", ".jsx", ".tsx", ".ts", ".mjs", ".cjs")
 MAX_FILE = 128 * 1024
 
 
 class Problem(Exception):
     """Only developer-authored messages may reach the API."""
+
     def __init__(self, message: str, code: int = 422):
         super().__init__(message)
         self.code = code
@@ -35,14 +47,20 @@ def parse_url(url: str) -> tuple[str, int | None]:
 def safe_path(path: str) -> bool:
     return bool(
         re.fullmatch(r"[a-zA-Z0-9_@+.-][a-zA-Z0-9_@+./-]{0,239}", path)
-        and all(p and not p.startswith((".", "-")) and not p.endswith(".")
-                and p.lower() not in SKIP for p in path.split("/"))
+        and all(
+            p
+            and not p.startswith((".", "-"))
+            and not p.endswith(".")
+            and p.lower() not in SKIP
+            for p in path.split("/")
+        )
     )
 
 
 def select(sizes: dict[str, int], query: str) -> list[str]:
     """Shared first stage. Deterministic before any arm sees source."""
     hints = set(re.findall(r"[a-z0-9]{3,}", query.lower()))
+
     def priority(path: str) -> tuple:
         parts = set(re.findall(r"[a-z0-9]{3,}", path.lower()))
         tests = "tests" in parts or "test" in parts
@@ -51,8 +69,12 @@ def select(sizes: dict[str, int], query: str) -> list[str]:
     remaining = 4 * 1024 * 1024
     chosen = []
     for path in sorted(sizes, key=priority):
-        if (path.endswith(EXT) and not path.endswith((".min.js", ".d.ts"))
-                and safe_path(path) and 0 < sizes[path] <= min(MAX_FILE, remaining)):
+        if (
+            path.endswith(EXT)
+            and not path.endswith((".min.js", ".d.ts"))
+            and safe_path(path)
+            and 0 < sizes[path] <= min(MAX_FILE, remaining)
+        ):
             chosen.append(path)
             remaining -= sizes[path]
             if len(chosen) == 128:
@@ -62,8 +84,15 @@ def select(sizes: dict[str, int], query: str) -> list[str]:
 
 class Ingestor:
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None):
-        self.client = httpx.AsyncClient(transport=transport, timeout=12, follow_redirects=False,
-                                        headers={"User-Agent": "Groundwork-read-only", "Accept-Encoding":"identity"})
+        self.client = httpx.AsyncClient(
+            transport=transport,
+            timeout=12,
+            follow_redirects=False,
+            headers={
+                "User-Agent": "Groundwork-read-only",
+                "Accept-Encoding": "identity",
+            },
+        )
 
     async def __aenter__(self):
         return self
@@ -76,12 +105,19 @@ class Ingestor:
             try:
                 async with self.client.stream("GET", url) as res:
                     if res.status_code in (403, 429):
-                        raise Problem("GitHub refused access or rate limited this request. Try again later.", 429)
+                        raise Problem(
+                            "GitHub refused access or rate limited this request. Try again later.",
+                            429,
+                        )
                     if res.status_code == 404:
-                        raise Problem("Public repository, issue or revision not found.", 404)
+                        raise Problem(
+                            "Public repository, issue or revision not found.", 404
+                        )
                     if res.status_code != 200:
                         if res.status_code < 500:
-                            raise Problem("GitHub rejected the target. Check the canonical URL and revision.")
+                            raise Problem(
+                                "GitHub rejected the target. Check the canonical URL and revision."
+                            )
                         raise Problem("GitHub is temporarily unavailable.", 503)
                     data = bytearray()
                     async for chunk in res.aiter_bytes(chunk_size=65536):
@@ -91,23 +127,35 @@ class Ingestor:
                     return bytes(data)
             except httpx.TransportError as exc:
                 if attempt:
-                    raise Problem("GitHub request timed out or lost connection. Retry the analysis.", 504) from exc
+                    raise Problem(
+                        "GitHub request timed out or lost connection. Retry the analysis.",
+                        504,
+                    ) from exc
                 await asyncio.sleep(0.3)
         raise AssertionError("unreachable")
 
     async def api(self, repo: str, route: str = "") -> dict:
         try:
-            obj = json.loads(await self.read(f"https://api.github.com/repos/{repo}{route}", 12 * 1024**2))
+            obj = json.loads(
+                await self.read(
+                    f"https://api.github.com/repos/{repo}{route}", 12 * 1024**2
+                )
+            )
             if isinstance(obj, dict):
                 return obj
         except (ValueError, RecursionError):
             pass
         raise Problem("Invalid metadata from GitHub.", 502)
 
-    async def resolve(self, repo: str, number: int | None, revision: str | None) -> tuple[str, str, dict | None]:
+    async def resolve(
+        self, repo: str, number: int | None, revision: str | None
+    ) -> tuple[str, str, dict | None]:
         meta = await self.api(repo)
-        if (meta.get("private") is not False or meta.get("visibility") != "public"
-                or meta.get("full_name", "").lower() != repo):
+        if (
+            meta.get("private") is not False
+            or meta.get("visibility") != "public"
+            or meta.get("full_name", "").lower() != repo
+        ):
             raise Problem("Use the canonical URL of a public GitHub repository.")
         ref = revision or meta.get("default_branch")
         if not ref or ref in (".", "..") or (revision and not SHA.fullmatch(revision)):
@@ -115,23 +163,45 @@ class Ingestor:
         commit = await self.api(repo, "/commits/" + quote(ref, safe=""))
         sha = commit.get("sha", "")
         tree = commit.get("commit", {}).get("tree", {}).get("sha", "")
-        if not SHA.fullmatch(sha) or not SHA.fullmatch(tree) or (revision and revision != sha):
+        if (
+            not SHA.fullmatch(sha)
+            or not SHA.fullmatch(tree)
+            or (revision and revision != sha)
+        ):
             raise Problem("GitHub returned an unexpected revision.", 502)
         issue = None
         if number:
             raw = await self.api(repo, f"/issues/{number}")
-            if ("pull_request" in raw or raw.get("number") != number or
-                    raw.get("repository_url", "").lower() != f"https://api.github.com/repos/{repo}"):
-                raise Problem("Expected a matching issue. Pull requests are unsupported.")
-            issue = {"number": number, "title": raw["title"], "body": raw.get("body") or ""}
+            if (
+                "pull_request" in raw
+                or raw.get("number") != number
+                or raw.get("repository_url", "").lower()
+                != f"https://api.github.com/repos/{repo}"
+            ):
+                raise Problem(
+                    "Expected a matching issue. Pull requests are unsupported."
+                )
+            issue = {
+                "number": number,
+                "title": raw["title"],
+                "body": raw.get("body") or "",
+            }
         return sha, tree, issue
 
-    async def sources(self, repo: str, sha: str, tree: str, query: str) -> tuple[dict[str, str], list[str], dict]:
+    async def sources(
+        self, repo: str, sha: str, tree: str, query: str
+    ) -> tuple[dict[str, str], list[str], dict]:
         manifest = await self.api(repo, f"/git/trees/{tree}?recursive=1")
         if manifest.get("sha") != tree or not isinstance(manifest.get("tree"), list):
             raise Problem("GitHub returned the wrong source tree.", 502)
-        blobs = {row["path"]: row for row in manifest["tree"] if row.get("type") == "blob"}
-        sizes = {p: row["size"] for p, row in blobs.items() if row.get("mode") in ("100644","100755")}
+        blobs = {
+            row["path"]: row for row in manifest["tree"] if row.get("type") == "blob"
+        }
+        sizes = {
+            p: row["size"]
+            for p, row in blobs.items()
+            if row.get("mode") in ("100644", "100755")
+        }
         paths = select(sizes, query)
         warnings = []
         if manifest.get("truncated"):
@@ -142,16 +212,27 @@ class Ingestor:
                 excluded["other formats"] += 1
             elif sizes.get(path, 0) > MAX_FILE:
                 excluded["oversize"] += 1
-            elif not safe_path(path) or path not in sizes or path.endswith((".min.js", ".d.ts")):
+            elif (
+                not safe_path(path)
+                or path not in sizes
+                or path.endswith((".min.js", ".d.ts"))
+            ):
                 excluded["excluded paths or links"] += 1
             else:
                 excluded["empty or outside sample"] += 1
 
         async def download(path: str) -> tuple[str, str | None]:
             try:
-                raw = await self.read(f"https://raw.githubusercontent.com/{repo}/{sha}/{quote(path)}", MAX_FILE)
+                raw = await self.read(
+                    f"https://raw.githubusercontent.com/{repo}/{sha}/{quote(path)}",
+                    MAX_FILE,
+                )
                 digest = hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
-                if digest != blobs[path]["sha"] or len(raw) != sizes[path] or b"\x00" in raw:
+                if (
+                    digest != blobs[path]["sha"]
+                    or len(raw) != sizes[path]
+                    or b"\x00" in raw
+                ):
                     return path, None
                 return path, raw.decode("utf-8")
             except (UnicodeError, Problem) as exc:
@@ -161,8 +242,10 @@ class Ingestor:
 
         files = {}
         for offset in range(0, len(paths), 6):
-            batch = paths[offset:offset+6]
-            results = await asyncio.gather(*(download(p) for p in batch), return_exceptions=True)
+            batch = paths[offset : offset + 6]
+            results = await asyncio.gather(
+                *(download(p) for p in batch), return_exceptions=True
+            )
             for result in results:
                 if isinstance(result, BaseException):
                     raise result
@@ -170,9 +253,15 @@ class Ingestor:
                 if text:
                     files[path] = text
                 else:
-                    warnings.append(f"Skipped {path} (unavailable, non-text or blob mismatch).")
+                    warnings.append(
+                        f"Skipped {path} (unavailable, non-text or blob mismatch)."
+                    )
         if not files:
-            raise Problem("No readable Python, JavaScript or TypeScript source at this revision.")
+            raise Problem(
+                "No readable Python, JavaScript or TypeScript source at this revision."
+            )
         if excluded["oversize"] or excluded["empty or outside sample"]:
-            warnings.append("Partial analysis. Some source files exceed the size or sample limit.")
+            warnings.append(
+                "Partial analysis. Some source files exceed the size or sample limit."
+            )
         return files, warnings, dict(sorted(excluded.items()))

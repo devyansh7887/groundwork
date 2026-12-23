@@ -33,3 +33,12 @@ separately from retrieval. Require independent execution evidence for a solve.
 - `python -B -m pytest -q tests/test_{cartographer,retrieval,evidence,analysis_contract}.py` passed 48 tests on Python 3.12. Pinned Click issue 3903 fetched at 2247b35ea1c47c727d7a06e51fa280e12a863ff6 with 84 source files, two oversized. No repository code executed.
 - Pilot five cases and 30 separate cases processed offline after public data acquisition. On 30, keyword hit 8, lexical 18 and graph 19. Graph won two and lost one against lexical. Keep lexical by default. Model and sandbox work tracked separately.
 - Pending API integration tests, review of historical evidence, UI validation, fresh checkout and final documentation.
+
+## Resumed review and fixes
+
+- Rechecked the kit and Git. The 11 starter files match all patch hunks. Only two Git blob metadata lines differed. Archived Python 3.11.18 runs were 28/28 original in 86.79 seconds and 41/41 patch-only in 10.70 seconds. No speed comparison, both depended on GitHub. The original production build passed with its existing typecheck bypass on official Node 24.
+- Independent critic reproduced an unseen-window edit and a comment-only replacement passing Git. Limited edits to the three supplied windows, rejected placeholders, tested both failures. Labelled Markdown as pre-draft. The critic also replayed all 90 retrieval assignments with zero mismatches.
+- 88a2ae8 recorded the first model pilot. No patch in 15 assignments. 2240c2f selected exact numbered lines, but the model copied an unrelated prompt example into a syntactically valid patch. Removed it and added identifier and compile checks in 7c980b2. Qwen2.5-Coder-0.5B Q4_K_M and llama.cpp b13638 were downloaded and checksum verified locally.
+- The locked model run at 7c980b2 completed all 90 assignments. 13 produced candidate patches, 77 had none. Unexecuted patches remain pending. Added a separate post-run guard after observing bare expressions. Preserve the locked result separately from the next replay.
+- Current `python -B -m pytest tests -q --tb=short` passed 179 on Python 3.11.18. `ruff check .` passed from backend. No-key, public-static analysis uses no paid provider or token rotation.
+- Frontend lint, typecheck, production build and Playwright passed. 30 desktop/mobile cases in 12.2s. Next are independent Git replay, post-review evaluation, live browser path, release instructions, exact line map, clean install and rollback check.

@@ -1,248 +1,230 @@
+"""Acquisition → mapping → retrieval → local evidence checks. No model needed."""
+
 import asyncio
-import logging
-from typing import Dict, Any, List, TypedDict
-from langgraph.graph import StateGraph, END
-from ingestor import Ingestor
-from cartographer import Cartographer
-from git_blame import GitBlameAnalyzer
-from synthesizer import Synthesizer
-from diagram_agent import DiagramAgent
-from verifier import Verifier
+import hashlib
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+import cache_manager as cache
+import evidence
+import provider
+import retrieval
+from contribution_drafter import check, eligible, pending
+from ingestor import Ingestor, Problem
+from telemetry import stage
 
-class PipelineState(TypedDict):
-    repo_url: str
-    revision: str
-    repo_metadata: Dict[str, Any]
-    downloaded_files: List[Dict[str, str]]
-    graph: Dict[str, Any]
-    claims: List[Dict[str, Any]]
-    narrative: str
-    mermaid_diagram: str
-    readme_content: str
-    synthesis_retries: int
-    verifier_feedback: str
-    session_token: str
-    mode: str
-    security_findings: List[Dict[str, Any]]
-    pattern_findings: List[Dict[str, Any]]
-    actions: List[Dict[str, Any]]
-
-class Pipeline:
-    def __init__(self):
-        self.ingestor = Ingestor()
-        self.cartographer = Cartographer()
-        self.synthesizer = Synthesizer()
-        self.diagram_agent = DiagramAgent()
-        self.verifier = Verifier()
-        self.graph = self._build_graph()
-
-    def _build_graph(self):
-        workflow = StateGraph(PipelineState)
-        
-        workflow.add_node("ingest", self.node_ingest)
-        workflow.add_node("cartograph", self.node_cartograph)
-        workflow.add_node("synthesize", self.node_synthesize)
-        workflow.add_node("verify", self.node_verify)
-        workflow.add_node("diagram", self.node_diagram)
-        workflow.add_node("write_readme", self.node_write_readme)
-        
-        workflow.set_entry_point("ingest")
-        workflow.add_edge("ingest", "cartograph")
-        workflow.add_edge("cartograph", "synthesize")
-        workflow.add_edge("synthesize", "verify")
-        
-        # Conditional edge from verify
-        workflow.add_conditional_edges(
-            "verify",
-            self.route_after_verify,
-            {
-                "retry": "synthesize",
-                "continue": "diagram"
-            }
+VERSION = hashlib.sha256(
+    b"".join(
+        Path(__file__).with_name(f"{module}.py").read_bytes()
+        for module in (
+            "cartographer",
+            "retrieval",
+            "evidence",
+            "ingestor",
+            "pipeline",
+            "provider",
+            "contribution_drafter",
         )
-        
-        workflow.add_edge("diagram", "write_readme")
-        workflow.add_edge("write_readme", END)
-        
-        return workflow.compile()
-        
-    async def node_ingest(self, state: PipelineState):
-        logger.info("🔍  Connecting to GitHub and reading repository...")
-        
-        # Instantiate Ingestor per request to use session_token if provided
-        ingestor = Ingestor(state.get("session_token"))
-        repo_data = await ingestor.ingest_repository(state["repo_url"], revision=state.get("revision"))
-        
-        files_to_download = repo_data["files"]
-        downloaded = []
-        
-        sem = asyncio.Semaphore(5) # Max 5 concurrent downloads to respect API rate limits and avoid ConnectTimeout
-        
-        completed_downloads = 0
-        total_downloads = len(files_to_download)
-        
-        async def fetch_file(file_info):
-            nonlocal completed_downloads
-            async with sem:
-                content = await ingestor.fetch_file_content(
-                    repo_data["owner"], 
-                    repo_data["repo"], 
-                    repo_data["branch"], 
-                    file_info["path"]
+    )
+).hexdigest()
+slots = asyncio.Semaphore(3)
+
+
+def windows(files: dict, index: dict, query: str, sha: str, arm: str) -> list[dict]:
+    with stage("retrieval", "mapping"):
+        results = retrieval.rank(index, files, query, arm)
+    with stage("verification", "retrieval") as span:
+        items = [
+            dict(w, sha=sha, kind="definition" if w["symbol"] else "excerpt", claim="")
+            for w in results
+        ]
+        checked = evidence.check_all(files, index, sha, items)
+        if any(w["status"] != "observed" for w in checked):
+            span.set_attribute("outcome", "partial")
+        return checked
+
+
+def view(data: dict) -> dict:
+    return dict(
+        data["view"], analysis_id=data["analysis_id"], from_cache=data["from_cache"]
+    )
+
+
+def query_for(issue: dict | None) -> str:
+    return (
+        issue["title"] + "\n" + issue["body"]
+        if issue
+        else "main entry point app index cli"
+    )
+
+
+async def analyze(
+    repo: str,
+    number: int | None,
+    revision: str | None,
+    arm: str,
+    progress: Callable[[str], None],
+    *,
+    refresh: bool = False,
+) -> dict:
+    url = "https://github.com/" + repo
+    with stage("analysis") as root:
+        async with asyncio.timeout(100), slots, Ingestor() as github:
+            progress("Checking repository visibility and resolving the revision")
+            with stage("acquisition") as acquisition:
+                sha, tree, issue = await github.resolve(repo, number, revision)
+                root.set_attribute("target_sha", sha)
+                acquisition.set_attribute("target_sha", sha)
+                query = query_for(issue)
+                context = {
+                    "repo_url": url,
+                    "sha": sha,
+                    "tree": tree,
+                    "revision": revision,
+                    "issue": issue,
+                    "visibility": "public",
+                    "languages": "py-js-ts",
+                    "parser": VERSION,
+                    "runtime": sys.version.split()[0],
+                    "mode": "issue" if issue else "repository",
+                    "arm": arm,
+                    "model": provider.configuration(),
+                }
+                data = (
+                    None if refresh else await asyncio.to_thread(cache.match, context)
                 )
-                completed_downloads += 1
-                if completed_downloads % max(1, total_downloads // 10) == 0 or completed_downloads == total_downloads:
-                    logger.info(f"📥 Fetching file {completed_downloads}/{total_downloads}...")
-                return {"path": file_info["path"], "content": content}
-                
-        tasks = [fetch_file(f) for f in files_to_download]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        downloaded = [r for r in results if r is not None and not isinstance(r, Exception)]
-        
-        # Log if there were any failures
-        failures = sum(1 for r in results if isinstance(r, Exception))
-        if failures > 0:
-            logger.warning(f"Failed to download {failures} files due to errors.")
-        
-        await ingestor.close()
-        
-        n = len(downloaded)
-        logger.info(f"📦  Downloaded {n} source file{'s' if n != 1 else ''} — ready for analysis")
-            
-        return {"repo_metadata": repo_data, "downloaded_files": downloaded}
+                hit = data is not None
+                root.set_attribute("cache_hit", hit)
+                if not hit:
+                    progress("Reading source files pinned to " + sha[:12])
+                    with stage("tool.source", "acquisition", target=sha):
+                        files, warnings, excluded = await github.sources(
+                            repo, sha, tree, query
+                        )
+            with stage("snapshot", "acquisition", target=sha):
+                if data is None:
+                    progress(f"Mapping {len(files)} source files")
+                    with stage("mapping", "tool.source"):
+                        index = await asyncio.to_thread(retrieval.build_index, files)
+                    warnings.extend(index["skipped"])
+                    if not index["files"]:
+                        raise Problem(
+                            "No source files could be indexed. Check file formats and syntax."
+                        )
+                    progress("Ranking candidates and checking citations")
+                    started = time.monotonic()
+                    results = await asyncio.to_thread(
+                        windows, files, index, query, sha, arm
+                    )
+                    count = sum(w["status"] == "observed" for w in results)
+                    can_draft = bool(
+                        issue
+                        and provider.enabled()
+                        and any(
+                            eligible(w["path"]) and w["status"] == "observed"
+                            for w in results
+                        )
+                    )
+                    reason = (
+                        "Ready to draft."
+                        if can_draft
+                        else "Select an issue first."
+                        if not issue
+                        else "No model provider configured."
+                        if not provider.enabled()
+                        else "A cited Python implementation file is required."
+                    )
+                    checks = [
+                        check(
+                            "Citations",
+                            "pass" if count and count == len(results) else "fail",
+                            f"{count} of {len(results)} quotes matched. Behaviour remains unproven.",
+                            started,
+                        ),
+                        check(
+                            "Generated",
+                            "not_run" if can_draft else "unavailable",
+                            reason,
+                        ),
+                        check("Applies", "not_run", "No edit at analysis time."),
+                        *pending(),
+                    ]
+                    summary = (
+                        f"Ranked {len(results)} candidates from {len(index['files'])} indexed files. "
+                        f"{index['unresolved']} calls have no resolved target. "
+                        "Matches are leads for review. No repository code ran."
+                    )
+                    result = {
+                        "repo_url": url,
+                        "issue": issue,
+                        "sha": sha,
+                        "arm": arm,
+                        "files": results,
+                        "warnings": warnings,
+                        "excluded": excluded,
+                        "summary": summary,
+                        "provider": can_draft,
+                        "checks": checks,
+                        "edges": index["edges"][:100],
+                        "edge_count": len(index["edges"]),
+                    }
+                    data = {
+                        "context": context,
+                        "view": result,
+                        "sources": files,
+                        "index": index,
+                    }
+                else:
+                    progress("Found an exact snapshot for " + sha[:12])
+                key = await asyncio.to_thread(cache.save, data, hit)
+                return view(dict(data, analysis_id=key, from_cache=hit))
 
-    async def node_cartograph(self, state: PipelineState):
-        n_files = len(state["downloaded_files"])
-        logger.info(f"🗺️   Mapping {n_files} files — building dependency graph...")
-        # Run CPU-bound task in a thread to prevent blocking the event loop
-        graph = await asyncio.to_thread(self.cartographer.analyze_repo, state["downloaded_files"])
-        
-        # Feature 7: Author Overlay
-        owner = state["repo_metadata"]["owner"]
-        repo = state["repo_metadata"]["repo"]
-        files = [f["path"] for f in state["downloaded_files"]]
-        
-        if len(files) > 50:
-            logger.info("Skipping Git Blame: Repository has >50 files (saving rate limits).")
-            authors_map = {}
-        else:
-            blame_analyzer = GitBlameAnalyzer(state.get("session_token"))
-            try:
-                # Git Blame is an optional overlay. Never let it freeze the pipeline for more than 5 seconds.
-                authors_map = await asyncio.wait_for(
-                    blame_analyzer.analyze_authors(owner, repo, files),
-                    timeout=5.0
-                )
-            except asyncio.TimeoutError:
-                logger.warning("Git Blame took too long (>5s). Bypassing to prevent pipeline freeze.")
-                authors_map = {}
-            finally:
-                await blame_analyzer.close()
-            
-        graph["authors"] = authors_map
-        
-        n_nodes = len(graph.get("nodes", []))
-        n_edges = len(graph.get("calls", []))
-        logger.info(f"✅  Graph built — {n_nodes} components, {n_edges} connections found")
-        
-        patterns, actions = await asyncio.to_thread(self.cartographer.pattern_scan, graph, state["downloaded_files"])
-        logger.info(f"🛡️  Found {len(patterns)} patterns and {len(actions)} actionable insights")
 
-        return {
-            "graph": graph,
-            "pattern_findings": patterns,
-            "security_findings": graph.get("security_findings", []),
-            "actions": actions
-        }
-
-    async def node_synthesize(self, state: PipelineState):
-        retry_count = state.get("synthesis_retries", 0)
-        if retry_count == 0:
-            logger.info("🧠  AI is studying the codebase architecture...")
-        else:
-            logger.info(f"🔁  Refining analysis — correcting {retry_count} unverified claim(s)...")
-
-        # On the first pass verifier_feedback is an empty string, so the Synthesizer
-        # behaves identically to before. On subsequent retries the Verifier's rejection
-        # report is injected as a corrective second human turn in the prompt, forcing
-        # the model to address every failed claim rather than blindly re-running.
-        feedback = state.get("verifier_feedback", "")
-        result = await asyncio.to_thread(
-            self.synthesizer.synthesize,
-            state["graph"],
-            state["downloaded_files"],
-            feedback,
-            state.get("mode", "technical"),
-            state.get("session_token")
+def answer(data: dict, question: str) -> dict:
+    ctx = data["context"]
+    with stage("lookup", target=ctx["sha"]):
+        ranked = windows(
+            data["sources"], data["index"], question, ctx["sha"], ctx["arm"]
         )
-
-        return {
-            "claims": result["claims"],
-            "narrative": result["narrative"],
-            "synthesis_retries": retry_count + 1,
-        }
-
-    async def node_verify(self, state: PipelineState):
-        n_claims = len(state.get("claims", []))
-        logger.info(f"🔬  Verifying {n_claims} architectural claim{'s' if n_claims != 1 else ''} against source code...")
-        verified_claims = await self.verifier.verify_claims_async(state["claims"], state["graph"], state["downloaded_files"], state.get("session_token"))
-        
-        feedback = ""
-        unverified = [c for c in verified_claims if c["status"] == "Unverified"]
-        for c in unverified:
-            feedback += f"Claim '{c['claim']}' was Unverified. Reason: {c['reasoning']}\n"
-        
-        if unverified:
-            logger.info(f"⚠️   {len(unverified)} claim(s) need correction — routing back to AI...")
-        else:
-            logger.info("Citation review complete. Inferences still require review.")
-                
-        return {"claims": verified_claims, "verifier_feedback": feedback}
-
-    def route_after_verify(self, state: PipelineState):
-        if state.get("verifier_feedback") and state.get("synthesis_retries", 0) < 2:
-            logger.info("Verifier found issues, routing back to Synthesizer for retry.")
-            return "retry"
-        logger.info("Proceeding to Diagram Agent.")
-        return "continue"
-
-    async def node_diagram(self, state: PipelineState):
-        logger.info("🎨  Drawing the architecture diagram...")
-        mermaid = await asyncio.to_thread(
-            self.diagram_agent.generate_diagram,
-            state["graph"],
-            state["narrative"],
-            state.get("session_token")
+        for item in ranked:
+            item["reason"] = item["reason"].replace("in the issue", "in the question")
+        found = [
+            w
+            for w in ranked
+            if w["status"] == "observed" and not w["reason"].startswith("No matching")
+        ]
+        text = (
+            f"Closest source match • {found[0]['claim']} {found[0]['reason']}. "
+            "Read the cited lines to assess behaviour."
+            if found
+            else "Insufficient evidence in the indexed files."
         )
-        return {"mermaid_diagram": mermaid}
+        return {"files": ranked, "answer": text}
 
-    def node_write_readme(self, state: PipelineState):
-        logger.info("📝  Writing architecture documentation...")
-        readme = f"# Groundwork Architecture Analysis\n\n"
-        readme += f"## Architecture Overview\n\n{state['narrative']}\n\n"
-        readme += f"## Component Diagram\n\n```mermaid\n{state['mermaid_diagram']}\n```\n\n"
-        logger.info("🎉  Analysis complete — results ready!")
-        return {"readme_content": readme}
-        
-    async def run(self, repo_url: str, session_token: str = None, mode: str = "technical", *, revision: str = "") -> Dict[str, Any]:
-        initial_state = {
-            "repo_url": repo_url,
-            "revision": revision,
-            "session_token": session_token,
-            "mode": mode,
-            "repo_metadata": {},
-            "downloaded_files": [],
-            "graph": {},
-            "claims": [],
-            "narrative": "",
-            "mermaid_diagram": "",
-            "readme_content": "",
-            "synthesis_retries": 0,
-            "verifier_feedback": ""
-        }
-        
-        final_state = await self.graph.ainvoke(initial_state)
-        return final_state
+
+def report(data: dict) -> str:
+    result = view(data)
+    rows = [
+        "# Groundwork source review",
+        "Immutable analysis before drafting. Later draft checks appear separately in the workbench.",
+        result["repo_url"],
+        result["sha"],
+        result["summary"],
+    ]
+    for w in result["files"]:
+        url = f"{result['repo_url']}/blob/{result['sha']}/{w['path']}#L{w['start']}-L{w['end']}"
+        rows.extend(
+            [
+                f"## [{w['path']} L{w['start']}–{w['end']}]({url})",
+                f"{w['status']} • {w['detail']}",
+                "\n".join("    " + line for line in w["quote"].split("\n")),
+            ]
+        )
+    rows.append("## Analysis checks")
+    rows.extend(
+        f"- {c['name']} — {c['status']}. {c['reason']}" for c in result["checks"]
+    )
+    rows.extend("    " + warning for warning in result["warnings"])
+    return "\n\n".join(rows) + "\n"

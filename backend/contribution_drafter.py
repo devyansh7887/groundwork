@@ -1,31 +1,31 @@
 """The model proposes one edit. Local code constructs and checks the diff."""
 
 import ast
-import builtins
-import warnings
 import asyncio
-from difflib import unified_diff
+import builtins
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import time
+import warnings
+from difflib import unified_diff
+from pathlib import Path
 
+import provider
 from ingestor import safe_path
 from prompt_guard import sanitize_content
-import provider
 from telemetry import stage
 
 
 def check(name: str, status: str, reason: str, started: float | None = None) -> dict:
-    return dict(
-        name=name,
-        status=status,
-        reason=reason,
-        ms=round(1000 * (time.monotonic() - started), 2)
+    return {
+        "name": name,
+        "status": status,
+        "reason": reason,
+        "ms": round(1000 * (time.monotonic() - started), 2)
         if started is not None
         else None,
-    )
+    }
 
 
 def pending() -> list[dict]:
@@ -123,6 +123,17 @@ def make_patch(
         raise ValueError(
             "Unknown identifier. Reuse names already present in this file."
         )
+    # A literal or bare name in place of a statement can parse and apply while doing nothing.
+    first_line = normalized.count("\n", 0, normalized.index(before)) + 1
+    last_line = first_line + after.count("\n")
+    for statement in ast.walk(new):
+        if (
+            isinstance(statement, ast.Expr)
+            and first_line <= statement.lineno <= last_line
+        ) and isinstance(statement.value, (ast.Constant, ast.Name, ast.Attribute)):
+            raise ValueError(
+                "No executable replacement. A bare value has no clear effect."
+            )
     if ast.dump(old) == ast.dump(new):
         raise ValueError(
             "No executable change. Comments or whitespace alone are insufficient."
@@ -150,17 +161,18 @@ def applies(path: str, source: str, patch: str, expected: str) -> bool:
         target = Path(root, path)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(source.encode())
-        env = dict(
-            PATH=os.defpath,
-            HOME=root,
-            GIT_CONFIG_NOSYSTEM="1",
-            GIT_CONFIG_GLOBAL=os.devnull,
-            GIT_CEILING_DIRECTORIES=str(Path(root).resolve().parent),
-        )
+        env = {
+            "PATH": os.defpath,
+            "HOME": root,
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CEILING_DIRECTORIES": str(Path(root).resolve().parent),
+        }
         for flags in (["--check"], []):
             result = subprocess.run(
                 ["git", "apply", "--whitespace=nowarn", *flags, "-"],
                 input=patch.encode(),
+                check=False,
                 cwd=root,
                 env=env,
                 stdout=subprocess.DEVNULL,
@@ -182,16 +194,16 @@ def model_input(windows: list[dict], issue: dict) -> dict:
             f"{chr(65 + len(sources))}{n}|{sanitize_content(s)}"
             for n, s in enumerate(rows, w["start"])
         )
-        sources.append(dict(path=w["path"], lines=lines))
+        sources.append({"path": w["path"], "lines": lines})
         if len(sources) >= 3:
             break
     if not sources:
         raise ValueError("No cited Python implementation file in this analysis.")
-    return dict(
-        title=sanitize_content(issue["title"]),
-        body=sanitize_content(issue["body"][:6000]),
-        sources=sources,
-    )
+    return {
+        "title": sanitize_content(issue["title"]),
+        "body": sanitize_content(issue["body"][:6000]),
+        "sources": sources,
+    }
 
 
 async def draft(
@@ -215,7 +227,7 @@ async def draft(
                 if not attempts:
                     raise
                 attempts.append(
-                    dict(diff="", error=str(exc), applies=False, tokens=None)
+                    {"diff": "", "error": str(exc), "applies": False, "tokens": None}
                 )
                 break
             delta, error, ok = "", None, False
@@ -257,13 +269,13 @@ async def draft(
                 generation = check("Generated", "fail", error, generated)
                 application = check("Applies", "not_run", "No valid edit.")
             attempts.append(
-                dict(
-                    diff=delta,
-                    error=error,
-                    tokens=tokens,
-                    applies=ok,
-                    edit=edit.model_dump(),
-                )
+                {
+                    "diff": delta,
+                    "error": error,
+                    "tokens": tokens,
+                    "applies": ok,
+                    "edit": edit.model_dump(),
+                }
             )
             if ok or application["status"] == "unavailable":
                 break
@@ -281,10 +293,10 @@ async def draft(
             if any(a["tokens"] is None for a in attempts)
             else sum(a["tokens"] for a in attempts)
         )
-        return dict(
-            attempts=attempts,
-            diff=delta if ok else "",
-            tokens=total,
-            usd=0 if provider.MODE == "local" else None,
-            checks=[generation, application, *pending()],
-        )
+        return {
+            "attempts": attempts,
+            "diff": delta if ok else "",
+            "tokens": total,
+            "usd": 0 if provider.MODE == "local" else None,
+            "checks": [generation, application, *pending()],
+        }

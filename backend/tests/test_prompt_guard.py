@@ -3,6 +3,7 @@ tests/test_prompt_guard.py — Tests for the prompt injection sanitizer.
 Run with: pytest backend/tests/ -v
 """
 import pytest
+
 from prompt_guard import sanitize_content, sanitize_file_snippets
 
 
