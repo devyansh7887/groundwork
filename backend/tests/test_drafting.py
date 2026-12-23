@@ -104,7 +104,11 @@ async def test_unseen_window_rejected_repair_independent_of_tests(monkeypatch):
     result = await drafter.draft(files, [window(p) for p in files], ISSUE, SHA)
     assert len(requests) == 2 and len(requests[0]["sources"]) == 3
     assert "[REDACTED" in requests[0]["body"] and "Ignore" in ISSUE["body"]
-    assert requests[1]["correction"] == result["attempts"][0]["error"]
+    assert (
+        requests[1]["correction"]
+        == "Previous edit rejected. Choose a different complete line. "
+        + result["attempts"][0]["error"]
+    )
     assert (
         not result["attempts"][0]["applies"]
         and result["attempts"][0]["edit"]["path"] == "src/7.py"
@@ -170,3 +174,16 @@ async def test_model_cancellation(monkeypatch):
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
+
+
+def test_numbered_tool_cannot_rename_or_invent_lines():
+    choices = provider.choices(drafter.model_input([window()], ISSUE))
+    assert choices["A2"] == (PATH, "    return 0")
+    choice = provider.Choice(line="A2", replacement="return 1")
+    assert provider.resolve(choice, choices) == edit(
+        before="    return 0", after="    return 1"
+    )
+    for invalid in ["B2", "NONE", "A9"]:
+        assert not provider.resolve(
+            provider.Choice(line=invalid, replacement="oops"), choices
+        ).path

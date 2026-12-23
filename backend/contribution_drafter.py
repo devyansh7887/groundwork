@@ -162,7 +162,8 @@ def model_input(windows: list[dict], issue: dict) -> dict:
             continue
         rows = w["quote"].split("\n")
         lines = "\n".join(
-            f"{n}|{sanitize_content(s)}" for n, s in enumerate(rows, w["start"])
+            f"{chr(65 + len(sources))}{n}|{sanitize_content(s)}"
+            for n, s in enumerate(rows, w["start"])
         )
         sources.append(dict(path=w["path"], lines=lines))
         if len(sources) >= 3:
@@ -249,7 +250,9 @@ async def draft(
             )
             if ok or application["status"] == "unavailable":
                 break
-            payload["correction"] = error
+            payload["correction"] = (
+                "Previous edit rejected. Choose a different complete line. " + error
+            )
         run.set_attributes(
             {
                 "outcome": "applied" if ok else "unvalidated",
