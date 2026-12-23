@@ -1,16 +1,13 @@
 """Synthetic sources and verifier fixtures, with real Git and no target execution."""
 
 import asyncio
-import json
 import subprocess
 
-import httpx
 import pytest
 
 import contribution_drafter as drafter
 import provider
 import solver
-from bench import solve as benchmark
 from structured_edits import Change, Proposal, build, observed, schema
 
 SHA = "a" * 40

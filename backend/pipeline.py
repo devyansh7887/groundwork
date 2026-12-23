@@ -27,6 +27,8 @@ VERSION = hashlib.sha256(
             "provider",
             "contribution_drafter",
             "edit_checks",
+            "solver",
+            "structured_edits",
             "prompt_guard",
         )
     )
@@ -106,7 +108,11 @@ async def analyze(
                     progress("Reading source files pinned to " + sha[:12])
                     with stage("tool.source", "acquisition", target=sha):
                         files, warnings, excluded = await github.sources(
-                            repo, sha, tree, query
+                            repo,
+                            sha,
+                            tree,
+                            query,
+                            **({"improved": True} if arm == "hybrid" else {}),
                         )
             with stage("snapshot", "acquisition", target=sha):
                 if data is None:

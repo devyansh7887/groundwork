@@ -86,7 +86,9 @@ def audit(split: str, directory: Path) -> dict:
         "rows_sha256"
     ] != corpus.digest(raw_rows):
         raise ValueError("Wrong result binding")
-    if any(saved[key] != value for key, value in summarize(rows, tasks).items()):
+    # The JSON writer converts integer percentile keys to strings.
+    expected = json.loads(json.dumps(summarize(rows, tasks), allow_nan=False))
+    if corpus.digest({key: saved[key] for key in expected}) != corpus.digest(expected):
         raise ValueError("Aggregate mismatch")
     history = {}
     if split == "development":

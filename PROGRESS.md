@@ -90,3 +90,7 @@ separately from retrieval. Require independent execution evidence for a solve.
 ## Second recovery at c152f98
 
 Supersedes the earlier download note. Both models are complete and SHA-256 checked. Fresh six-repository manifest and seven retrieval arms already recorded. Never tune on this split. Raw hybrid hits 24/30 and sampling 28/30. Full backend suite passed 260 tests. Reconcile aggregate audit mismatch before relying on the reports. VM probes saved locally, historical execution remains pending. Portfolio, solver, VM and evaluation work recovered together before integration.
+
+## Retrieval integration
+
+From backend, python -B -m bench.phase2_audit checked 210 development and 210 held-out assignments offline. Canonical JSON comparison now handles integer percentile keys without changing measurements. Fresh hybrid top one 22/30, top three 24/30, sample 28/30, function hits 3/20 eligible issues and 3/52 functions, visible old lines 12/113. Hybrid uses enhanced sampling in pipeline and cache invalidation includes both edit modules. Existing 260 tests passed after pipeline wiring. Next validate default API and runtime evidence.

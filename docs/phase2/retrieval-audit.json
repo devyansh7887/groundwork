@@ -1,0 +1,152 @@
+{
+  "development": {
+    "checked": 210,
+    "unavailable": 0,
+    "changed_lines_by_stage": {
+      "keyword": {
+        "outside_top3": 168,
+        "unsampled": 32,
+        "outside_window": 5
+      },
+      "lexical": {
+        "outside_top3": 125,
+        "visible": 25,
+        "outside_window": 23,
+        "unsampled": 32
+      },
+      "graph": {
+        "outside_top3": 123,
+        "visible": 24,
+        "outside_window": 26,
+        "unsampled": 32
+      },
+      "resample_keyword": {
+        "outside_top3": 179,
+        "outside_window": 12,
+        "unsampled": 14
+      },
+      "resample_lexical": {
+        "outside_top3": 146,
+        "visible": 25,
+        "outside_window": 20,
+        "unsampled": 14
+      },
+      "resample_graph": {
+        "outside_top3": 148,
+        "visible": 19,
+        "outside_window": 24,
+        "unsampled": 14
+      },
+      "hybrid": {
+        "outside_window": 20,
+        "outside_top3": 128,
+        "visible": 43,
+        "unsampled": 14
+      }
+    },
+    "exploratory_hybrid_vs_lexical": {
+      "hit1": {
+        "wins": 9,
+        "losses": 1,
+        "ties": 20,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.266667,
+        "ci95": [
+          0.1,
+          0.466667
+        ]
+      },
+      "sampled": {
+        "wins": 5,
+        "losses": 0,
+        "ties": 25,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.166667,
+        "ci95": [
+          0.033333,
+          0.3
+        ]
+      }
+    }
+  },
+  "heldout": {
+    "checked": 210,
+    "unavailable": 0,
+    "changed_lines_by_stage": {
+      "keyword": {
+        "outside_top3": 36,
+        "outside_window": 56,
+        "unsampled": 11,
+        "visible": 10
+      },
+      "lexical": {
+        "outside_window": 70,
+        "outside_top3": 19,
+        "visible": 13,
+        "unsampled": 11
+      },
+      "graph": {
+        "outside_window": 74,
+        "outside_top3": 15,
+        "visible": 13,
+        "unsampled": 11
+      },
+      "resample_keyword": {
+        "outside_top3": 39,
+        "outside_window": 57,
+        "unsampled": 7,
+        "visible": 10
+      },
+      "resample_lexical": {
+        "outside_window": 70,
+        "outside_top3": 23,
+        "visible": 13,
+        "unsampled": 7
+      },
+      "resample_graph": {
+        "outside_window": 78,
+        "outside_top3": 15,
+        "visible": 13,
+        "unsampled": 7
+      },
+      "hybrid": {
+        "outside_top3": 14,
+        "visible": 12,
+        "outside_window": 80,
+        "unsampled": 7
+      }
+    },
+    "exploratory_hybrid_vs_lexical": {
+      "hit1": {
+        "wins": 10,
+        "losses": 2,
+        "ties": 18,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.266667,
+        "ci95": [
+          0.066667,
+          0.466667
+        ]
+      },
+      "sampled": {
+        "wins": 2,
+        "losses": 1,
+        "ties": 27,
+        "paired": 30,
+        "excluded": 0,
+        "issues": 30,
+        "delta": 0.033333,
+        "ci95": [
+          -0.066667,
+          0.133333
+        ]
+      }
+    }
+  }
+}
