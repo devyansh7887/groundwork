@@ -284,3 +284,33 @@ def test_closure_and_global_import_are_in_scope():
         edit(before="return x", after="return math.floor(x)"),
     )
     assert "math.floor(x)" in delta
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        "case.tearDown = lambda *args: None",
+        "exec('ignored')",
+        "eval('ignored')",
+        "__import__('warnings').warn('ignored')",
+        "getattr(__import__('warnings'), 'warn')('ignored')",
+    ],
+)
+def test_reject_lost_standalone_call_and_dynamic_execution(replacement):
+    source = "def run(case):\n    case()\n"
+    with pytest.raises(ValueError, match="standalone|dynamic"):
+        drafter.make_patch(
+            {PATH: source},
+            [window(source=source)],
+            edit(before="case()", after=replacement),
+        )
+
+
+def test_changing_call_arguments_is_supported():
+    source = "def run(case):\n    case(False)\n"
+    _, revised = drafter.make_patch(
+        {PATH: source},
+        [window(source=source)],
+        edit(before="case(False)", after="case(True)"),
+    )
+    assert "case(True)" in revised

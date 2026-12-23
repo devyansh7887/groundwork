@@ -34,6 +34,22 @@ def links(path: str, text: str) -> set[tuple[str, str]]:
     }
 
 
+def execution_sites(tree: ast.Module) -> tuple[int, Counter]:
+    """A conservative veto for this one-line tool. This is not an execution sandbox."""
+    calls = 0
+    dynamic = Counter()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Expr) and isinstance(node.value, (ast.Call, ast.Await)):
+            calls += 1
+        if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(
+            node.ctx, ast.Load
+        ):
+            name = node.id if isinstance(node, ast.Name) else node.attr
+            if name in {"__import__", "eval", "exec", "compile"}:
+                dynamic[name] += 1
+    return calls, dynamic
+
+
 def placeholders(tree: ast.Module) -> Counter:
     """Count placeholder values and statements sharing one line, ignoring string contents."""
     result = Counter()
@@ -113,6 +129,12 @@ def guard(
         raise ValueError(
             "Lost return, yield or assignment. Preserve the surrounding statement."
         )
+    old_calls, old_dynamic = execution_sites(old)
+    new_calls, new_dynamic = execution_sites(new)
+    if new_calls < old_calls:
+        raise ValueError("Lost standalone call. Preserve the surrounding statement.")
+    if new_dynamic - old_dynamic:
+        raise ValueError("Avoid dynamic execution or imports in a review draft.")
     if imports(old) != imports(new):
         raise ValueError("Keep imports unchanged. Use the existing dependencies.")
     if unresolved(revised) - unresolved(source):

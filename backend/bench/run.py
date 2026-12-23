@@ -117,6 +117,8 @@ async def generate(
                     "New call": "call_cycle",
                     "Keep imports": "imports",
                     "Lost return,": "lost_statement",
+                    "Lost standalone": "lost_call",
+                    "Avoid dynamic": "dynamic_execution",
                     "Unknown identifier.": "identifier",
                 }.get(" ".join(error.split()[:2]), "other" if error else None),
                 "tokens": attempt.get("tokens"),
