@@ -114,3 +114,7 @@ Apple Virtualization.framework, disposable 1 GiB ARM64 guests. python -B -m runn
 ## Reproducibility and verified replay
 
 Clean clone 899c93e with existing Python environment and isolated database passed pip check, Ruff and 295 backend tests in 2.95s. Both readiness probes HTTP 200. Frontend now leads the static demo with licensed xarray #4627 and distinguishes the later pytest follow-up from its original recording. Static 12/12 including actual digest downloads, lint, TS and portfolio production build passed. First five comparison remains separate pending continuation.
+
+## Final recovery and paired report
+
+HEAD ade9899 with unfinished replay and documentation preserved. The recorded first 5 and remaining 25 tasks match frozen configuration hashes and input pins for both Qwen models. No inference repeated. From the root, python -IB docs/phase2/continuation/report.py reconciled 60 records and 99 calls. The matching recheck.py reapplied all 14 remaining patches. First-to-final applicable counts were 2 to 3 on 1.5B and 13 to 13 on 7B. No explicit abstentions. Median seconds 3.742 and 12.416. VM runs in progress, with one malformed evaluator ID on pytest-7521. Reject that assignment without excluding other cases. Preserve batches 3f2f946dd6a14dffa4baa4390a6eecf5 and 9898a86337274992b7b7fda04c4c5b00 in .local/vz and .local/last.trace. Next reconcile independent results, improve live validation and localisation without modifying frozen comparators, refresh portfolio and verify a clean release.

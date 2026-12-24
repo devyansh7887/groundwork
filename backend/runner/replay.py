@@ -97,6 +97,20 @@ def main():
         for i, a in enumerate(row["attempts"]):
             if a["patch"]:
                 assignments[row["case"]] = {a["patch"]: [["7b-hybrid", i]]}
+    continuation = json.loads((image.ROOT / "continuation.json").read_bytes())
+    for filename, checksum in continuation.items():
+        encoded = (phase2.DOCS / "continuation/data" / filename).read_bytes()
+        if digest(encoded) != checksum:
+            raise ValueError("unreviewed continuation")
+        for row in map(json.loads, encoded.splitlines()):
+            label = row["model"] + "-hybrid"
+            case = row["case"]
+            rows[case, label] = row
+            for index, attempt in enumerate(row["attempts"]):
+                if key := attempt.get("patch"):
+                    assignments.setdefault(case, {}).setdefault(key, []).append(
+                        [label, index]
+                    )
     tasks = phase2.load_tasks() + tasks
     kernel = image.checked("kernel", "vmlinuz")
     if (
@@ -119,6 +133,7 @@ def main():
         "runner": runner,
         "release": REVIEWED,
         "fresh": digest(fresh),
+        "continuation": continuation,
         "lock": digest(image.LOCK),
         "launcher": digest((image.CACHE / "guest").read_bytes()),
         "probes": machine.probes(layers),
@@ -131,6 +146,9 @@ def main():
             continue
         r = records[case]
         tests = json.loads(r["FAIL_TO_PASS"]) + json.loads(r["PASS_TO_PASS"])
+        if case.startswith("sympy"):
+            (test_path,) = corpus.paths(r["test_patch"])
+            tests = [test_path + "::" + name for name in tests]
         original = corpus.snapshot(task, offline=True)
         tree = phase2._tree_digest(original)
         if tree != task.get("tree_sha256", trees.get(case)):
@@ -140,8 +158,12 @@ def main():
             files.setdefault(
                 "src/_pytest/_version.py", f"version = '{r['version']}.0'\n".encode()
             )
-        inputs = layers + ([numeric] if "xarray" in case else [])
+        inputs = layers + (
+            [numeric] if case.startswith(("pydata", "sympy", "sphinx")) else []
+        )
 
+        if case.startswith("sphinx"):
+            inputs.append(image.wheels("sphinx"))
         if "flask" in case:
             inputs.append(image.wheels("web"))
 

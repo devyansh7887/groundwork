@@ -49,5 +49,21 @@
     "web/click-8.1.8-py3-none-any.whl": "63c132bbbed01578a06712a2d1f497bb62d9c1c0d329b7903a866228027263b2",
     "web/itsdangerous-2.1.2-py3-none-any.whl": "2c2349112351b88699d8d4b6b075022c0808887cb7ad10069318a8b0bc88db44",
     "web/jinja2-3.1.6-py3-none-any.whl": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+  },
+  "sphinx": {
+    "sphinx/Babel-2.12.1-py3-none-any.whl": "b4246fb7677d3b98f501a39d43396d3cafdc8eadb045f4a31be01863f655c610",
+    "sphinx/Jinja2-3.0.3-py3-none-any.whl": "077ce6014f7b40d03b47d1f1ca4b0fc8328a692bd284016f806ed0eaca390ad8",
+    "sphinx/Pygments-2.14.0-py3-none-any.whl": "fa7bd7bd2771287c0de303af8bfdfc731f51bd2c6a47ab69d117138893b82717",
+    "sphinx/alabaster-0.7.13-py3-none-any.whl": "1ee19aca801bbabb5ba3f5f258e4422dfa86f82f3e9cefb0859b283cdd7f62a3",
+    "sphinx/docutils-0.16-py2.py3-none-any.whl": "0c5b78adfbf7762415433f5515cd5c9e762339e23369dbe8000d84a4bf4ab3af",
+    "sphinx/imagesize-1.4.1-py2.py3-none-any.whl": "0d8d18d08f840c19d0ee7ca1fd82490fdc3729b7ac93f49870406ddde8ef8d8b",
+    "sphinx/snowballstemmer-2.2.0-py2.py3-none-any.whl": "c8e1716e83cc398ae16824e5572ae04e0d9fc2c6b985fb0f900f5f0c96ecba1a",
+    "sphinx/sphinxcontrib_applehelp-1.0.2-py2.py3-none-any.whl": "806111e5e962be97c29ec4c1e7fe277bfd19e9652fb1a4392105b43e01af885a",
+    "sphinx/sphinxcontrib_devhelp-1.0.2-py2.py3-none-any.whl": "8165223f9a335cc1af7ffe1ed31d2871f325254c0423bc0c4c7cd1c1e4734a2e",
+    "sphinx/sphinxcontrib_htmlhelp-1.0.3-py2.py3-none-any.whl": "3c0bc24a2c41e340ac37c85ced6dafc879ab485c095b1d65d2461ac2f7cca86f",
+    "sphinx/sphinxcontrib_jsmath-1.0.1-py2.py3-none-any.whl": "2ec2eaebfb78f3f2078e73666b1415417a116cc848b72e5172e596c871103178",
+    "sphinx/sphinxcontrib_qthelp-1.0.3-py2.py3-none-any.whl": "bd9fc24bcb748a8d51fd4ecaade681350aa63009a347a8c14e637895444dfab6",
+    "sphinx/sphinxcontrib_serializinghtml-1.1.5-py2.py3-none-any.whl": "352a9a00ae864471d3a7ead8d7d79f5fc0b57e8b3f95e9867eb9eb28999b92fd",
+    "web/MarkupSafe-2.1.5-cp39-cp39-manylinux_2_17_aarch64.manylinux2014_aarch64.whl": "3e53af139f8579a6d5f7b76549125f0d94d7e630761a2111bc431fd820e163b8"
   }
 }
