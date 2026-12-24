@@ -1,4 +1,6 @@
-# Can a developer find the edit?
+# Can a developer find the edit? — historical Phase 1 record
+
+The results below are preserved at their original revisions. See the [Phase 2 results and current limits](../phase2/continuation/README.md) for the subsequent independent checks and the separate 30-pair comparison.
 
 **The graph advantage is inconclusive.** In the held-out set, graph expansion found an accepted Python file in the first three results for 19 of 30 issues. Lexical ranking found one for 18. Keep lexical ranking as the default. Improving source sampling and locating the actual changed lines deserve priority.
 

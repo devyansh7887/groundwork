@@ -1,4 +1,6 @@
-# Local release review
+# Local release review — historical Phase 1 record
+
+The results below are preserved at their original revisions. See the [Phase 2 results and current limits](phase2/release.md) for the subsequent independent checks and the separate 30-pair comparison.
 
 **Ready for a local review of public code. Hold public deployment and claims of autonomous repair.** Groundwork now provides repeatable source evidence, a constrained experimental draft tool and a measured comparison. Its strongest demonstrated result is file localization. The evaluation does not establish a single independently verified repair or a developer productivity improvement.
 

@@ -26,3 +26,35 @@ bash docs/phase2/continuation/run.sh "$PWD/.local/remaining-pairs"
 ```
 
 Unix seconds, server RSS in KiB and the free percentage from `memory_pressure -Q` were sampled about once per second. RSS can omit unified memory used by Metal. Samples can miss peaks. Per-case latency includes offline preparation and solver checks. Model startup and weight hashing are excluded. The median averages the two middle observations. The 95th percentile uses nearest rank. Local inference incurred no API charges. Hardware and electricity costs were not estimated.
+
+## Combined results
+
+[Generation records](results.json) count all 30 assignments per model, including one zero-call issue per model. [Application rechecks](rechecked.json) cover 14 continuation drafts. [Independent decisions](outcomes.json) reconcile both cohorts with [the evaluator](../runtime.md). Model records retain their original pending state. The later VM outcome is a separate observation.
+
+| Measure | 1.5B | 7B |
+|---|---:|---:|
+| Assigned / received a model call | 30 / 29 | 30 / 29 |
+| Model calls | 55 | 44 |
+| Issues with parsed edit proposals | 28 | 28 |
+| Applicable first / final drafts | 2 / 3 | 13 / 13 |
+| Applicable in first five / next 25 | 0 / 3 | 2 / 11 |
+| Verified in first five / next 25 | 0 / 0 | 1 / 1 |
+| Confirmed / assigned | 0/30 | 2/30 |
+| Failed regression / outcome unknown | 1 / 2 | 4 / 7 |
+| Existing tests preserved among fully judged | 1/1 | 6/6 |
+| Explicit abstentions / generation infrastructure errors | 0 / 0 | 0 / 0 |
+| Repeated action / rejected edit / truncation at stop | 18 / 7 / 1 | 13 / 2 / 1 |
+| Input / output tokens | 95,890 / 6,744 | 77,191 / 6,454 |
+| Total / mean tokens per assignment | 102,634 / 3,421 | 83,645 / 2,788 |
+| Provider call median / p95 seconds | 1.60 / 3.76 | 8.05 / 13.24 |
+| Issue median / p95 seconds | 3.74 / 6.96 | 12.42 / 23.30 |
+| Total measured issue seconds | 123.86 | 408.50 |
+| Highest sampled server RSS, MiB | 2,659.9 | 4,962.8 |
+| Minimum reported system free percentage | 49% | 20% |
+| API fees per assignment | $0 | $0 |
+
+The paired application difference was 11 wins, one loss and 18 ties for 7B, or +33.3 percentage points. The seeded case bootstrap in [bench/report.py](../../../backend/bench/report.py#L230-L265) gives +13.3 to +53.3 points at 95%. The outcome is Git applicability. Nine incomplete runtime judgments prevent a comparable inference about repair quality. Only two issues reached confirmed resolution on this cohort, below the five-issue aspiration. API dollars per confirmed resolution are zero on 7B and undefined on 1.5B.
+
+The smaller model's one extra applicable draft after correction was Sphinx 8269. The disconnected environment also broke the reference control. The larger model's additional calls added no applicable draft. The models never explicitly abstained. They often repeated a rejected edit instead. A model refusal, a case without eligible source, an invalid edit and a repeated action are separate failure states. Online feedback from hidden tests was never used during these runs.
+
+The comparison deliberately excludes later application changes to source windows and draft review. Both original model files were hashed again at final recovery. Their SHA-256 values match the two solver configs. The code, case groups and outputs are preserved so a later run can be compared without changing this record.
