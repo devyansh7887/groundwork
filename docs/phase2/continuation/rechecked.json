@@ -1,0 +1,128 @@
+[
+  {
+    "case": "sphinx-doc__sphinx-8269",
+    "model": "1.5b",
+    "patch": "f4a17528fb8404e4fc9f53a854dc8674593815ee9ca5c02594ee895cec406ed7",
+    "path": "sphinx/builders/linkcheck.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": null
+  },
+  {
+    "case": "pydata__xarray-6461",
+    "model": "1.5b",
+    "patch": "d893ab5c78736339dd9a7df47d2c048c7d8580d7531c6b0a5fb25112e26c6930",
+    "path": "xarray/core/computation.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": false
+  },
+  {
+    "case": "sphinx-doc__sphinx-8593",
+    "model": "1.5b",
+    "patch": "40b3126bdf6aa3cabddbf2b98292391959469c5a6c99285611b65984c27096e3",
+    "path": "sphinx/ext/autodoc/__init__.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": false
+  },
+  {
+    "case": "pytest-dev__pytest-7432",
+    "model": "7b",
+    "patch": "1442e0d4f5d938a2fa70451643ab4c81c51c7d12a9f77ede30ce3a8df119c609",
+    "path": "src/_pytest/skipping.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": false
+  },
+  {
+    "case": "sympy__sympy-12096",
+    "model": "7b",
+    "patch": "d5e580055a7f0ca310c5116f65f5fc4781c0fdce9ec3f6f096e3227bbe48fd99",
+    "path": "sympy/core/function.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": true
+  },
+  {
+    "case": "pytest-dev__pytest-7490",
+    "model": "7b",
+    "patch": "5e95606c84c9dff09765db0dae3482895aa1ee47ded58cbc3309ce5394c86cf8",
+    "path": "src/_pytest/nodes.py",
+    "applies": true,
+    "reference_file": false,
+    "replaced_line": false
+  },
+  {
+    "case": "pydata__xarray-4966",
+    "model": "7b",
+    "patch": "abe96225c1642d43547e3e0739029ffddce856e1557f6b88138b69caf7b0fe02",
+    "path": "xarray/conventions.py",
+    "applies": true,
+    "reference_file": false,
+    "replaced_line": null
+  },
+  {
+    "case": "pytest-dev__pytest-7521",
+    "model": "7b",
+    "patch": "bde52e91d4f83b09a0b4bd06c6d7ec95d0eff36ea677513ac8668b27c92dd145",
+    "path": "src/_pytest/capture.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": null
+  },
+  {
+    "case": "sphinx-doc__sphinx-8459",
+    "model": "7b",
+    "patch": "b6eb01aebc205aeb7cd0a77c439ef274bb113f69e4698abf04950774eeb48ffe",
+    "path": "sphinx/ext/autodoc/typehints.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": false
+  },
+  {
+    "case": "pydata__xarray-6461",
+    "model": "7b",
+    "patch": "3b12e9f3bb0e0b6ddbb76a6012d4ecd79760f22624423b4818a4bbd9f00f64de",
+    "path": "xarray/core/computation.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": false
+  },
+  {
+    "case": "pytest-dev__pytest-7571",
+    "model": "7b",
+    "patch": "c39cb2a5606115180714a31c4d6b5b88ed82c5e375958acaa08194a60ef9bbfc",
+    "path": "src/_pytest/logging.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": null
+  },
+  {
+    "case": "pytest-dev__pytest-7982",
+    "model": "7b",
+    "patch": "367b824d59ad1adf5f5d32643f17a80b2ff476bb66d84aee2ced39990440b075",
+    "path": "src/_pytest/pathlib.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": false
+  },
+  {
+    "case": "sympy__sympy-13031",
+    "model": "7b",
+    "patch": "88302c834eaed2b1228a616fb6a3e42e54ecfb1e855b64dc31106694ad5385f5",
+    "path": "sympy/matrices/common.py",
+    "applies": true,
+    "reference_file": false,
+    "replaced_line": false
+  },
+  {
+    "case": "sphinx-doc__sphinx-8593",
+    "model": "7b",
+    "patch": "6a64e6d5ae9a5add7f7acfb1d493f560017399b8023afd1bc7ad58bf6088d221",
+    "path": "sphinx/ext/autodoc/__init__.py",
+    "applies": true,
+    "reference_file": true,
+    "replaced_line": false
+  }
+]

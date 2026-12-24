@@ -1,0 +1,121 @@
+{
+  "analysis": {
+    "sha": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+    "repo_url": "https://github.com/pytest-dev/pytest",
+    "warnings": [
+      "Partial analysis. Some source files exceed the size or sample limit."
+    ],
+    "arm": "graph",
+    "excluded": {
+      "empty or outside sample": 75,
+      "other formats": 247
+    },
+    "analysis_id": "recording",
+    "revision": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+    "from_cache": false,
+    "provider": false,
+    "files": [
+      {
+        "claim": "src/_pytest/python.py defines PyobjMixin.reportinfo at line 291.",
+        "detail": "Revision, path, lines and quotation checked against the snapshot.",
+        "end": 308,
+        "kind": "definition",
+        "path": "src/_pytest/python.py",
+        "quote": "        s = \".\".join(parts)\n        return s.replace(\".[\", \"[\")\n\n    def reportinfo(self):\n        # XXX caching?\n        obj = self.obj\n        compat_co_firstlineno = getattr(obj, \"compat_co_firstlineno\", None)\n        if isinstance(compat_co_firstlineno, int):\n            # nose compatibility\n            fspath = sys.modules[obj.__module__].__file__\n            if fspath.endswith(\".pyc\"):\n                fspath = fspath[:-1]\n            lineno = compat_co_firstlineno\n        else:\n            fspath, lineno = getfslineno(obj)\n        modpath = self.getmodpath()\n        assert isinstance(lineno, int)\n        return fspath, lineno, modpath\n\n\nclass PyCollector(PyobjMixin, nodes.Collector):",
+        "reason": "Matched getmodpath, modpath, discovery, reportinfo · Static call to src/_pytest/_code/code.py",
+        "sha": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+        "start": 288,
+        "status": "observed",
+        "symbol": "PyobjMixin.reportinfo"
+      },
+      {
+        "claim": "src/_pytest/terminal.py defines TerminalReporter.write_fspath_result at line 282.",
+        "detail": "Revision, path, lines and quotation checked against the snapshot.",
+        "end": 296,
+        "kind": "definition",
+        "path": "src/_pytest/terminal.py",
+        "quote": "        char = {\"xfailed\": \"x\", \"skipped\": \"s\"}.get(char, char)\n        return char in self.reportchars\n\n    def write_fspath_result(self, nodeid, res, **markup):\n        fspath = self.config.rootdir.join(nodeid.split(\"::\")[0])\n        # NOTE: explicitly check for None to work around py bug, and for less\n        # overhead in general (https://github.com/pytest-dev/py/pull/207).\n        if self.currentfspath is None or fspath != self.currentfspath:\n            if self.currentfspath is not None and self._show_progress_info:\n                self._write_progress_information_filling_space()\n            self.currentfspath = fspath\n            fspath = self.startdir.bestrelpath(fspath)\n            self._tw.line()\n            self._tw.write(fspath + \" \")\n        self._tw.write(res, **markup)\n\n    def write_ensure_prefix(self, prefix, extra=\"\", **kwargs):\n        if self.currentfspath != prefix:",
+        "reason": "Matched comes, reports, long, nodes · Static call to src/_pytest/config/__init__.py",
+        "sha": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+        "start": 279,
+        "status": "observed",
+        "symbol": "TerminalReporter.write_fspath_result"
+      },
+      {
+        "claim": "src/_pytest/assertion/rewrite.py defines _read_pyc at line 288.",
+        "detail": "Revision, path, lines and quotation checked against the snapshot.",
+        "end": 324,
+        "kind": "definition",
+        "path": "src/_pytest/assertion/rewrite.py",
+        "quote": "    return stat, co\n\n\ndef _read_pyc(source, pyc, trace=lambda x: None):\n    \"\"\"Possibly read a pytest pyc containing rewritten code.\n\n    Return rewritten code if successful or None if not.\n    \"\"\"\n    try:\n        fp = open(pyc, \"rb\")\n    except IOError:\n        return None\n    with fp:\n        try:\n            stat_result = os.stat(source)\n            mtime = int(stat_result.st_mtime)\n            size = stat_result.st_size\n            data = fp.read(12)\n        except EnvironmentError as e:\n            trace(\"_read_pyc({}): EnvironmentError {}\".format(source, e))\n            return None\n        # Check for invalid or out of date pyc file.\n        if (\n            len(data) != 12\n            or data[:4] != importlib.util.MAGIC_NUMBER\n            or struct.unpack(\"<LL\", data[4:]) != (mtime & 0xFFFFFFFF, size & 0xFFFFFFFF)\n        ):\n            trace(\"_read_pyc(%s): invalid or out of date pyc\" % source)\n            return None\n        try:\n            co = marshal.load(fp)\n        except Exception as e:\n            trace(\"_read_pyc({}): marshal.load error {}\".format(source, e))\n            return None\n        if not isinstance(co, types.CodeType):\n            trace(\"_read_pyc(%s): not a code object\" % source)\n            return None\n        return co\n\n",
+        "reason": "Matched comes, src, what, nodes · Static call to src/_pytest/pathlib.py",
+        "sha": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+        "start": 285,
+        "status": "observed",
+        "symbol": "_read_pyc"
+      }
+    ],
+    "edges": [],
+    "checks": [
+      {
+        "ms": 105.85,
+        "name": "Citations",
+        "reason": "8 of 8 quotes matched. Behaviour remains unproven.",
+        "status": "pass"
+      }
+    ],
+    "issue": {
+      "title": "Test reports drop a period before a bracket",
+      "body": "A test name contains a period followed by a bracket. The report drops the period, so the displayed name differs from the original.",
+      "number": 6189
+    },
+    "summary": "Line 289 strips the period before a bracket. The draft returns the joined name unchanged. Test names with and without brackets still need regression coverage."
+  },
+  "draft": {
+    "sha": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+    "diff": "--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -286,7 +286,7 @@\n             parts.append(name)\n         parts.reverse()\n         s = \".\".join(parts)\n-        return s.replace(\".[\", \"[\")\n+        return s\n \n     def reportinfo(self):\n         # XXX caching?\n",
+    "draft_id": "recorded",
+    "attempts": [
+      {
+        "diff": "--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -286,7 +286,7 @@\n             parts.append(name)\n         parts.reverse()\n         s = \".\".join(parts)\n-        return s.replace(\".[\", \"[\")\n+        return s\n \n     def reportinfo(self):\n         # XXX caching?\n",
+        "error": null,
+        "applies": true
+      }
+    ],
+    "checks": [
+      {
+        "name": "Generated",
+        "status": "pass",
+        "reason": "Structured edit validated. Review the untested draft.",
+        "ms": 853.89
+      },
+      {
+        "name": "Applies",
+        "status": "pass",
+        "reason": "Git applied the diff to pinned bytes and output matched.",
+        "ms": 23.31
+      },
+      {
+        "name": "Bug reproduced",
+        "status": "unavailable",
+        "reason": "No vetted sandbox attached. Repository code was not run.",
+        "ms": null
+      },
+      {
+        "name": "Regression fixed",
+        "status": "unavailable",
+        "reason": "No vetted sandbox attached. Repository code was not run.",
+        "ms": null
+      },
+      {
+        "name": "Suite clean",
+        "status": "unavailable",
+        "reason": "No vetted sandbox attached. Repository code was not run.",
+        "ms": null
+      }
+    ]
+  },
+  "model": "qwen2.5-coder-1.5b-q4_k_m",
+  "tokens": 2206,
+  "sha256": "cc582843ed03adfdf866786c3cc284d72e9de2494c0d88c84e32b348e5d2a286"
+}

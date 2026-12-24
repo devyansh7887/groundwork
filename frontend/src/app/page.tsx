@@ -1,132 +1,188 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowRight, ArrowUpRight, BookOpen, CircleAlert, GitPullRequest, LoaderCircle, Settings2, X } from "lucide-react";
+import { xarray } from "@/verified";
+import { analyze, downloadUrl, ask, describe, example, generate, github, recording, restore, revision, type Analysis, type RequestInput } from "@/api";
+import { Benchmark } from "@/components/Benchmark";
+import { Review } from "@/components/Review";
+import { hashRoute, subscribe, navigate } from "@/navigation";
+
+function Help() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return <>
+    <button className="plain" onClick={() => dialog.current?.showModal()}><BookOpen />How it works</button>
+    <dialog ref={dialog} aria-labelledby="help-title">
+      <button className="icon" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
+      <h2 id="help-title">Review an issue</h2>
+      <h3>1. Choose the revision</h3>
+      <p>Use a public GitHub issue or repository. By default Groundwork reads the latest commit on the default branch. Specify a full SHA in Options for a historical snapshot.</p>
+      <h3>2. Inspect the evidence</h3>
+      <p>Open a ranked source window and compare the excerpt with the linked commit. A matching definition alone cannot prove how code behaves.</p>
+      <h3>3. Review a draft</h3>
+      <p>Python issues can use a configured model. JS and TS are for exploration. Inspect the diff and every check before applying a patch. Groundwork never submits a pull request.</p>
+      <h3>What the example shows</h3>
+      <p>The Click example is a paraphrased issue with pinned source and a hand-authored draft. Source digests and patch application were checked. No model or repository tests ran.</p>
+      <p>Model replay opens a recorded pytest analysis with a local model draft. The issue is paraphrased. Git applied the change, but repository tests were unavailable.</p>
+    </dialog>
+  </>;
+}
+
+function Search({ run, clear }: { run: (input: RequestInput) => void; clear: () => void }) {
+  const [text, setText] = useState("");
+  const [advanced, setAdvanced] = useState(false);
+  const [error, setError] = useState("");
+  const issue = github.exec(text.trim())?.[1];
+  const repo = github.test(text.trim()) && !issue;
+  return <section className="intro">
+    <div className="entry">
+      <h1>Find where a GitHub issue needs fixing.</h1>
+      <p>Trace a public issue to source lines, inspect a draft patch and see what was tested.</p>
+      <form noValidate onInput={() => { clear(); setError(""); }} onSubmit={event => {
+        event.preventDefault();
+        const repo_url = text.trim();
+        const fields = new FormData(event.currentTarget);
+        const sha = String(fields.get("sha") || "").trim().toLowerCase();
+        const number = String(fields.get("number") || "").trim();
+        if (!github.test(repo_url)) return setError("Enter a public GitHub URL such as https://github.com/owner/repo/issues/42.");
+        if (sha && !revision.test(sha)) return setError("Use all 40 hexadecimal characters of a commit SHA.");
+        if (number && !/^[1-9]\d{0,9}$/.test(number)) return setError("Use a positive issue number of up to ten digits.");
+        run({ repo_url, arm: "hybrid", revision: sha || undefined, issue_number: number ? Number(number) : undefined });
+      }}>
+        <div className="query">
+          <label><GitPullRequest aria-hidden="true" />
+            <input name="url" aria-label="GitHub issue or repository URL" value={text} type="url" autoComplete="off"
+              placeholder="https://github.com/owner/repo/issues/42"
+              onChange={e => { setText(e.target.value); setError(""); }} />
+          </label>
+          <button className="primary" type="submit">{repo ? "Analyze" : "Analyze issue"}<ArrowRight /></button>
+        </div>
+        {(repo || advanced) && <div className="options">
+          {!issue && <label>Issue number<input name="number" placeholder="Optional" inputMode="numeric" /></label>}
+          {advanced && <label>Commit SHA<input name="sha" placeholder="Default branch tip" spellCheck={false} /></label>}
+        </div>}
+        {error && <p className="error" role="alert"><CircleAlert />{error}</p>}
+        <div className="aux">
+          <button className="plain accent" type="button" onClick={() => { clear(); navigate("example"); }}>
+            Open example <ArrowUpRight />
+          </button>
+          <button className="plain" type="button" onClick={() => { clear(); navigate("recording", { view: "diff" }); }}>
+            Model replay <ArrowUpRight />
+          </button>
+          <button type="button" className="plain" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}><Settings2 />Options</button>
+          <span>Public repositories only</span>
+        </div>
+      </form>
+    </div>
+    <div className="drawing" aria-hidden="true" />
+  </section>;
+}
+
+function subscribeHash() { return window.location.hash; }
+const serverHash = () => "";
 
 export default function Home() {
-  const [repoUrl, setRepoUrl] = useState("");
-  const [mode, setMode] = useState("technical");
-  const router = useRouter();
+  const hash = useSyncExternalStore(subscribe, subscribeHash, serverHash);
+  const route = hashRoute(hash);
+  const [active, setActive] = useState<Analysis>();
+  const [request, setRequest] = useState<RequestInput>();
+  const [failure, setFailure] = useState<{ message: string; id?: string }>();
+  const [message, setMessage] = useState("");
+  const [retry, setRetry] = useState(0);
+  const controller = useRef<AbortController | null>(null);
 
-  const handleAnalyze = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!repoUrl) return;
-    
-    // Navigate to the analysis page
-    router.push(`/analyze?url=${encodeURIComponent(repoUrl)}&mode=${mode}`);
-  };
+  const snapshot = !route.id || route.id === "example" ? example.analysis
+    : route.id === "xarray" ? xarray.analysis
+    : route.id === "recording" ? recording.analysis
+    : active?.analysis_id === route.id ? active : undefined;
+  const benchmark = route.id === "benchmark";
+  const missingId = snapshot || benchmark ? undefined : route.id;
+  const running = !!message;
 
-  return (
-    <div className="min-h-screen bg-[#0d1117] text-[#c9d1d9] font-ibm selection:bg-[#58a6ff] flex flex-col">
-      <header className="border-b border-[#30363d] bg-[#161b22] sticky top-0 z-50">
-        <div className="max-w-[90rem] mx-auto px-4 py-3 flex items-center">
-          <div className="w-8 h-8 bg-[#0d1117] border border-[#30363d] rounded flex items-center justify-center mr-3">
-            <span className="text-[#c9d1d9] font-jetbrains font-bold text-sm leading-none mt-0.5">&gt;_</span>
-          </div>
-          <div>
-            <h1 className="font-space text-lg font-bold text-[#c9d1d9] tracking-tight leading-none">Groundwork</h1>
-            <p className="text-[10px] font-jetbrains text-[#8b949e] mt-1">VERIFIABLE_CODEBASE_AGENT</p>
-          </div>
-        </div>
-      </header>
+  useEffect(() => {
+    if (!missingId || running) return;
+    const abort = new AbortController();
+    restore(missingId, AbortSignal.any([abort.signal, AbortSignal.timeout(15_000)]))
+      .then(data => { if (!abort.signal.aborted) setActive(data); })
+      .catch(error => { if (!abort.signal.aborted) setFailure({ id: missingId, message: describe(error) }); });
+    return () => abort.abort();
+  }, [missingId, retry, running]);
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 overflow-y-auto pb-10 pt-10">
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="text-center mb-12"
-        >
-          <div className="w-20 h-20 bg-[#161b22] border border-[#30363d] shadow-[#0d1117] rounded-xl flex items-center justify-center mx-auto mb-6">
-            <span className="text-[#c9d1d9] font-jetbrains font-bold text-3xl leading-none mt-1">&gt;_</span>
-          </div>
-          <h2 className="font-space text-4xl md:text-5xl font-bold mb-4 text-[#c9d1d9] tracking-tight">Verify what your codebase actually does.</h2>
-          <p className="text-lg text-[#8b949e] font-jetbrains max-w-2xl mx-auto">
-            Grounded architecture analysis mapped directly to AST graphs.
-          </p>
-        </motion.div>
+  useEffect(() => {
+    const stop = () => controller.current?.abort();
+    window.addEventListener("pagehide", stop);
+    window.addEventListener("popstate", stop);
+    return () => {
+      stop();
+      window.removeEventListener("pagehide", stop);
+      window.removeEventListener("popstate", stop);
+    };
+  }, []);
 
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-          className="w-full max-w-2xl bg-[#161b22] border border-[#30363d] p-8 rounded-lg"
-        >
-          <form onSubmit={handleAnalyze} className="flex flex-col gap-4">
-            <label className="text-sm font-bold text-[#c9d1d9] mb-1">Target Repository URL</label>
-            <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <span className="h-5 w-5 text-[#8b949e] group-focus-within:text-[#58a6ff] transition-colors">[?]</span>
-              </div>
-              <input
-                type="url"
-                className="block w-full pl-12 pr-4 py-4 bg-[#0d1117] border border-[#30363d] rounded-md focus:ring-1 focus:ring-[#58a6ff] focus:border-[#58a6ff] text-[#c9d1d9] placeholder-[#8b949e] font-jetbrains text-sm outline-none transition-shadow"
-                placeholder="https://github.com/owner/repo"
-                value={repoUrl}
-                onChange={(e) => setRepoUrl(e.target.value)}
-                required
-              />
-            </div>
-            
-            <div className="mt-2">
-              <label className="text-sm font-bold text-[#c9d1d9] mb-2 block">Analysis Mode</label>
-              <div className="flex items-center gap-2 bg-[#0d1117] border border-[#30363d] p-1 rounded-md w-fit">
-                <button type="button" onClick={() => setMode("technical")} className={`px-4 py-2 rounded text-sm font-semibold transition-colors ${mode === "technical" ? "bg-[#21262d] text-white border border-[#30363d]" : "text-[#8b949e] hover:text-[#c9d1d9]"}`}> Technical</button>
-                <button type="button" onClick={() => setMode("eli5")} className={`px-4 py-2 rounded text-sm font-semibold transition-colors ${mode === "eli5" ? "bg-[#21262d] text-white border border-[#30363d]" : "text-[#8b949e] hover:text-[#c9d1d9]"}`}> ELI5</button>
-                <button type="button" onClick={() => setMode("tldr")} className={`px-4 py-2 rounded text-sm font-semibold transition-colors ${mode === "tldr" ? "bg-[#21262d] text-white border border-[#30363d]" : "text-[#8b949e] hover:text-[#c9d1d9]"}`}> TLDR</button>
-              </div>
-            </div>
-            
-            <div className="flex justify-between items-center mt-4">
-              <div className="text-[11px] font-jetbrains text-[#8b949e]">
-                <span className="text-[#238636]">✓</span> Requires public repository
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setRepoUrl("https://github.com/demo/groundwork-demo");
-                    setMode("technical");
-                    router.push(`/analyze?url=${encodeURIComponent("https://github.com/demo/groundwork-demo")}&mode=technical&demo=true`);
-                  }}
-                  className="px-6 py-3 rounded-md font-bold font-ibm text-[#c9d1d9] bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] transition-colors flex items-center"
-                >
-                  Try a Demo
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-3 rounded-md font-bold font-ibm text-white bg-[#238636] hover:bg-[#2ea043] border border-[rgba(240,246,252,0.1)] transition-colors flex items-center"
-                >
-                  Run Analysis
-                </button>
-              </div>
-            </div>
-          </form>
-        </motion.div>
-        
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="w-full max-w-5xl mt-16">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[#161b22] border border-[#30363d] p-6 rounded-lg text-center">
-              <div className="text-3xl font-black text-[#58a6ff] mb-2 font-jetbrains">100%</div>
-              <div className="text-sm font-bold text-[#c9d1d9] mb-2">AST-Grounded Claims</div>
-              <div className="text-[11px] text-[#8b949e] font-jetbrains">Zero hallucinated architecture maps. Every insight is verified against the dependency graph.</div>
-            </div>
-            <div className="bg-[#161b22] border border-[#30363d] p-6 rounded-lg text-center">
-              <div className="text-3xl font-black text-[#3fb950] mb-2 font-jetbrains">&lt; 2s</div>
-              <div className="text-sm font-bold text-[#c9d1d9] mb-2">Cached Re-Analysis</div>
-              <div className="text-[11px] text-[#8b949e] font-jetbrains">SHA-keyed disk cache returns previous results in milliseconds. First-run analysis takes 60–120s.</div>
-            </div>
-            <div className="bg-[#161b22] border border-[#30363d] p-6 rounded-lg text-center">
-              <div className="text-3xl font-black text-[#a371f7] mb-2 font-jetbrains">Instant</div>
-              <div className="text-sm font-bold text-[#c9d1d9] mb-2">SHA-Based Caching</div>
-              <div className="text-[11px] text-[#8b949e] font-jetbrains">Results are cached securely by commit hash. Re-analyzing the same code is instantaneous.</div>
-            </div>
-          </div>
-        </motion.div>
-        
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-12 text-center text-xs font-jetbrains text-[#8b949e] border-t border-[#30363d] pt-8 w-full max-w-2xl">
-           <p className="mb-1">First-time analysis takes 60–120s depending on repo size. Cached repos load instantly.</p>
-           <p>Groundwork uses static analysis (tree-sitter) to ensure zero hallucinated claims.</p>
-        </motion.div>
-      </main>
-    </div>
-  );
+  async function run(input: RequestInput) {
+    controller.current?.abort();
+    const current = new AbortController();
+    controller.current = current;
+    setFailure(undefined);
+    setRequest(input);
+    setMessage("Connecting to the analysis service…");
+    const signal = AbortSignal.any([current.signal, AbortSignal.timeout(110_000)]);
+    try {
+      const data = await analyze(input, signal, next => {
+        if (!signal.aborted && next) setMessage(next);
+      }, snapshot);
+      signal.throwIfAborted();
+      setActive(data);
+      navigate(data.analysis_id);
+    } catch (error) {
+      if (current === controller.current) setFailure({ message: describe(error) });
+    } finally {
+      if (current === controller.current) {
+        controller.current = null;
+        setMessage("");
+      }
+    }
+  }
+
+  function leave(destination: "" | "benchmark") {
+    controller.current?.abort();
+    controller.current = null;
+    setFailure(undefined);
+    setMessage("");
+    navigate(destination);
+  }
+
+  const reset = () => leave("");
+
+  const error = failure && (!failure.id || failure.id === missingId) ? failure.message : "";
+  return <>
+    <header className="mast"><div className="bounds">
+      <button onClick={reset} className="wordmark">Groundwork</button>
+      <nav>
+        <Help />
+        <button className="plain" onClick={() => leave("benchmark")} aria-current={benchmark ? "page" : undefined}>Benchmark</button>
+        <a className="plain github-link" href="https://github.com/devyansh7887/groundwork" target="_blank" rel="noreferrer">GitHub<ArrowUpRight /></a>
+      </nav>
+    </div></header>
+    <main className="bounds">
+      <div hidden={!!hash || running}><Search run={run} clear={() => setFailure(undefined)} /></div>
+      {!!hash && <button className="plain back" onClick={reset}>← New analysis</button>}
+      {benchmark ? <Benchmark original={route.index === 1} /> : <>
+      {(running || (!snapshot && !error)) && <section className="notice">
+        <p role="status"><LoaderCircle className="spin" />{message || "Loading the saved snapshot…"}</p>
+        <button onClick={() => running ? controller.current?.abort() : reset()}>Cancel</button>
+      </section>}
+      {error && !running && <section className="notice">
+        <p role="alert" className="error"><CircleAlert />{error}</p>
+        <button onClick={() => {
+          setFailure(undefined);
+          if (failure?.id) setRetry(retry + 1);
+          else if (request) run(request);
+        }}>Retry</button>
+        {!!hash && <button onClick={() => { setFailure(undefined); navigate("example"); }}>Open example</button>}
+      </section>}
+      {!running && snapshot && (!error || !!route.id) && <Review key={snapshot.analysis_id} snapshot={snapshot} route={route} live={route.id === "xarray" ? undefined : { downloadUrl, ask, generate, describe, refresh: run }} />}
+      </>}
+    </main>
+  </>;
 }

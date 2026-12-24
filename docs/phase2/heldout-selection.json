@@ -1,0 +1,61 @@
+{
+  "projects": {
+    "pytest-dev/pytest": [
+      [7324, 7322, "crash"],
+      [7432, 7392, "reporting"],
+      [7490, 7486, "test lifecycle"],
+      [7521, 7517, "capture"],
+      [7571, 7569, "state leakage"],
+      [7982, 7981, "collection"],
+      [8399, 8394, "test lifecycle"]
+    ],
+    "sympy/sympy": [
+      [11618, 11617, "wrong result"],
+      [12096, 12092, "wrong result"],
+      [12419, 12300, "wrong result"],
+      [12481, 12479, "exception"],
+      [12489, 12465, "subclassing"],
+      [13031, 12938, "wrong result"],
+      [13372, 13076, "exception"]
+    ],
+    "sphinx-doc/sphinx": [
+      [8056, 7780, "rendering"],
+      [8120, 6640, "translation"],
+      [8269, 8268, "reporting"],
+      [8459, 8452, "rendering"],
+      [8551, 8365, "cross-reference"],
+      [8593, 8592, "rendering"],
+      [8621, 8618, "rendering"]
+    ],
+    "pydata/xarray": [
+      [4629, 4627, "state leakage"],
+      [4695, 2840, "exception"],
+      [4966, 4954, "wrong result"],
+      [6461, 6444, "exception"],
+      [6599, 6597, "wrong result"],
+      [6721, 6538, "memory"],
+      [6744, 6739, "wrong result"]
+    ],
+    "pallets/flask": [[5014, 5010, "input validation"]],
+    "mwaskom/seaborn": [[3187, 3174, "rendering"]]
+  },
+  "omit_lines_inclusive": {
+    "pytest-dev__pytest-7432": [[28, null]],
+    "pytest-dev__pytest-7982": [[4, null]],
+    "sympy__sympy-12489": [[6, null]],
+    "sympy__sympy-13372": [[26, null]],
+    "pydata__xarray-4966": [[2, 9], [33, null]],
+    "pydata__xarray-6721": [[16, 16]],
+    "mwaskom__seaborn-3187": [[21, null]]
+  },
+  "exclude": {
+    "sympy__sympy-13091": "Prescribes an implementation in the title",
+    "sphinx-doc__sphinx-7985": "Feature request",
+    "sphinx-doc__sphinx-8035": "Feature request",
+    "sphinx-doc__sphinx-8265": "Multiple issue references",
+    "sphinx-doc__sphinx-8475": "PR in place of issue",
+    "sphinx-doc__sphinx-8548": "Multiple issue references",
+    "pydata__xarray-4687": "Closes two different issues",
+    "mwaskom__seaborn-3069": "New behaviour request with implementation notes"
+  }
+}

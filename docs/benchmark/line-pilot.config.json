@@ -1,0 +1,15 @@
+{
+  "manifest": "756d930d8cb882f096a4cf17032bd1b0e2854d15610a64d6069d0dbbe8dcaed9",
+  "model": "qwen2.5-coder-0.5b-q4_k_m",
+  "implementation": {
+    "ingestor.py": "4abe8bf094209cf87848b4cc58a6b445d5d1b988f421096cbc6c741bc539c4a3",
+    "cartographer.py": "576c072f451f25d265832469624ae1f78cd104733f8bf42afd797b0b293c9197",
+    "retrieval.py": "2e288f1bab09792dbb5084cbde36bd635b7f210bd651469fd0487ee925e1dc07",
+    "evidence.py": "1c9b67095e5169756d75be1804b6d22df2f865d37ce362c27f182cf2a6d2f23f",
+    "bench/run.py": "1fb675da46f195c04dfd4eb817a0b3b01d0c0e1b0a474aca36775141fd3f3a89",
+    "bench/corpus.py": "1db4606204171c775b9dfc5ec229192c149d428512a5df8d2072c1bc168b3cf7",
+    "contribution_drafter.py": "2769fe7edf65b6f45c31ce5e0122e48d9ee75e500ee4822fc7aac8f891a0aee0",
+    "provider.py": "ed51276006bdb95601326b53fe04aeefd5e2331b197d6659434ca72c0174c850",
+    "prompt_guard.py": "c7e8ca62d904e193ce6caa8cb6f81b782142ec4f127ce37b78b9936bb1d0d5fe"
+  }
+}

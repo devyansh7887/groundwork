@@ -1,0 +1,77 @@
+{
+  "split": "heldout",
+  "cases": [
+    "mwaskom__seaborn-3187",
+    "pytest-dev__pytest-7432",
+    "sympy__sympy-12096",
+    "sphinx-doc__sphinx-8120",
+    "pydata__xarray-4695",
+    "pytest-dev__pytest-7490",
+    "sympy__sympy-12419",
+    "sphinx-doc__sphinx-8269",
+    "pydata__xarray-4966",
+    "pytest-dev__pytest-7521",
+    "sympy__sympy-12481",
+    "sphinx-doc__sphinx-8459",
+    "pydata__xarray-6461",
+    "pytest-dev__pytest-7571",
+    "sympy__sympy-12489",
+    "sphinx-doc__sphinx-8551",
+    "pydata__xarray-6599",
+    "pytest-dev__pytest-7982",
+    "sympy__sympy-13031",
+    "sphinx-doc__sphinx-8593",
+    "pydata__xarray-6721",
+    "pytest-dev__pytest-8399",
+    "sympy__sympy-13372",
+    "sphinx-doc__sphinx-8621",
+    "pydata__xarray-6744"
+  ],
+  "task_digest": "3fe75aa420f399eace34e6396cb7cc4cc25df297942781641352189504d52cbf",
+  "runtime": "b13638-cbe12fcef",
+  "platform": "arm64",
+  "python": "3.11.18",
+  "prompt": "source-ranges-v2",
+  "instructions_digest": "32e251f2d23e70ec9146dfc64fbda9506813f46d3905e8cd7421480f1dcaf3ce",
+  "settings": {
+    "context": 8192,
+    "output": 384,
+    "temperature": 0.0,
+    "seed": 872
+  },
+  "max_calls": 2,
+  "deadline_s": 70,
+  "max_tools": 8,
+  "models": {
+    "1.5b": {
+      "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+      "arms": [
+        "keyword",
+        "lexical",
+        "graph",
+        "hybrid"
+      ]
+    },
+    "7b": {
+      "sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+      "arms": [
+        "hybrid"
+      ]
+    }
+  },
+  "implementation": {
+    "bench/solve.py": "566d3efba3bbd4f9afd1b52ed7b43e5517d6337ae0bcd94fb9c8c2644a183124",
+    "bench/phase2.py": "6186a6f4fb52158ef648157d05b156a9f31560bf0bc5615d99950c3ef3679eb7",
+    "bench/corpus.py": "1db4606204171c775b9dfc5ec229192c149d428512a5df8d2072c1bc168b3cf7",
+    "cartographer.py": "576c072f451f25d265832469624ae1f78cd104733f8bf42afd797b0b293c9197",
+    "contribution_drafter.py": "c5aade967a7645163d7f43e7cabe9a05f7bda4e8402ec86a135e748b75fa0625",
+    "edit_checks.py": "1f62eea8028b89acfa151a5d3b4807b51518e0c7326c83c98033ce77e343bd2e",
+    "evidence.py": "1c9b67095e5169756d75be1804b6d22df2f865d37ce362c27f182cf2a6d2f23f",
+    "ingestor.py": "adfdc1ec213cce87c225a33d9c319904c5b771dfb97cb5941aa7c096aa61b450",
+    "prompt_guard.py": "a04fa81f91230b345833af1152bb106473aa135a3b02e000f1bd4ea524a707b4",
+    "provider.py": "36e239491b1faa4fa4e0f371088fa6e71de6b86db52190a10b5194db7c7e199c",
+    "retrieval.py": "1d142a3adb90d14dc4f4bab6d67be3eec5493e9d79f248a7138a793bb8a0ad32",
+    "solver.py": "aa90c71facec095b7e4ae97b63aeb31f8d1c22bc301e6f9b7186dc2f82a4a72c",
+    "structured_edits.py": "93f585426202d1acaa45cef08d1dd1aa3b71b1820cc83a991418477c19d8bd28"
+  }
+}

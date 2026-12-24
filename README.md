@@ -1,171 +1,121 @@
 # Groundwork
 
-**Groundwork** is a tool that reads a GitHub repository and automatically generates a working code patch for open issues — with a cited explanation of which files to change and why.
-Unlike typical AI assistants that guess how code works based on generic patterns or LLM hallucinations, Groundwork parses a repository into a strict Abstract Syntax Tree (AST) using `tree-sitter`. It then uses a **ReAct Agentic Loop** to actively explore, cross-reference, and verify the architecture before answering questions or drafting code patches.
+Groundwork helps developers trace a GitHub issue to the code that needs changing. It ranks files at a pinned commit, shows exact source lines and can draft a Python patch for review.
 
-## Why Groundwork?
+[**Explore the verified repair**](https://thegroundwork.vercel.app/) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
 
-When joining a new codebase, the hardest part isn't reading the syntax—it's understanding the architecture:
-- Where is the entry point?
-- What files are most central (have the highest "blast radius")?
-- Where do the boundaries of domains lie?
+On 30 historical issues across six Python projects, Groundwork ranked a file changed by the accepted fix in the **top three 24 times (80% Recall@3)**. The larger model produced patches that applied on **13/30 issues**, up from **3/30**. Independent tests confirmed **two repairs** in that comparison.
 
-Groundwork answers these questions via a **Grounded Verification Loop** and an **Agentic Drafter**.
+![Groundwork showing the recorded xarray repair, source evidence and verification results](frontend/evidence/desktop-portfolio.png)
 
-## System Architecture
+The public demo replays recorded runs. It needs no API keys, backend or running model. [Mobile view](frontend/evidence/mobile-portfolio.png) · [Model comparison](frontend/evidence/desktop-model-results.png)
+
+## Walk through a verified repair
+
+1. **Reproduce the bug.** In [xarray #4627](https://github.com/pydata/xarray/issues/4627), changing attributes on a merged dataset also changed the first input. The original revision passed 32 of 33 selected tests.
+2. **Inspect the source.** The override branch in [`merge_attrs` at line 504](https://github.com/pydata/xarray/blob/a41edc7bf5302f2ea327943c0c48c532b12009bc/xarray/core/merge.py#L504) returned the first input’s dictionary directly. Qwen2.5-Coder 7B proposed returning a shallow copy. Open the demo to inspect and download the diff.
+3. **Check the outcome.** The accepted fix and the generated patch each passed **33/33** in separate Linux guests. The [test records](docs/phase2/runtime.md) cover the reported regression and 32 existing checks. Full-suite compatibility remains untested.
+
+## Architecture and agent workflow
 
 ```mermaid
-graph TD
-    classDef frontend fill:#0d1117,stroke:#58a6ff,stroke-width:2px,color:#c9d1d9
-    classDef backend fill:#0d1117,stroke:#3fb950,stroke-width:2px,color:#c9d1d9
-    classDef agent fill:#0d1117,stroke:#a371f7,stroke-width:2px,color:#c9d1d9
-    classDef ext fill:#161b22,stroke:#30363d,stroke-width:1px,color:#8b949e
-    
-    subgraph Frontend [Next.js Client]
-        UI[React UI]:::frontend
-        SSE[SSE Stream Receiver]:::frontend
-    end
-    
-    subgraph Backend [FastAPI Server]
-        API[API Endpoints]:::backend
-        Parser[Tree-sitter AST Parser]:::backend
-        Cache[Local Cache]:::backend
-    end
-    
-    subgraph ReActLoop [Agentic Subsystem]
-        LLM[Mixtral 8x7B LLM]:::agent
-        Tools{Agent Tools}:::agent
-        Search[search_codebase]:::agent
-        Read[read_file]:::agent
-    end
-    
-    GH[(GitHub API)]:::ext
-    
-    UI -- "1. POST /api/analyze" --> API
-    API -- "2. Fetch source" --> GH
-    GH -- "3. Downloaded files" --> Parser
-    Parser -- "4. Dependency Graph" --> Cache
-    API -- "5. Invoke Drafter" --> LLM
-    
-    LLM -- "6. Request context" --> Tools
-    Tools --> Search & Read
-    Search & Read -- "7. Return context" --> LLM
-    
-    LLM -. "8. Stream agent thoughts" .-> SSE
-    SSE -. "9. Real-time UI updates" .-> UI
+flowchart LR
+  I[Public issue and commit] --> S[Bounded source sample]
+  S --> R[Rank files and verify excerpts]
+  R --> W[Local workbench]
+  R --> D[Optional Python draft]
+  D --> G[Static checks and Git apply]
+  G --> W
+  G -. Reviewed benchmark patches .-> V[Offline Linux test runner]
+  V --> P[Recorded results in static portfolio]
 ```
 
-## Groundwork vs. Alternatives
+- **Find evidence.** The [sampler](backend/ingestor.py) reads up to 128 files and 4 MiB. [Hybrid retrieval](backend/retrieval.py) uses issue terms, symbols, traceback locations, test hints and static code relationships. Each [citation](backend/evidence.py) must match the source bytes and line range at the pinned revision.
+- **Draft an edit.** The [structured solver](backend/contribution_drafter.py) starts with up to three numbered Python excerpts. It can make one correction. Local checks validate edit anchors, construct the diff and verify the bytes Git would produce. The workbench never executes target code or submits changes.
+- **Verify independently.** The [offline evaluator](docs/phase2/runtime.md) keeps reference fixes and evaluator tests away from the model. It requires the original to reproduce the failure, the accepted fix to pass, and the candidate to pass every selected regression and preservation test. Missing or skipped tests can leave the outcome unknown.
 
-| Feature | Groundwork | Sweep | Copilot Workspace |
-|---------|------------|-------|-------------------|
-| **API Key Required** | Yes (Bring your own) | No (SaaS) | No (SaaS) |
-| **Server-Side PRs** | **No** (Read-only + patch) | Yes | Yes |
-| **Explains Reasoning** | **Yes** (Detailed citations) | Sometimes | Sometimes |
-| **Open Source** | **Yes** | No | No |
-| **Agentic Loop** | **Yes** (ReAct) | Yes | No (Linear generation) |
+**Stack** · Next.js, React and TypeScript for the UI · Python, FastAPI and SQLite for the local API · Python AST and Tree-sitter for source analysis · llama.cpp for local inference · OpenTelemetry for traces · pytest and Playwright for tests.
 
-## Core Features
+## Benchmark results
 
-- **Agentic Contribution Drafter (ReAct Loop):** Groundwork doesn't just guess a patch in one shot. It uses a custom `ReAct` loop with `search_codebase` and `read_file` tools. If an issue mentions an obscure architecture pattern (e.g. "disconnected backends"), the agent searches the codebase, reads the implementations, and iterates until it understands the architecture perfectly. *Then* it generates the `.patch`.
-- **Maintainer-Safe Autonomy:** Groundwork automates the worst parts of OSS contribution (finding the files, writing the patch, and using the GitHub API to fork and branch the repo on your account). However, **it intentionally stops before creating the Pull Request**. The user must apply the patch and run tests locally. This deliberate architectural choice prevents AI spam and respects maintainer boundaries.
-- **Static Analysis Cartography:** Uses deterministic ASTs to map files, imports, and call graphs without hallucination risks.
-- **Grounded Q&A:** Answers natural language questions, badging each answer with its verifiable status and citation.
+### Finding the right file
 
-## Performance Metrics
+The [retrieval audit](docs/phase2/retrieval-audit.json) covers **420 assignments** across seven retrieval methods, 30 development issues and 30 additional [SWE-bench Verified issues](docs/phase2/heldout.md). Results below use only the additional 30. A hit means at least one file changed by the accepted patch appeared within the rank cutoff.
 
-| Metric | Typical Result (200-file repo) |
-|--------|--------------------------------|
-| **AST Parsing (Full Repo)** | ~2.5s |
-| **Cartography & Dependency Mapping** | ~4.0s |
-| **End-to-End Analysis (Cold Start)** | ~45s |
-| **End-to-End Analysis (Cache Hit)** | ~1s |
-| **Drafting a Patch (ReAct Loop)** | ~25s (2-4 iterations) |
+| Method | Target in sample | Ranked first | Top three |
+|---|---:|---:|---:|
+| Keyword baseline | 27/30 | 5/30 | 9/30 |
+| Lexical | 27/30 | 14/30 | 22/30 |
+| Graph | 27/30 | 14/30 | 22/30 |
+| Hybrid | 28/30 | 22/30 | 24/30 |
 
-## Language Support — Two Tiers
+The [paired interval](docs/phase2/retrieval-heldout.report.json) for hybrid’s top-three improvement over lexical includes zero. Finding the right lines remains harder. After correcting stale diff coordinates, the [source audit](docs/phase2/localization.md) found only **8 of 113 changed pre-fix lines** in the top three excerpts.
 
-| Tier | Languages | Capability |
-|------|-----------|------------|
-| **Full AST** (tree-sitter) | Python, JavaScript, TypeScript | Dependency graph, call graph, entry points, function-level nodes |
-| **Import-only** (regex) | Java, Kotlin, Go, Rust, C/C++, Ruby, PHP, Swift, C#, Shell | Top-level import statements only; no call graph |
+### Comparing local models
 
-## Grounded Accuracy Benchmark
+Both models received the same issues, cached inputs and two-call limit. The **60 assignments** include a continuation after inspecting retrieval results and the first five pairs. This was an exploratory comparison on a known cohort.
 
-Groundwork is evaluated against hand-written ground truth files using a two-tier matching system (deterministic keyword + file-citation matching, falling back to a Groq `llama-3.1-8b-instant` judge for ambiguous cases).
+| Qwen2.5-Coder | Applicable patches | Verified | Regression still failed | Unknown | Median time per issue |
+|---|---:|---:|---:|---:|---:|
+| 1.5B | 3/30 (10%) | 0 | 1 | 2 | 3.74 s |
+| 7B | 13/30 (43.3%) | 2 | 4 | 7 | 12.42 s |
 
-We benchmark the AST Cartography and Verification pipeline across **7 of the most popular open-source repositories**:
+The three outcome columns partition the applicable patches. The other 44 assignments produced no applicable patch. Both runs incurred **$0 in API fees**. Hardware and electricity costs were unmeasured. [Protocol, timings and token counts](docs/phase2/continuation/README.md)
 
-| Repository | Facts | Coverage | Precision |
-|------------|-------|----------|-----------|
-| [encode/starlette](https://github.com/encode/starlette) | 5 | **100%** | **100%** |
-| [pallets/click](https://github.com/pallets/click) | 4 | **100%** | **100%** |
-| [lukeed/kleur](https://github.com/lukeed/kleur) | 3 | **100%** | **100%** |
-| [psf/requests](https://github.com/psf/requests) | 3 | **100%** | **100%** |
-| [expressjs/express](https://github.com/expressjs/express) | 4 | **100%** | **100%** |
-| [axios/axios](https://github.com/axios/axios) | 3 | **100%** | **100%** |
-| [chalk/chalk](https://github.com/chalk/chalk) | 2 | **100%** | **100%** |
+- **Verified.** The 7B patches for xarray and [SymPy #12092](https://github.com/sympy/sympy/issues/12092) passed 33/33 and 44/44 checks. A separate historical 1.5B patch for [pytest #6189](https://github.com/pytest-dev/pytest/issues/6189) passed 73/73. That third repair is outside the paired comparison.
+- **Applied but failed.** On [Sphinx #8452](https://github.com/sphinx-doc/sphinx/issues/8452), the 7B patch preserved all 17 existing tests but failed the regression. The accepted fix passed all 18.
+- **Unresolved.** For xarray PR 6461, controls skipped 89 tests. The 7B candidate also failed test collection. Neither model received a valid functional verdict.
 
-> Ground truth files are in [`backend/ground_truths/`](backend/ground_truths/). Run `python eval.py` to reproduce.
+## Run locally
 
-## Responsible AI & Prompt Injection
+Use Git, Make, Node.js 24, npm 11 and Python 3.11. Run commands from the repository root.
 
-- **Read-Only Agent:** Groundwork's backend reads files and searches the codebase, but NEVER runs the user's code, avoiding sandbox escapes.
-- **Zero Server-Side PRs:** As mentioned, we never open PRs on behalf of the user. PR creation is always a prefilled GitHub URL opened in your browser — you make the final click.
-- **Verification First:** By forcing the LLM to provide file paths and independently verifying those paths with regex and graph lookups, we drastically reduce the surface area for hallucinations and injection attacks attempting to misdirect architectural truths.
-
-## Local Setup
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/devyansh7887/groundwork.git
-   cd groundwork
-   ```
-
-2. **Backend Setup**
-   ```bash
-   cd backend
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   
-   # Set API Keys in .env
-   # GEMINI_API_KEY=...
-   # GROQ_API_KEY=...
-   # GITHUB_TOKEN=...
-   
-   uvicorn main:app --reload
-   ```
-
-3. **Frontend Setup**
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-4. Open `http://localhost:3000` and start exploring codebases!
-
-## Use as MCP Server
-
-Groundwork can be run as a local Model Context Protocol (MCP) server, allowing AI assistants like Claude Desktop and Cursor to use its grounded architecture analysis tools directly.
-
-### Claude Desktop Configuration
-
-Add the following to your `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "groundwork": {
-      "command": "python",
-      "args": ["mcp_server.py"],
-      "cwd": "/absolute/path/to/GROUNDWORK/backend",
-      "env": {
-        "GEMINI_API_KEY": "your_key",
-        "GROQ_API_KEY": "your_key",
-        "GITHUB_TOKEN": "your_token"
-      }
-    }
-  }
-}
+```sh
+(cd frontend && npm ci && npm run build:portfolio && npm run preview:portfolio)
 ```
+
+Open the [static portfolio](http://127.0.0.1:3192/). For the interactive [workbench](http://127.0.0.1:3001/), run `make demo` and choose **Open example**. The Click example uses a hand-authored patch.
+
+To analyze public repositories, start the local API in a second terminal. GitHub may rate-limit anonymous requests.
+
+```sh
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r backend/requirements.txt -r backend/bench/requirements.txt
+make api
+```
+
+Drafting is off by default. JavaScript and TypeScript support source review only. See [local model setup](docs/phase2/models/README.md), [configuration](backend/.env.template) and [operations](docs/phase2/operations.md).
+
+## Reproduce the checks
+
+With the dependencies installed and the virtual environment active, verify the saved outcomes and regenerate the paired report without inference. A matching report produces no diff.
+
+```sh
+(cd backend && python -B -m bench.outcomes)
+python -IB docs/phase2/continuation/report.py | diff -u docs/phase2/continuation/results.json -
+```
+
+Run `make check` with Chrome on macOS or install Chromium on Linux first with `(cd frontend && npx playwright install --with-deps chromium)`. The [recorded clean run](docs/phase2/release.md) passed **375 tests** across 317 backend, 44 workbench and 14 static portfolio cases. Workbench browser tests use controlled API responses.
+
+For the retrieval audit, populate both cohorts before checking the saved assignments. The first two commands download missing pinned public data.
+
+```sh
+make evaluate
+(cd backend && python -B -m bench.phase2 --fetch)
+(cd backend && python -B -m bench.phase2_audit)
+```
+
+See the [retrieval protocol](docs/phase2/retrieval.md) and [historical baseline](docs/benchmark/README.md). Full VM replay requires private draft files, cached inputs and Apple Silicon. The public checkout supports inspection of the saved outcomes.
+
+## Limitations and next steps
+
+The small public sample cannot establish performance on unseen repositories or developer time saved. Priorities are to improve within-file selection, reduce repeated rejected edits, reproduce incomplete test environments and evaluate on untouched issues. A [developer study](docs/phase2/usability.md) remains pending.
+
+## Licensing
+
+This repository does not include a project-wide license. The bundled source excerpts retain their respective [xarray](frontend/public/xarray-license.txt), [pytest](frontend/public/pytest-license.txt) and [Click](frontend/public/click-license.txt) license notices.
+
+## Static releases
+
+Git deployments are disabled in `frontend/vercel.json`. Use the `frontend` root, Other framework, `npm ci`, `npm run build:portfolio` and `portfolio/out`. Verify a preview before promoting it in Vercel. To roll back, open **groundwork_app → Deployments**, select the last known good production deployment, choose **Instant Rollback** and recheck the public URL. The backend is outside this release.

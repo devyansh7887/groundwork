@@ -1,0 +1,25 @@
+> groundwork-web@1.0.0 lint
+> eslint . --max-warnings 0
+> groundwork-web@1.0.0 typecheck
+> tsc --noEmit
+> groundwork-web@1.0.0 build
+> next build
+✓ Compiled successfully in 222ms
+> groundwork-web@1.0.0 build:portfolio
+> next build portfolio && node scripts/export-portfolio.mjs
+✓ Compiled successfully in 172ms
+Inspected 42 export entries. No workbench endpoints.
+> groundwork-web@1.0.0 test:portfolio
+> npm run evidence:check && playwright test -c playwright.portfolio.ts
+> groundwork-web@1.0.0 evidence:check
+> node scripts/benchmark.mjs
+Checked 90 rankings, 12 applying drafts, the live replay and 210 held-out rankings.
+desktop cold static diff through keyboard source (ms) 208
+mobile cold static diff through keyboard source (ms) 122
+  10 passed (8.5s)
+> groundwork-web@1.0.0 test:e2e
+> playwright test
+  44 passed (22.8s)
+> node scripts/live-smoke.mjs
+1440 2247b35ea1c47c727d7a06e51fa280e12a863ff6 Cache miss · hybrid 8371 ms pinned source, lookup and reload OK
+390 2247b35ea1c47c727d7a06e51fa280e12a863ff6 Cache hit · hybrid 854 ms pinned source, lookup and reload OK

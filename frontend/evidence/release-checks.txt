@@ -1,0 +1,94 @@
+Python 3.11.18
+v24.24.0
+11.6.2
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.003s
+
+OK
+cd backend && python -m pip check && python -m ruff check . && python -B -m pytest tests -q --tb=short
+No broken requirements found.
+All checks passed!
+........................................................................ [ 37%]
+........................................................................ [ 74%]
+..................................................                       [100%]
+194 passed in 1.80s
+cd frontend && npm run lint && npm run typecheck && npm run build && npm run test:e2e
+
+> groundwork-web@1.0.0 lint
+> eslint . --max-warnings 0
+
+
+> groundwork-web@1.0.0 typecheck
+> tsc --noEmit
+
+
+> groundwork-web@1.0.0 build
+> next build
+
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.ts took 54ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 370ms
+  Running TypeScript ...
+  Finished TypeScript in 1386ms ...
+  Collecting page data using 4 workers ...
+  Generating static pages using 4 workers (0/3) ...
+✓ Generating static pages using 4 workers (3/3) in 71ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+
+○  (Static)  prerendered as static content
+
+
+> groundwork-web@1.0.0 test:e2e
+> playwright test
+
+
+Running 34 tests using 1 worker
+
+desktop interactive example after Enter (ms) 7
+  ✓   1 [desktop] › e2e/review.spec.ts:68:1 › offline example, provenance, navigation, keyboard, contrast and download (1.5s)
+  ✓   2 [desktop] › e2e/review.spec.ts:118:1 › issue stream, exact follow-ups, draft, source lookup, refresh and restart (801ms)
+  ✓   3 [desktop] › e2e/review.spec.ts:155:1 › reject credentials, invalid SHA and issue number before any request (434ms)
+  ✓   4 [desktop] › e2e/review.spec.ts:172:1 › partial repository analysis, unavailable model and no source (525ms)
+  ✓   5 [desktop] › e2e/review.spec.ts:195:3 › service error 429 with retry (469ms)
+  ✓   6 [desktop] › e2e/review.spec.ts:195:3 › service error 503 with retry (398ms)
+  ✓   7 [desktop] › e2e/review.spec.ts:195:3 › service error 504 with retry (386ms)
+  ✓   8 [desktop] › e2e/review.spec.ts:195:3 › service error 410 with retry (439ms)
+  ✓   9 [desktop] › e2e/review.spec.ts:206:1 › unexpected end of stream (486ms)
+  ✓  10 [desktop] › e2e/review.spec.ts:212:1 › cancel slow connection and ignore a late success (496ms)
+desktop navigation through usable offline diff (ms) 304
+  ✓  11 [desktop] › e2e/review.spec.ts:227:1 › cold navigation to the offline diff (474ms)
+  ✓  12 [desktop] › e2e/review.spec.ts:237:1 › rejected draft preserves citations and the first failure (582ms)
+  ✓  13 [desktop] › e2e/review.spec.ts:259:1 › TypeScript results explain the source-only scope (417ms)
+  ✓  14 [desktop] › e2e/review.spec.ts:270:1 › reject a result from a different repository (348ms)
+  ✓  15 [desktop] › e2e/review.spec.ts:279:1 › stale excerpt rejected, manual example recovers without leaking the failure (422ms)
+  ✓  16 [desktop] › e2e/review.spec.ts:292:1 › live excerpts always require an explicit matching revision (399ms)
+  ✓  17 [desktop] › e2e/review.spec.ts:299:1 › refresh refuses a different issue and keeps the previous source (528ms)
+mobile interactive example after Enter (ms) 11
+  ✓  18 [mobile] › e2e/review.spec.ts:68:1 › offline example, provenance, navigation, keyboard, contrast and download (2.1s)
+  ✓  19 [mobile] › e2e/review.spec.ts:118:1 › issue stream, exact follow-ups, draft, source lookup, refresh and restart (875ms)
+  ✓  20 [mobile] › e2e/review.spec.ts:155:1 › reject credentials, invalid SHA and issue number before any request (370ms)
+  ✓  21 [mobile] › e2e/review.spec.ts:172:1 › partial repository analysis, unavailable model and no source (440ms)
+  ✓  22 [mobile] › e2e/review.spec.ts:195:3 › service error 429 with retry (500ms)
+  ✓  23 [mobile] › e2e/review.spec.ts:195:3 › service error 503 with retry (509ms)
+  ✓  24 [mobile] › e2e/review.spec.ts:195:3 › service error 504 with retry (373ms)
+  ✓  25 [mobile] › e2e/review.spec.ts:195:3 › service error 410 with retry (351ms)
+  ✓  26 [mobile] › e2e/review.spec.ts:206:1 › unexpected end of stream (360ms)
+  ✓  27 [mobile] › e2e/review.spec.ts:212:1 › cancel slow connection and ignore a late success (373ms)
+mobile navigation through usable offline diff (ms) 314
+  ✓  28 [mobile] › e2e/review.spec.ts:227:1 › cold navigation to the offline diff (467ms)
+  ✓  29 [mobile] › e2e/review.spec.ts:237:1 › rejected draft preserves citations and the first failure (687ms)
+  ✓  30 [mobile] › e2e/review.spec.ts:259:1 › TypeScript results explain the source-only scope (523ms)
+  ✓  31 [mobile] › e2e/review.spec.ts:270:1 › reject a result from a different repository (447ms)
+  ✓  32 [mobile] › e2e/review.spec.ts:279:1 › stale excerpt rejected, manual example recovers without leaking the failure (569ms)
+  ✓  33 [mobile] › e2e/review.spec.ts:292:1 › live excerpts always require an explicit matching revision (536ms)
+  ✓  34 [mobile] › e2e/review.spec.ts:299:1 › refresh refuses a different issue and keeps the previous source (457ms)
+
+  34 passed (21.0s)

@@ -3,7 +3,9 @@ tests/test_cartographer.py — pytest version of the old script-style test.
 Run with: pytest backend/tests/ -v
 """
 import time
+
 import pytest
+
 from cartographer import Cartographer
 
 

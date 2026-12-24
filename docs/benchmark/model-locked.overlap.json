@@ -1,0 +1,181 @@
+{
+  "summary": {
+    "baseline": {
+      "assigned": 30,
+      "first_applied": 3,
+      "repaired_applied": 0,
+      "applied_assignments": 3,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "syntax": 7,
+        "incomplete_or_abstained": 9,
+        "anchor": 4,
+        "identifier": 3,
+        "no_change": 4
+      },
+      "applied_on_accepted_line": 0
+    },
+    "groundwork": {
+      "assigned": 30,
+      "first_applied": 4,
+      "repaired_applied": 1,
+      "applied_assignments": 5,
+      "applied_on_accepted_path": 4,
+      "failed_proposals": {
+        "incomplete_or_abstained": 15,
+        "identifier": 3,
+        "syntax": 12,
+        "anchor": 13,
+        "no_change": 8
+      },
+      "applied_on_accepted_line": 0
+    },
+    "no_graph": {
+      "assigned": 30,
+      "first_applied": 4,
+      "repaired_applied": 1,
+      "applied_assignments": 5,
+      "applied_on_accepted_path": 4,
+      "failed_proposals": {
+        "incomplete_or_abstained": 26,
+        "syntax": 10,
+        "anchor": 6,
+        "identifier": 2,
+        "no_change": 7
+      },
+      "applied_on_accepted_line": 0
+    }
+  },
+  "checks": [
+    {
+      "case": "pylint-dev__pylint-6386",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "22d8017d95c616d2a8aa366c7c848e7df2917c9435b19f392c463c63fb193e4e",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "psf__requests-1921",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "b923c377877deb625781c564ac945a0d3cab6f7eb7002311640b29321bfbe6fd",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "psf__requests-1921",
+      "arm": "no_graph",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "b923c377877deb625781c564ac945a0d3cab6f7eb7002311640b29321bfbe6fd",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "sphinx-doc__sphinx-7462",
+      "arm": "baseline",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "8682f79e664a0f6a552b5bdd534294377fadab0149aa4472a57886e5e542074d",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "psf__requests-2317",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "6bfe96ad3f2140aaf15bd3be305b302026a4bdbabece54cd161388c15a624926",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "psf__requests-2317",
+      "arm": "no_graph",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "6bfe96ad3f2140aaf15bd3be305b302026a4bdbabece54cd161388c15a624926",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "pylint-dev__pylint-6903",
+      "arm": "baseline",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "7f5927d9714097817871eda806fa400f13ba9459ab89823c074ffe799ef122d6",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4075",
+      "arm": "baseline",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "511c4a7b81550f64523ba6941e8002f0da3bcd103330d21f48488d1953367d21",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4075",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "7ef5300834f51d1bcea5e48289ade164ef70e2be7bd970ffbb2af1aa71ade910",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4075",
+      "arm": "no_graph",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "7ef5300834f51d1bcea5e48289ade164ef70e2be7bd970ffbb2af1aa71ade910",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4094",
+      "arm": "no_graph",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "fe8e55244a9948fb24c2e1e301f40c4deaa115868d5cf0eda967548c823a8a6d",
+      "applies": true,
+      "accepted_path": false,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4356",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 2,
+      "patch": "0476fd39596640b0a21d5d46547ce02165ed19e4a58152d74d047393b5b72eed",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    },
+    {
+      "case": "pydata__xarray-4356",
+      "arm": "no_graph",
+      "repeat": 0,
+      "attempt": 2,
+      "patch": "0476fd39596640b0a21d5d46547ce02165ed19e4a58152d74d047393b5b72eed",
+      "applies": true,
+      "accepted_path": true,
+      "accepted_line": false
+    }
+  ]
+}

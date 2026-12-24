@@ -1,308 +1,298 @@
+"""Read a bounded public GitHub snapshot. No checkout, branch-based reads or redirects."""
+
+import asyncio
+import hashlib
+import json
+import re
+from collections import Counter
+from urllib.parse import quote
+
 import httpx
-import logging
-from typing import List, Dict, Any, Optional
-from config import GITHUB_TOKEN, MAX_FILES, MAX_LOC, SUPPORTED_LANGUAGES, LANGUAGE_EXTENSIONS, DEFAULT_BRANCH_ONLY, PUBLIC_REPOS_ONLY, SMART_SAMPLE_TARGET
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+URL = re.compile(
+    r"https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)/"
+    r"([a-zA-Z0-9_.-]{1,100})(?:/issues/([1-9][0-9]{0,9}))?/?"
+)
+SHA = re.compile(r"[0-9a-f]{40}")
+SKIP = {
+    "node_modules",
+    "build",
+    "dist",
+    "venv",
+    "vendor",
+    "out",
+    "target",
+    "__pycache__",
+    "third_party",
+}
+EXT = (".py", ".js", ".jsx", ".tsx", ".ts", ".mjs", ".cjs")
+MAX_FILE = 128 * 1024
+INDEX_FILE = 256 * 1024  # Cartographer's upper bound, still within the 4 MiB total.
 
-class RepoScopeError(Exception):
-    pass
+
+class Problem(Exception):
+    """Only developer-authored messages may reach the API."""
+
+    def __init__(self, message: str, code: int = 422):
+        super().__init__(message)
+        self.code = code
+
+
+def parse_url(url: str) -> tuple[str, int | None]:
+    m = URL.fullmatch(url)
+    if not m or not m[2].strip(".") or m[2].endswith(".git") or "--" in m[1]:
+        raise ValueError("Expected a public GitHub repository or issue URL.")
+    return f"{m[1]}/{m[2]}".lower(), int(m[3]) if m[3] else None
+
+
+def safe_path(path: str) -> bool:
+    return bool(
+        re.fullmatch(r"[a-zA-Z0-9_@+.-][a-zA-Z0-9_@+./-]{0,239}", path)
+        and all(
+            p
+            and not p.startswith((".", "-"))
+            and not p.endswith(".")
+            and p.lower() not in SKIP
+            for p in path.split("/")
+        )
+    )
+
+
+def auxiliary(path: str) -> bool:
+    """Defer test fixtures, benchmarks and examples unless explicitly referenced."""
+    return bool(
+        re.search(
+            r"(^|/)(tests?|testing|testing_utilities|doc[s]?|examples?|benchmarks?|asv_bench|scripts?|fixtures|ci)/"
+            r"|(^|/)(conftest\.py|test_|.*_test\.py)|\.(?:test|spec)\.[jt]sx?$",
+            path.lower(),
+        )
+    )
+
+
+def select(sizes: dict[str, int], query: str, *, improved: bool = False) -> list[str]:
+    """Historical path sampling or production-first selection within the same byte budget."""
+    if improved:
+        query = query[:16000]
+    hints = set(re.findall(r"[a-z0-9]{3,}", query.lower()))
+    title = set(re.findall(r"[a-z0-9]{3,}", query.split("\n", 1)[0].lower()))
+    mentions = set(
+        re.findall(r"[\w@+.-]{1,240}\.(?:py|tsx?|jsx?|[mc]js)\b", query.lower())
+    )
+
+    def priority(path: str) -> tuple:
+        parts = set(re.findall(r"[a-z0-9]{3,}", path.lower()))
+        if improved:
+            base = path.rsplit("/", 1)[-1].lower()
+            name = set(re.findall(r"[a-z0-9]{3,}", base))
+            matched = len(parts & hints) + 3 * len(title & name) + len(hints & name)
+            return (
+                base not in mentions,
+                auxiliary(path),
+                -matched,
+                -min(sizes[path], 32 << 10),
+                path.count("/"),
+                path,
+            )
+        tests = "tests" in parts or "test" in parts
+        return (-len(hints & parts), tests, path.count("/"), path)
+
+    remaining = 4 * 1024 * 1024
+    chosen = []
+    for path in sorted(sizes, key=priority):
+        if (
+            path.endswith(EXT)
+            and not path.endswith((".min.js", ".d.ts"))
+            and safe_path(path)
+            and 0 < sizes[path] <= min(INDEX_FILE if improved else MAX_FILE, remaining)
+        ):
+            chosen.append(path)
+            remaining -= sizes[path]
+            if len(chosen) == 128:
+                break
+    return chosen
+
 
 class Ingestor:
-    def __init__(self, session_token: Optional[str] = None):
-        self.session_token = session_token
-        self.client = httpx.AsyncClient(follow_redirects=True, timeout=30.0)
-        
-    async def _fetch(self, url: str) -> httpx.Response:
-        from key_pool import key_pool
-        import time
-        max_retries = 6
-        for attempt in range(max_retries):
-            token = self.session_token or key_pool.get_best_key()
-            headers = {
-                "Accept": "application/vnd.github.v3+json",
-                "User-Agent": "Groundwork-Agent"
-            }
-            if token:
-                headers["Authorization"] = f"Bearer {token}"
-                
-            response = await self.client.get(url, headers=headers)
-            
-            remaining = int(response.headers.get("x-ratelimit-remaining", -1))
-            reset_time = int(response.headers.get("x-ratelimit-reset", 0))
-            
-            if token and not self.session_token and remaining != -1:
-                key_pool.update_key_status(token, remaining, reset_time)
-            
-            if response.status_code in [403, 429] and remaining == 0:
-                if self.session_token:
-                    raise RepoScopeError("Your provided GitHub token has exceeded its rate limit.")
-                logger.warning(f"Rate limit hit. Rotating key...")
-                continue
-                
-            return response
-            
-        raise RepoScopeError("All GitHub tokens have exhausted their rate limits.")
-        
-    async def close(self):
+    def __init__(self, transport: httpx.AsyncBaseTransport | None = None):
+        self.client = httpx.AsyncClient(
+            transport=transport,
+            timeout=12,
+            follow_redirects=False,
+            headers={
+                "User-Agent": "Groundwork-read-only",
+                "Accept-Encoding": "identity",
+            },
+        )
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
         await self.client.aclose()
 
-    def parse_github_url(self, url: str) -> tuple[str, str]:
-        """Extracts owner and repo from a GitHub URL."""
-        url = url.rstrip('/')
-        parts = url.split('/')
-        if "github.com" not in parts or len(parts) < 2:
-            raise ValueError("Invalid GitHub URL")
-        
-        # e.g. https://github.com/owner/repo
-        repo = parts[-1]
-        owner = parts[-2]
-        if repo.endswith(".git"):
-            repo = repo[:-4]
-        return owner, repo
+    async def read(self, url: str, cap: int) -> bytes:
+        for attempt in range(2):
+            try:
+                async with self.client.stream("GET", url) as res:
+                    if res.status_code in (403, 429):
+                        raise Problem(
+                            "GitHub refused access or rate limited this request. Try again later.",
+                            429,
+                        )
+                    if res.status_code == 404:
+                        raise Problem(
+                            "Public repository, issue or revision not found.", 404
+                        )
+                    if res.status_code != 200:
+                        if res.status_code < 500:
+                            raise Problem(
+                                "GitHub rejected the target. Check the canonical URL and revision."
+                            )
+                        raise Problem("GitHub is temporarily unavailable.", 503)
+                    data = bytearray()
+                    async for chunk in res.aiter_bytes(chunk_size=65536):
+                        if len(data) + len(chunk) > cap:
+                            raise Problem("GitHub response exceeds analysis limits.")
+                        data.extend(chunk)
+                    return bytes(data)
+            except httpx.TransportError as exc:
+                if attempt:
+                    raise Problem(
+                        "GitHub request timed out or lost connection. Retry the analysis.",
+                        504,
+                    ) from exc
+                await asyncio.sleep(0.3)
+        raise AssertionError("unreachable")
 
-    async def get_repo_metadata(self, owner: str, repo: str) -> Dict[str, Any]:
-        """Fetches repo metadata to check visibility and default branch."""
-        url = f"https://api.github.com/repos/{owner}/{repo}"
-        response = await self._fetch(url)
-        if response.status_code == 404:
-            raise RepoScopeError(f"Repository {owner}/{repo} not found or is private.")
-        response.raise_for_status()
-        data = response.json()
-        
-        if PUBLIC_REPOS_ONLY and data.get("private", True):
-            raise RepoScopeError("Only public repositories are supported.")
-        
-        return {
-            "default_branch": data.get("default_branch", "main"),
-            "visibility": data.get("visibility"),
-            "stargazers_count": data.get("stargazers_count", 0),
-            "description": data.get("description", ""),
-            "language": data.get("language", ""),
-            "forks_count": data.get("forks_count", 0),
-            "open_issues_count": data.get("open_issues_count", 0),
-        }
-
-    async def get_file_tree(self, owner: str, repo: str, branch: str) -> List[Dict[str, Any]]:
-        """Fetches the recursive file tree from GitHub."""
-        url = f"https://api.github.com/repos/{owner}/{repo}/git/trees/{branch}?recursive=1"
-        response = await self._fetch(url)
-        response.raise_for_status()
-        data = response.json()
-        
-        if data.get("truncated"):
-            logger.warning("GitHub API returned a truncated tree.")
-            
-        return data.get("tree", [])
-
-    def filter_tree(self, tree: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """
-        Filters the tree to only include supported languages and files.
-        Returns both the filtered list AND total counts for accurate stats reporting.
-        """
-        supported_exts = []
-        for exts in LANGUAGE_EXTENSIONS.values():
-            supported_exts.extend(exts)
-            
-        filtered_files = []
-        ignore_dirs = ["node_modules", "build", "dist", ".gradle", ".idea", "venv", "out", "target", "__pycache__", ".next"]
-        total_blobs = 0
-        excluded_by_dir = 0
-        excluded_by_size = 0
-        excluded_by_ext = 0
-        
-        for item in tree:
-            if item["type"] == "blob":
-                total_blobs += 1
-                path = item["path"]
-                size = item.get("size", 0)
-                
-                # Exclude common build and dependency directories
-                if any(f"/{d}/" in f"/{path}" or path.startswith(f"{d}/") for d in ignore_dirs):
-                    excluded_by_dir += 1
-                    continue
-                    
-                # Exclude massive files (> 200 KB) to prevent Render memory OOM
-                if size > 200 * 1024:
-                    excluded_by_size += 1
-                    continue
-                
-                if any(path.endswith(ext) for ext in supported_exts):
-                    filtered_files.append(item)
-                else:
-                    excluded_by_ext += 1
-                    
-        logger.info(
-            f"📁  Tree filter: {total_blobs} total blobs → "
-            f"{len(filtered_files)} code files in scope "
-            f"({excluded_by_dir} in build dirs, {excluded_by_size} oversized, {excluded_by_ext} unsupported ext)"
-        )
-        return {
-            "files": filtered_files,
-            "total_blobs": total_blobs,
-            "in_scope": len(filtered_files),
-            "excluded_by_dir": excluded_by_dir,
-            "excluded_by_size": excluded_by_size,
-            "excluded_by_ext": excluded_by_ext,
-        }
-
-    async def fetch_file_content(self, owner: str, repo: str, branch: str, file_path: str) -> str:
-        """Fetches raw file content."""
-        url = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{file_path}"
-        response = await self._fetch(url)
-        response.raise_for_status()
-        return response.text
-
-    def _smart_sample(self, files: List[Dict[str, Any]], target: int) -> List[Dict[str, Any]]:
-        """
-        Picks the most architecturally important files up to `target` count.
-
-        Priority tiers (highest to lowest):
-          Tier 1 — Named entry points: main.*, index.*, app.*, server.*, __init__.py
-                   at the repo root or package root. These define the public surface.
-          Tier 2 — Root-level files: anything at depth 0 or 1. Config, setup, core modules.
-          Tier 3 — Core non-test files, sorted by size descending.
-                   Larger files = more code = more architecturally significant.
-          Tier 4 — Test/fixture files, sorted by size descending.
-                   Included last to fill any remaining budget.
-
-        This gives a principled, repeatable sample — not random. The same repo
-        always produces the same sample, so cached results remain valid.
-        """
-        ENTRY_POINT_STEMS = {
-            'main', 'index', 'app', 'server', 'application', '__init__',
-            'manage', 'cli', 'run', 'wsgi', 'asgi', 'setup', 'configure',
-            'start', 'launch', 'entrypoint', 'entry', 'init', 'bootstrap',
-        }
-        TEST_INDICATORS = [
-            '/test/', '/tests/', '/spec/', '/specs/', '/__tests__/',
-            '_test.', '.test.', '_spec.', '.spec.', '/fixtures/', '/mocks/',
-        ]
-
-        tier1, tier2, tier3, tier4 = [], [], [], []
-
-        for f in files:
-            path = f['path']
-            path_lower = path.lower()
-            depth = path.count('/')
-            stem = path_lower.split('/')[-1].rsplit('.', 1)[0]  # filename without extension
-            size = f.get('size', 0)
-
-            is_test = any(ind in f'/{path_lower}' for ind in TEST_INDICATORS)
-            is_entry = stem in ENTRY_POINT_STEMS
-            is_shallow = depth <= 1  # root or one directory deep
-
-            if is_entry:
-                tier1.append((size, path, f))
-            elif is_shallow and not is_test:
-                tier2.append((size, path, f))
-            elif not is_test:
-                tier3.append((size, path, f))
-            else:
-                tier4.append((size, path, f))
-
-        # Sort each tier by size descending (larger = more important)
-        for tier in (tier1, tier2, tier3, tier4):
-            tier.sort(key=lambda x: x[0], reverse=True)
-
-        selected = []
-        seen = set()
-        for tier in (tier1, tier2, tier3, tier4):
-            for size, path, f in tier:
-                if len(selected) >= target:
-                    break
-                if path not in seen:
-                    selected.append(f)
-                    seen.add(path)
-            if len(selected) >= target:
-                break
-
-        logger.info(
-            f"🎯  Smart sampled {len(selected)}/{len(files)} files "
-            f"({len(tier1)} entry points, {len(tier2)} shallow core, "
-            f"{len(tier3)} deep core, {len(tier4)} test files in full set)"
-        )
-        return selected
-
-    async def ingest_repository(self, url: str) -> Dict[str, Any]:
-        """Main entry point to ingest and validate a repository."""
-        owner, repo = self.parse_github_url(url)
-        logger.info(f"📡  Reaching out to GitHub for {owner}/{repo}...")
-        
-        # 1. Get metadata
-        metadata = await self.get_repo_metadata(owner, repo)
-        branch = metadata["default_branch"]
-        logger.info(f"🌿  Found branch '{branch}' — scanning file tree...")
-        
-        # 2. Get tree
-        tree = await self.get_file_tree(owner, repo, branch)
-        
-        # 3. Filter tree — returns dict with counts for accurate stats
-        filter_result = self.filter_tree(tree)
-        in_scope_files = filter_result["files"]
-        original_file_count = len(in_scope_files)
-        
-        logger.info(f"📁  {original_file_count} source files in scope (out of {filter_result['total_blobs']} total blobs)")
-        
-        # 4. Absolute hard cap — repos with >1000 source files are data/asset repos,
-        #    not codebases. Smart sampling cannot meaningfully represent them.
-        if original_file_count > MAX_FILES:
-            raise RepoScopeError(
-                f"Repository has {original_file_count} source files — this looks like a data or "
-                f"monorepo rather than a single codebase (limit: {MAX_FILES}). "
-                f"Try analyzing a specific sub-package instead."
-            )
-        
-        # 5. Smart sampling — triggered when file count exceeds SMART_SAMPLE_TARGET.
-        #    We never silently drop files. Instead we rank by architectural importance
-        #    and surface this to the user via the 'sampled' flag in the response.
-        sampled = False
-        if original_file_count > SMART_SAMPLE_TARGET:
-            logger.info(
-                f"📊  {original_file_count} files exceeds target ({SMART_SAMPLE_TARGET}). "
-                f"Running smart sampler — prioritising entry points and core modules..."
-            )
-            in_scope_files = self._smart_sample(in_scope_files, SMART_SAMPLE_TARGET)
-            sampled = True
-            logger.info(f"✅  Smart sample complete — analysing {len(in_scope_files)} of {original_file_count} files")
-        else:
-            logger.info(f"📦  {original_file_count} files — fetching all contents...")
-        
-        return {
-            "owner": owner,
-            "repo": repo,
-            "branch": branch,
-            "files": in_scope_files,
-            "file_count": len(in_scope_files),
-            # Accurate stats — never lie about what we read
-            "total_blobs": filter_result["total_blobs"],
-            "in_scope_files": original_file_count,     # total BEFORE sampling
-            "analysed_files": len(in_scope_files),      # total AFTER sampling
-            "sampled": sampled,
-            "original_file_count": original_file_count,
-            "excluded_build_dirs": filter_result["excluded_by_dir"],
-            "excluded_oversized": filter_result["excluded_by_size"],
-            "repo_meta": metadata,
-        }
-
-    async def get_current_sha(self, owner: str, repo: str, branch: str) -> str:
-        """Fetches the current HEAD commit SHA for cache invalidation."""
-        url = f"https://api.github.com/repos/{owner}/{repo}/commits/{branch}"
-        response = await self._fetch(url)
-        response.raise_for_status()
-        return response.json().get("sha", "")[:12]  # short SHA is enough for cache key
-
-# For testing
-if __name__ == "__main__":
-    import asyncio
-    async def test():
-        ingestor = Ingestor()
+    async def api(self, repo: str, route: str = "") -> dict:
         try:
-            # Let's test with a small public repo
-            res = await ingestor.ingest_repository("https://github.com/encode/starlette")
-            print(f"Ingested {res['file_count']} files from {res['repo']}")
-        except Exception as e:
-            print(f"Error: {e}")
-            
-    asyncio.run(test())
+            obj = json.loads(
+                await self.read(
+                    f"https://api.github.com/repos/{repo}{route}", 12 * 1024**2
+                )
+            )
+            if isinstance(obj, dict):
+                return obj
+        except (ValueError, RecursionError):
+            pass
+        raise Problem("Invalid metadata from GitHub.", 502)
+
+    async def resolve(
+        self, repo: str, number: int | None, revision: str | None
+    ) -> tuple[str, str, dict | None]:
+        meta = await self.api(repo)
+        if (
+            meta.get("private") is not False
+            or meta.get("visibility") != "public"
+            or meta.get("full_name", "").lower() != repo
+        ):
+            raise Problem("Use the canonical URL of a public GitHub repository.")
+        ref = revision or meta.get("default_branch")
+        if not ref or ref in (".", "..") or (revision and not SHA.fullmatch(revision)):
+            raise Problem("Expected a full commit SHA or valid default branch.")
+        commit = await self.api(repo, "/commits/" + quote(ref, safe=""))
+        sha = commit.get("sha", "")
+        tree = commit.get("commit", {}).get("tree", {}).get("sha", "")
+        if (
+            not SHA.fullmatch(sha)
+            or not SHA.fullmatch(tree)
+            or (revision and revision != sha)
+        ):
+            raise Problem("GitHub returned an unexpected revision.", 502)
+        issue = None
+        if number:
+            raw = await self.api(repo, f"/issues/{number}")
+            if (
+                "pull_request" in raw
+                or raw.get("number") != number
+                or raw.get("repository_url", "").lower()
+                != f"https://api.github.com/repos/{repo}"
+            ):
+                raise Problem(
+                    "Expected a matching issue. Pull requests are unsupported."
+                )
+            issue = {
+                "number": number,
+                "title": raw["title"],
+                "body": raw.get("body") or "",
+            }
+        return sha, tree, issue
+
+    async def sources(
+        self, repo: str, sha: str, tree: str, query: str, *, improved: bool = False
+    ) -> tuple[dict[str, str], list[str], dict]:
+        manifest = await self.api(repo, f"/git/trees/{tree}?recursive=1")
+        if manifest.get("sha") != tree or not isinstance(manifest.get("tree"), list):
+            raise Problem("GitHub returned the wrong source tree.", 502)
+        blobs = {
+            row["path"]: row for row in manifest["tree"] if row.get("type") == "blob"
+        }
+        sizes = {
+            p: row["size"]
+            for p, row in blobs.items()
+            if row.get("mode") in ("100644", "100755")
+        }
+        paths = select(sizes, query, improved=improved)
+        max_file = INDEX_FILE if improved else MAX_FILE
+        warnings = []
+        if manifest.get("truncated"):
+            warnings.append("GitHub truncated this tree. Files may be missing.")
+        excluded = Counter()
+        for path in blobs.keys() - set(paths):
+            if not path.endswith(EXT):
+                excluded["other formats"] += 1
+            elif sizes.get(path, 0) > max_file:
+                excluded["oversize"] += 1
+            elif (
+                not safe_path(path)
+                or path not in sizes
+                or path.endswith((".min.js", ".d.ts"))
+            ):
+                excluded["excluded paths or links"] += 1
+            else:
+                excluded["empty or outside sample"] += 1
+
+        async def download(path: str) -> tuple[str, str | None]:
+            try:
+                raw = await self.read(
+                    f"https://raw.githubusercontent.com/{repo}/{sha}/{quote(path)}",
+                    max_file,
+                )
+                digest = hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+                if (
+                    digest != blobs[path]["sha"]
+                    or len(raw) != sizes[path]
+                    or b"\x00" in raw
+                ):
+                    return path, None
+                return path, raw.decode("utf-8")
+            except (UnicodeError, Problem) as exc:
+                if isinstance(exc, Problem) and exc.code == 429:
+                    raise
+                return path, None
+
+        files = {}
+        for offset in range(0, len(paths), 6):
+            batch = paths[offset : offset + 6]
+            results = await asyncio.gather(
+                *(download(p) for p in batch), return_exceptions=True
+            )
+            for result in results:
+                if isinstance(result, BaseException):
+                    raise result
+                path, text = result
+                if text:
+                    files[path] = text
+                else:
+                    warnings.append(
+                        f"Skipped {path} (unavailable, non-text or blob mismatch)."
+                    )
+        if not files:
+            raise Problem(
+                "No readable Python, JavaScript or TypeScript source at this revision."
+            )
+        if excluded["oversize"] or excluded["empty or outside sample"]:
+            warnings.append(
+                "Partial analysis. Some source files exceed the size or sample limit."
+            )
+        return files, warnings, dict(sorted(excluded.items()))

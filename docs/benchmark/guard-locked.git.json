@@ -1,0 +1,52 @@
+{
+  "summary": {
+    "baseline": {
+      "assigned": 30,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "syntax": 7,
+        "incomplete_or_abstained": 9,
+        "anchor": 4,
+        "identifier": 3,
+        "lost_statement": 2,
+        "no_change": 5
+      }
+    },
+    "groundwork": {
+      "assigned": 30,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "incomplete_or_abstained": 15,
+        "identifier": 3,
+        "no_change": 14,
+        "syntax": 12,
+        "anchor": 13,
+        "call_cycle": 2,
+        "lost_statement": 1
+      }
+    },
+    "no_graph": {
+      "assigned": 30,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "incomplete_or_abstained": 27,
+        "no_change": 12,
+        "syntax": 10,
+        "anchor": 6,
+        "call_cycle": 2,
+        "identifier": 2,
+        "lost_statement": 1
+      }
+    }
+  },
+  "checks": []
+}

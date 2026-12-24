@@ -1,0 +1,309 @@
+Source and test changes c152f98..e592d40. Each hunk gives old and new start,count. An omitted count means one. Generated data, images and documentation are excluded.
+
+.github/workflows/ci.yml
+-51,0 +52,2
+
+Makefile
+-21 +21
+
+backend/.env.template
+-12,0 +13,8
+
+backend/bench/load.py
+-0,0 +1,142
+
+backend/bench/localize.py
+-0,0 +1,223
+
+backend/bench/outcomes.py
+-0,0 +1,164
+
+backend/bench/phase2.py
+-0,0 +1,213
+
+backend/bench/phase2_audit.py
+-0,0 +1,150
+
+backend/bench/phase2_retrieval.py
+-0,0 +1,354
+
+backend/bench/solve.py
+-0,0 +1,327
+
+backend/cache_manager.py
+-17,0 +18
+-41,0 +43,12
+-47 +60
+-51,12 +64,29
+-72,5 +102,15
+-103 +143,11
+-112,3 +162,5
+-128 +180,2
+
+backend/contribution_drafter.py
+-1 +1
+-128,0 +129,4
+-140 +144
+-145 +149,10
+-148,3 +161,4
+-171 +185,7
+-203,0 +224,4
+
+backend/draft_review.py
+-0,0 +1,78
+
+backend/edit_checks.py
+-107 +107,7
+-138 +144
+-157,0 +164,40
+
+backend/http_limits.py
+-0,0 +1,89
+
+backend/ingestor.py
+-29,0 +30
+-60,2 +61,15
+-62,0 +77,4
+-65,0 +84,12
+-76 +106
+-192 +222
+-205 +235,2
+-213 +244
+-228 +259
+
+backend/localize.py
+-0,0 +1,73
+
+backend/main.py
+-20,0 +21
+-22,0 +24
+-24 +26
+-26,0 +29
+-33,0 +37
+-47 +51
+-76,0 +81,6
+-99,0 +110,14
+-120,0 +145
+-122,0 +148
+-136,0 +163
+-241,0 +269,4
+
+backend/pipeline.py
+-11,0 +12
+-29,0 +31,4
+-39,0 +45,2
+-109 +116,5
+
+backend/provider.py
+-1 +1
+-5,0 +6,2
+-8 +10
+-23,0 +26,33
+-71,0 +107
+-84 +120,6
+-87,0 +129,16
+-97,3 +153,0
+-103,2 +157,2
+-114,2 +168,2
+-118,0 +173,3
+-119,0 +177,9
+-125,0 +192,34
+-142,2 +242,3
+-145,2 +245,0
+-148,6 +247,17
+-155 +264,0
+
+backend/requirements.txt
+-35,0 +36,9
+
+backend/retrieval.py
+-13,0 +14
+-219,0 +221,70
+-223,2 +294,2
+-230 +301,2
+-246,0 +319,2
+-248,0 +323,3
+-250,0 +328,2
+-252,0 +332,8
+-255,0 +343,3
+
+backend/runner/Guest.swift
+-0,0 +1,31
+
+backend/runner/__init__.py
+
+backend/runner/image.py
+-0,0 +1,169
+
+backend/runner/init.py
+-0,0 +1,132
+
+backend/runner/machine.py
+-0,0 +1,104
+
+backend/runner/prepare.py
+-0,0 +1,103
+
+backend/runner/receipt.py
+-0,0 +1,49
+
+backend/runner/replay.py
+-0,0 +1,266
+
+backend/runner/worker.py
+-0,0 +1,114
+
+backend/solver.py
+-0,0 +1,389
+
+backend/structured_edits.py
+-0,0 +1,279
+
+backend/telemetry.py
+-1 +1
+-13,0 +14
+-15,0 +17
+-20 +22
+-69,3 +71,37
+
+backend/tests/test_cache_reuse.py
+-0,0 +1,120
+
+backend/tests/test_draft_review.py
+-0,0 +1,45
+
+backend/tests/test_localize.py
+-0,0 +1,87
+
+backend/tests/test_operations.py
+-0,0 +1,206
+
+backend/tests/test_retrieval_phase2.py
+-0,0 +1,170
+
+backend/tests/test_runner.py
+-0,0 +1,136
+
+backend/tests/test_solver.py
+-0,0 +1,321
+
+backend/tests/test_trajectories.py
+-0,0 +1,168
+
+backend/tests/test_workbench.py
+-388,0 +389,25
+
+frontend/e2e/review.spec.ts
+-15 +15
+-149 +149
+-194 +194
+-272,0 +273,7
+-345,0 +353,52
+
+frontend/eslint.config.mjs
+-12,0 +13,3
+
+frontend/package.json
+-15 +15,6
+
+frontend/playwright.portfolio.ts
+-0,0 +1,14
+
+frontend/portfolio-tests/portfolio.spec.ts
+-0,0 +1,197
+
+frontend/portfolio-tests/study.spec.ts
+-0,0 +1,31
+
+frontend/portfolio/app/layout.tsx
+-0,0 +1,9
+
+frontend/portfolio/app/page.tsx
+-0,0 +1,60
+
+frontend/portfolio/next.config.ts
+-0,0 +1,12
+
+frontend/scripts/benchmark.mjs
+-0,0 +1,264
+
+frontend/scripts/check_xarray.py
+-0,0 +1,37
+
+frontend/scripts/export-portfolio.mjs
+-0,0 +1,16
+
+frontend/src/api.ts
+-2,2 +2,2
+-6,31 +5,0
+-43,3 +11,0
+-48 +14
+-51,3 +16,0
+-111 +74
+-139 +102,2
+-153,4 +117,2
+
+frontend/src/app/benchmark.css
+-0,0 +1,100
+
+frontend/src/app/globals.css
+-153,0 +154,2
+
+frontend/src/app/layout.tsx
+-4,0 +5
+
+frontend/src/app/page.tsx
+-5 +5,3
+-48 +50
+-92,0 +95
+-95 +98,2
+-143 +147
+-148 +152
+-150,0 +155,2
+-155 +161,5
+-159,0 +170
+-173 +184,2
+
+frontend/src/components/Benchmark.tsx
+-0,0 +1,222
+
+frontend/src/components/Editor.tsx
+-2 +2
+-37 +37,2
+-49 +50
+-53 +54
+-54,0 +56,2
+-61,2 +64,2
+-81 +84
+-84 +87,12
+
+frontend/src/components/Review.tsx
+-7 +7,3
+-14 +16,3
+-50 +54
+-67 +71
+-80,2 +84,2
+-88 +92
+-120 +124
+-124,2 +128,3
+-133 +138
+-142 +147,2
+-144,2 +150,2
+-172 +178
+-174 +180
+-178 +184
+-191,0 +198,3
+-193 +202
+-195 +204
+
+frontend/src/snapshots.ts
+-0,0 +1,56
+
+frontend/src/verified.ts
+-0,0 +1,38
+
+frontend/study/feedback.html
+-0,0 +1,73
+
+frontend/vercel.json
+-0,0 +1,17

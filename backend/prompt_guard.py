@@ -8,8 +8,8 @@ inserted into LLM prompts.
 Usage:
     from prompt_guard import sanitize_content, sanitize_file_snippets
 """
-import re
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 

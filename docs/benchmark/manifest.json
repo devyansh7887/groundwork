@@ -1,0 +1,682 @@
+{
+  "dataset": "c104f840cc67f8b6eec6f759ebc8b2693d585d4a",
+  "parquet_sha256": "a45b1fe4e2f0c8390b2b2938ac83e92ed5979000856808f3679c07812e9e6dcd",
+  "check": "gw-swe-v1",
+  "tasks": [
+    {
+      "case": "psf__requests-1142",
+      "split": "pilot",
+      "issue": "https://github.com/psf/requests/issues/1051",
+      "pull": "https://github.com/psf/requests/pull/1142",
+      "repo": "psf/requests",
+      "sha": "22623bd8c265b78b161542663ee980738441c307",
+      "env_setup": "ba25184ed5f0bf9b876dea3cf4312fa35b539a7c",
+      "version": "1.1",
+      "fail_to_pass": 1,
+      "pass_to_pass": 5,
+      "hashes": {
+        "problem_statement": "0192533ff2ef0c53a600b3ef02cb9dc20bf0998d56eeaee80ca1a76c46758eec",
+        "patch": "c25c1f930edaf8514d3a5f2bc5631a8e8080ecb2511c789ec171f37d14e627a6",
+        "test_patch": "6671e023a6f6ed84969327ccee025cb8ab81e79c9477a7d635640c0b03836769",
+        "FAIL_TO_PASS": "1a0e89b948595c2f916c00ca458e846e4768f0d43e20986c57849709dcff7c1c",
+        "PASS_TO_PASS": "542f197c18b37ff67ecd4e4be8d8e1bd46c1c714afdf3aab7da6ac3edbf2939c"
+      }
+    },
+    {
+      "case": "pydata__xarray-2905",
+      "split": "pilot",
+      "issue": "https://github.com/pydata/xarray/issues/2097",
+      "pull": "https://github.com/pydata/xarray/pull/2905",
+      "repo": "pydata/xarray",
+      "sha": "7c4e2ac83f7b4306296ff9b7b51aaf016e5ad614",
+      "env_setup": "1c198a191127c601d091213c4b3292a8bb3054e1",
+      "version": "0.12",
+      "fail_to_pass": 1,
+      "pass_to_pass": 364,
+      "hashes": {
+        "problem_statement": "0d3a9b692fc42e67214ed21e669b85cd5c6a222b3a4abc2055d93915876b6be8",
+        "patch": "4bf05606ff37d427b5d1eff27a61b41489785d022c234933fbc8879cad5fd762",
+        "test_patch": "49945ef0c157e31201d3d14768dfa052381edb5915a91e5662b65a37b1683c7a",
+        "FAIL_TO_PASS": "d0c583ac94fd68d0c40068c40247db321918d3a8c0bc6da6257c1f472646fed1",
+        "PASS_TO_PASS": "8afd43857a6076830468fb9acb7ae68dbac478eb098d20cf27ec5d7faea88e8a"
+      }
+    },
+    {
+      "case": "pylint-dev__pylint-4970",
+      "split": "pilot",
+      "issue": "https://github.com/pylint-dev/pylint/issues/4901",
+      "pull": "https://github.com/pylint-dev/pylint/pull/4970",
+      "repo": "pylint-dev/pylint",
+      "sha": "40cc2ffd7887959157aaf469e09585ec2be7f528",
+      "env_setup": "bc95cd34071ec2e71de5bca8ff95cc9b88e23814",
+      "version": "2.10",
+      "fail_to_pass": 1,
+      "pass_to_pass": 17,
+      "hashes": {
+        "problem_statement": "194295749557b085970e22cc0886d8d0d772e77521bf3b3af55f43f90a3d65ee",
+        "patch": "7eb3a09727133387bf81fa3a1596746a2dcca2c0c9eba95caaa69b65d619dccd",
+        "test_patch": "c3c6cf31d76aa8769731b35f87511ff007dddb47a2349f8d4e5da3355ff9cf7b",
+        "FAIL_TO_PASS": "db33caa57e73afbd312826578b836110eac3b939654c7b7b67a02190aee09f13",
+        "PASS_TO_PASS": "ebbc7f7321f79b7440ef992ab42c3da232ff243db9ddac22bb7d1585b1c9ef5b"
+      }
+    },
+    {
+      "case": "pytest-dev__pytest-5262",
+      "split": "pilot",
+      "issue": "https://github.com/pytest-dev/pytest/issues/5257",
+      "pull": "https://github.com/pytest-dev/pytest/pull/5262",
+      "repo": "pytest-dev/pytest",
+      "sha": "58e6a09db49f34886ff13f3b7520dd0bcd7063cd",
+      "env_setup": "693c3b7f61d4d32f8927a74f34ce8ac56d63958e",
+      "version": "4.5",
+      "fail_to_pass": 1,
+      "pass_to_pass": 108,
+      "hashes": {
+        "problem_statement": "d957354242a7a545699ec4d161c3e4c6ab6df9288000d6e46a051b8b7ff50301",
+        "patch": "2dbcd95f7a4bf52ae721d6289d1d4ee68dbb08ada5082e98784a7138fc126428",
+        "test_patch": "7d7d191cf84e7e37f084ce8f22ff5364de7bb44a76053451dd9990198136a939",
+        "FAIL_TO_PASS": "bb69485045adaaecf9b6de71452c61cde0282c64f954d57b8d46cf2fcabe4fbb",
+        "PASS_TO_PASS": "4f3d935a75228398523f74b6ff633392989f2a6ebb82f21084e6f46fdfbc3c9c"
+      }
+    },
+    {
+      "case": "sphinx-doc__sphinx-7440",
+      "split": "pilot",
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7418",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7440",
+      "repo": "sphinx-doc/sphinx",
+      "sha": "9bb204dcabe6ba0fc422bf4a45ad0c79c680d90b",
+      "env_setup": "50d2d289e150cb429de15770bdd48a723de8c45d",
+      "version": "3.0",
+      "fail_to_pass": 1,
+      "pass_to_pass": 12,
+      "hashes": {
+        "problem_statement": "d9558af32ba6cbcd6cb5c430f514ed0eebb29d72289dc90fcee26062ca9ff073",
+        "patch": "b5ab77d37fb636b574c8e08f13495ee2d02e82c06a2b94dc92d3f3480593beb5",
+        "test_patch": "6dbf83d82b931d827fc87f0263cb08ff6b22aff7afb7591e5f32b3bf09f81be1",
+        "FAIL_TO_PASS": "bef30b641542ef68dfc92c37759198754fd843d7ae8661dae058c4544c05421b",
+        "PASS_TO_PASS": "39c6dfe28c18c7be6c7adf684f5e958dbcc53d8315055ed4caae4450e41c5825"
+      }
+    },
+    {
+      "case": "psf__requests-1724",
+      "split": "locked",
+      "issue": "https://github.com/psf/requests/issues/1723",
+      "pull": "https://github.com/psf/requests/pull/1724",
+      "repo": "psf/requests",
+      "sha": "1ba83c47ce7b177efe90d5f51f7760680f72eda0",
+      "env_setup": "4bceb312f1b99d36a25f2985b5606e98b6f0d8cd",
+      "version": "2.0",
+      "fail_to_pass": 6,
+      "pass_to_pass": 79,
+      "hashes": {
+        "problem_statement": "eacde5d201658474274cce4558b5d2b8ae74d9fcc2ad6ddc76aaf003b2160b8a",
+        "patch": "f02e7cb27f931afc59887bcd31705b7d8ad9a226b187b398262f202f605365df",
+        "test_patch": "7b7377da0dd8c776fad717d6a658fa385c24df80f54ee9e463ae59ae9a2c306b",
+        "FAIL_TO_PASS": "bd1f37c6a40788c5f52e1e307b7a489eedaaa890998288bd041cc3d581bc8543",
+        "PASS_TO_PASS": "24281fa96fef3a734e47528be79e5a7636261947e321107039973d0dd1fc2930"
+      }
+    },
+    {
+      "case": "pydata__xarray-3095",
+      "split": "locked",
+      "issue": "https://github.com/pydata/xarray/issues/3094",
+      "pull": "https://github.com/pydata/xarray/pull/3095",
+      "repo": "pydata/xarray",
+      "sha": "1757dffac2fa493d7b9a074b84cf8c830a706688",
+      "env_setup": "1c198a191127c601d091213c4b3292a8bb3054e1",
+      "version": "0.12",
+      "fail_to_pass": 1,
+      "pass_to_pass": 253,
+      "hashes": {
+        "problem_statement": "3d8f2d8422b56bd5980ec478be1413ef87805484446fc15dbd482342a59abb25",
+        "patch": "15ee0073513dfa4723e55f92c67f7ca66c9651a6d627c08c06e7bada6bcd7525",
+        "test_patch": "74e9567e31b72197c929b56e94c92b21f8fb62f9b8008bee43aba3ac81d33134",
+        "FAIL_TO_PASS": "8a116b598a11f3ef699d88378ae52b77d19e1815fe1c7e7873340544ed4ee12d",
+        "PASS_TO_PASS": "159c5d5d41c1d6f465a1e9a0f69ef7794b409e11ad4e97a24acdfaca49a92123"
+      }
+    },
+    {
+      "case": "pylint-dev__pylint-6386",
+      "split": "locked",
+      "issue": "https://github.com/pylint-dev/pylint/issues/6385",
+      "pull": "https://github.com/pylint-dev/pylint/pull/6386",
+      "repo": "pylint-dev/pylint",
+      "sha": "754b487f4d892e3d4872b6fc7468a71db4e31c13",
+      "env_setup": "680edebc686cad664bbed934a490aeafa775f163",
+      "version": "2.14",
+      "fail_to_pass": 1,
+      "pass_to_pass": 7,
+      "hashes": {
+        "problem_statement": "5a767dafdd95cd6eef40ba263e539f02b0f86d745a804a7bc792d1a8c8b59a41",
+        "patch": "9f82c0b5df51c65fbbe78c3f24bda13c07571ab541c2e50d0ee15a9aabbeef45",
+        "test_patch": "3759937a5549ed383ea878200baaced050baded89ce76ae9687b3f5e6604111c",
+        "FAIL_TO_PASS": "d16744ec25397b8d78529e60fd79c1ae1c81a7cbc9793271ef4fdbc3df1e678f",
+        "PASS_TO_PASS": "bf9c1cbb7fc350c0a5f83b274d909d2bbbf4a969ef245dddcb55bbb5712ecd49"
+      }
+    },
+    {
+      "case": "pytest-dev__pytest-5631",
+      "split": "locked",
+      "issue": "https://github.com/pytest-dev/pytest/issues/5606",
+      "pull": "https://github.com/pytest-dev/pytest/pull/5631",
+      "repo": "pytest-dev/pytest",
+      "sha": "cb828ebe70b4fa35cd5f9a7ee024272237eab351",
+      "env_setup": "c2f762460f4c42547de906d53ea498dd499ea837",
+      "version": "5.0",
+      "fail_to_pass": 1,
+      "pass_to_pass": 15,
+      "hashes": {
+        "problem_statement": "1e9120fbb21d881c388af3596eaa479bad2f604703eb79bd19898b5d7b18af03",
+        "patch": "21f9c28433e251db7f9b2313a75ce5cad6140818a4a6ed0bbab1fc81bfe09605",
+        "test_patch": "f1e134c39e77a5645034eddcfef9e210962a795c517bffcc7bbe6deba3cecb9b",
+        "FAIL_TO_PASS": "447aab6591f561291a9dc9e1ab110117bfe9d27cc5b12a13f21277b51d0e8e72",
+        "PASS_TO_PASS": "8f794b98c42599e91b3522a58e7637354cab652ac4047b1029dc52342608b5fb"
+      }
+    },
+    {
+      "case": "sphinx-doc__sphinx-7454",
+      "split": "locked",
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7445",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7454",
+      "repo": "sphinx-doc/sphinx",
+      "sha": "aca3f825f2e4a8817190f3c885a242a285aa0dba",
+      "env_setup": "50d2d289e150cb429de15770bdd48a723de8c45d",
+      "version": "3.0",
+      "fail_to_pass": 1,
+      "pass_to_pass": 27,
+      "hashes": {
+        "problem_statement": "a93b807ebfda03f2b54e0acea6736e85b625421a0f992d4330a5fa283e127438",
+        "patch": "64c14fd0407961972d0efeb9635587c1b050f7c2da3e86f3ce3a50e4a23c383e",
+        "test_patch": "b8745900c44362aee705ebd130656cb71a02cb01d42e7d29c16bdada02a9fe6e",
+        "FAIL_TO_PASS": "2a3a0f34bdcbea324e4a800caa9937f0a184019c4c4159d040888c13992cb542",
+        "PASS_TO_PASS": "daba2fb217b9bd57acd590db4be2c52038c1ece6e9d1fb477b03750909b5720e"
+      }
+    },
+    {
+      "case": "psf__requests-1921",
+      "split": "locked",
+      "issue": "https://github.com/psf/requests/issues/1920",
+      "pull": "https://github.com/psf/requests/pull/1921",
+      "repo": "psf/requests",
+      "sha": "3c88e520da24ae6f736929a750876e7654accc3d",
+      "env_setup": "3eb69be879063de4803f7f0152b83738a1c95ca4",
+      "version": "2.3",
+      "fail_to_pass": 6,
+      "pass_to_pass": 107,
+      "hashes": {
+        "problem_statement": "3f7bdcd805645db3f6bbfa3476d3207f878afdfa4a91f8c8d56705d9aaf48e8d",
+        "patch": "33fc461de67706a7d3c91008799489d6d1e6b521bfc0131dd22c4959d00b9f08",
+        "test_patch": "a9542a0223dcb934125f74642468fb69c5cae8d5fa1602279a3745862db6252d",
+        "FAIL_TO_PASS": "01ebfbe8d65e758738d0c088bc77c5fcb9915f5a45e6b21247dbc94e4b32c7d6",
+        "PASS_TO_PASS": "2895b55040e2f6766c71a046300ed6f1ff527ac3c3a900a4c0af6d06fdf71405"
+      }
+    },
+    {
+      "case": "pydata__xarray-3151",
+      "split": "locked",
+      "issue": "https://github.com/pydata/xarray/issues/3150",
+      "pull": "https://github.com/pydata/xarray/pull/3151",
+      "repo": "pydata/xarray",
+      "sha": "118f4d996e7711c9aced916e6049af9f28d5ec66",
+      "env_setup": "1c198a191127c601d091213c4b3292a8bb3054e1",
+      "version": "0.12",
+      "fail_to_pass": 1,
+      "pass_to_pass": 66,
+      "hashes": {
+        "problem_statement": "abcd2e1b10d6d979b0510ec1a37372c9909c15bc786d4b7bb9027facb727d597",
+        "patch": "011d7ae2930bcd82fcdb753fc555a4077b2a3053d5c677d91412f54f9b4d1833",
+        "test_patch": "a6ae21c8fb025592ca0705c5d955873d8ed8a967e407a2ab9b60bdd92a5ef29e",
+        "FAIL_TO_PASS": "78d666ae96feab36ac001d6564b3bb39e545b09be963350deeb45826a505c746",
+        "PASS_TO_PASS": "8a998ed15e359e17924474ba954f6885eb0d4e7e39031d87b50c3c9ee6a5e00c"
+      }
+    },
+    {
+      "case": "pylint-dev__pylint-6528",
+      "split": "locked",
+      "issue": "https://github.com/pylint-dev/pylint/issues/6471",
+      "pull": "https://github.com/pylint-dev/pylint/pull/6528",
+      "repo": "pylint-dev/pylint",
+      "sha": "273a8b25620467c1e5686aa8d2a1dbb8c02c78d0",
+      "env_setup": "680edebc686cad664bbed934a490aeafa775f163",
+      "version": "2.14",
+      "fail_to_pass": 4,
+      "pass_to_pass": 171,
+      "hashes": {
+        "problem_statement": "b11d702c9bf142c2d05d59049258cd45746f2328b7598d6fd4acfa49530e8b39",
+        "patch": "ed4b5b19c13c683360c4743ed660335fe029bd870faa3e786eda6271abc55265",
+        "test_patch": "ad226b44584268da8913bf72e2e537e45fd6b0aa2f94c6d57855727b28dc4290",
+        "FAIL_TO_PASS": "16c0d7a7e90b071ad51f5a3587e6edfcc7e24cc3777c69e89d4960c30ded654a",
+        "PASS_TO_PASS": "9f36c4c5c74793a8076732873995f454a87ff8bceb1c405d163e428c716e9cc2"
+      }
+    },
+    {
+      "case": "pytest-dev__pytest-5787",
+      "split": "locked",
+      "issue": "https://github.com/pytest-dev/pytest/issues/5786",
+      "pull": "https://github.com/pytest-dev/pytest/pull/5787",
+      "repo": "pytest-dev/pytest",
+      "sha": "955e54221008aba577ecbaefa15679f6777d3bf8",
+      "env_setup": "c1361b48f83911aa721b21a4515a5446515642e2",
+      "version": "5.1",
+      "fail_to_pass": 2,
+      "pass_to_pass": 123,
+      "hashes": {
+        "problem_statement": "3837cd101981ed22a8c48e65978c0784010ef055a815f30371345aa1220f520e",
+        "patch": "25fc02f8a3d96f8ad0f2acbc94c70a3eaa178f7af3546227d0d3f6c138f974cf",
+        "test_patch": "d52fd4f0b20355aa38d3b2f1041c183cc13cfd67f15aeb88ec007ec015a64b6f",
+        "FAIL_TO_PASS": "1fae056d21849231e9f3cafe127ebe9c8d26a80d4dd9c55575a8a6d7413d189f",
+        "PASS_TO_PASS": "2216daf87c2e3f5dcf949a9e456a170cc8d1432de5e855c42c355b7c86ed7754"
+      }
+    },
+    {
+      "case": "sphinx-doc__sphinx-7462",
+      "split": "locked",
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7461",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7462",
+      "repo": "sphinx-doc/sphinx",
+      "sha": "b3e26a6c851133b82b50f4b68b53692076574d13",
+      "env_setup": "5afc77ee27fc01c57165ab260d3a76751f9ddb35",
+      "version": "3.1",
+      "fail_to_pass": 2,
+      "pass_to_pass": 49,
+      "hashes": {
+        "problem_statement": "8b7f970ed7e3c847eb7675a3564030771ff64e2f479027f3bb628d7d7c925acc",
+        "patch": "13cebe1d1a9993e2bbb9707a9c85bf4e98fab0563d8305e446147266f7274fae",
+        "test_patch": "1745f2e0dfab31c3d3e871d528b1847969758b3aa457a5aa0145b50f647d29e1",
+        "FAIL_TO_PASS": "97f8dedb4c45a85b1c8b5efc6a73f928930b0b1b1385ec565467230914af3229",
+        "PASS_TO_PASS": "cde9da9d221b9918aa6350ca18e95e88289d3a291865325a08eaa750615131c3"
+      }
+    },
+    {
+      "case": "psf__requests-2317",
+      "split": "locked",
+      "issue": "https://github.com/psf/requests/issues/2316",
+      "pull": "https://github.com/psf/requests/pull/2317",
+      "repo": "psf/requests",
+      "sha": "091991be0da19de9108dbe5e3752917fea3d7fdc",
+      "env_setup": "091991be0da19de9108dbe5e3752917fea3d7fdc",
+      "version": "2.4",
+      "fail_to_pass": 8,
+      "pass_to_pass": 133,
+      "hashes": {
+        "problem_statement": "9fdbda259c2e75551a5282e979edf4ca93ba378bee22df393fe02998991cfd1a",
+        "patch": "e6f1e63850e2a5eefcfe6b4bbc6ba39038372415633a328ba7afea001fcbd50e",
+        "test_patch": "ff283039874db19ea594bda54c2aa6812eb25fea9881e2517c4a143805cdb552",
+        "FAIL_TO_PASS": "bc032cce849da0563bc6108179817ed8bce7f6d775488d70c05415f36c99e90f",
+        "PASS_TO_PASS": "68d0a9814ddf3227f8fa5f17bc52282c1f9abb0152838e2fdcd9bc528502ad6d"
+      }
+    },
+    {
+      "case": "pydata__xarray-3305",
+      "split": "locked",
+      "issue": "https://github.com/pydata/xarray/issues/3304",
+      "pull": "https://github.com/pydata/xarray/pull/3305",
+      "repo": "pydata/xarray",
+      "sha": "69c7e01e5167a3137c285cb50d1978252bb8bcbf",
+      "env_setup": "1c198a191127c601d091213c4b3292a8bb3054e1",
+      "version": "0.12",
+      "fail_to_pass": 1,
+      "pass_to_pass": 653,
+      "hashes": {
+        "problem_statement": "21a3e64aad08beb73b01c601fffd82ad2f9086802463ce389ca5b50f7c271883",
+        "patch": "6e02fe879c0a070e2ded9b70e7f88a12551beb6b3e46a5a57bd4dbb0118c2266",
+        "test_patch": "5405369ddaae064c134b6182243156746ad866da4e900cd5358ad4d4efe6cc52",
+        "FAIL_TO_PASS": "d0d7f7b049ebb34bb36d150cedc5f2cd67b740d01729db627cfad7500eaa3b07",
+        "PASS_TO_PASS": "035084da2306d73ace04339ca0c3c4304a55b253f987fd161c3e3a7b4b0d8c3a"
+      }
+    },
+    {
+      "case": "pylint-dev__pylint-6903",
+      "split": "locked",
+      "issue": "https://github.com/pylint-dev/pylint/issues/6902",
+      "pull": "https://github.com/pylint-dev/pylint/pull/6903",
+      "repo": "pylint-dev/pylint",
+      "sha": "ca80f03a43bc39e4cc2c67dc99817b3c9f13b8a6",
+      "env_setup": "e90702074e68e20dc8e5df5013ee3ecf22139c3e",
+      "version": "2.15",
+      "fail_to_pass": 1,
+      "pass_to_pass": 8,
+      "hashes": {
+        "problem_statement": "5b236da9e3dbb09d3bf45598d1cc24596fa01daf96d7280482e081345f4ed50f",
+        "patch": "4b0aa53db6637dcaab2ff2373a8ebf3495df12181640b7dd38e5bb19c0e9fbcd",
+        "test_patch": "e69b5e44c833af7f8d83cc91d97fe7bf7ac47ac1c24bfa8ab2a3ee47cd60121a",
+        "FAIL_TO_PASS": "64ce8384b421040ed59358875e2a95965f9483deaaddc017e5a19c23da25faef",
+        "PASS_TO_PASS": "87f1edc9d4ce7aeb6217de15d71e8a26a322ba616008eccd1500e9648cad2e15"
+      }
+    },
+    {
+      "case": "pytest-dev__pytest-6197",
+      "split": "locked",
+      "issue": "https://github.com/pytest-dev/pytest/issues/6194",
+      "pull": "https://github.com/pytest-dev/pytest/pull/6197",
+      "repo": "pytest-dev/pytest",
+      "sha": "e856638ba086fcf5bebf1bebea32d5cf78de87b4",
+      "env_setup": "f36ea240fe3579f945bf5d6cc41b5e45a572249d",
+      "version": "5.2",
+      "fail_to_pass": 2,
+      "pass_to_pass": 145,
+      "hashes": {
+        "problem_statement": "ca576fd3db872eac6366a70f11be67886795dbb95d5719f2f9e8ff617c698371",
+        "patch": "3d3810c1b37044c2fcc9a165a02db5ef99dfc26c1c677479ebd66f3ebd8862ac",
+        "test_patch": "ff4a1e755786cf5bd63efa0c860ae4c2be77a6ace6d1cdf33f11f2cab99d407f",
+        "FAIL_TO_PASS": "2f03daab25bc493f9e73b67e7c7ef3938a09260c2fdb9a7c0ee8cd414ce10b47",
+        "PASS_TO_PASS": "dfab428ea1dd77f1bed61745fa6a17d99111eb24279b07b9ffd8ef56a36380b2"
+      }
+    },
+    {
+      "case": "sphinx-doc__sphinx-7590",
+      "split": "locked",
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7294",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7590",
+      "repo": "sphinx-doc/sphinx",
+      "sha": "2e506c5ab457cba743bb47eb5b8c8eb9dd51d23d",
+      "env_setup": "5afc77ee27fc01c57165ab260d3a76751f9ddb35",
+      "version": "3.1",
+      "fail_to_pass": 1,
+      "pass_to_pass": 24,
+      "hashes": {
+        "problem_statement": "23b9b88e30541f1109b04492ccf35a93a15fdeecb2b736bf22be5a2a6173f84e",
+        "patch": "23c3b2333c3512be7350376c631bbbb079684b7ce1563c5a30ddf665c0f1ec7a",
+        "test_patch": "77ee427a569addb63364093290096af046dffd77fa65fcc6f60197db7021d8da",
+        "FAIL_TO_PASS": "620bcc3f9d3409b900a268da0ba87067add3861e7e19729e177285d1bf755bc8",
+        "PASS_TO_PASS": "04aafb7143aeba66c61de82bf7a920a906f5105f8092c63d84a775ae69848898"
+      }
+    },
+    {
+      "case": "psf__requests-2931",
+      "split": "locked",
+      "issue": "https://github.com/psf/requests/issues/2930",
+      "pull": "https://github.com/psf/requests/pull/2931",
+      "repo": "psf/requests",
+      "sha": "5f7a3a74aab1625c2bb65f643197ee885e3da576",
+      "env_setup": "bbeb0001cdc657ac8c7fef98e154229bc392db0e",
+      "version": "2.9",
+      "fail_to_pass": 1,
+      "pass_to_pass": 84,
+      "hashes": {
+        "problem_statement": "c36c337f6c5d918e8d193684510213e2eaed8633e575b819757674cca0d980fd",
+        "patch": "5b5a77408b00928b0380cd6a40ccb53f0cf77b16f040e1743e313883aad104db",
+        "test_patch": "65b4e814631a631933cbeffa4bc9316c55a90bceeaabf6d08de988c9e9e4ffc7",
+        "FAIL_TO_PASS": "79507fd374dc8493b94fa56a3b1fb742af0e34e694eb7f166ca6c5ed9d4fc021",
+        "PASS_TO_PASS": "dceb0f51d5bf0f31aa22868330ea721af8c1bc7ed5c2fc3d5762baf59c915e05"
+      }
+    },
+    {
+      "case": "pydata__xarray-3677",
+      "split": "locked",
+      "issue": "https://github.com/pydata/xarray/issues/3676",
+      "pull": "https://github.com/pydata/xarray/pull/3677",
+      "repo": "pydata/xarray",
+      "sha": "ef6e6a7b86f8479b9a1fecf15ad5b88a2326b31e",
+      "env_setup": "1c198a191127c601d091213c4b3292a8bb3054e1",
+      "version": "0.12",
+      "fail_to_pass": 1,
+      "pass_to_pass": 21,
+      "hashes": {
+        "problem_statement": "4d1a08fa41ecef39ce23af292d1139cdc7d030bef74172654e29d4876338b716",
+        "patch": "eb6bc3dcb4a4406f23abc17190cffd828ee58e1948e5621cc75abbd9fae142cd",
+        "test_patch": "378d54dd2ff404fe064e1dff3d69bd6cd2682f33b0e1202c664842b73d3372be",
+        "FAIL_TO_PASS": "4c5b1fc99cd1cce4fcc55e371410f853466c84403ff4f5c114c244a0581c1776",
+        "PASS_TO_PASS": "2de6d8b37b31e7d30999b28be86c345c3a976f78b0194a4cae96000c865d3692"
+      }
+    },
+    {
+      "case": "pylint-dev__pylint-7080",
+      "split": "locked",
+      "issue": "https://github.com/pylint-dev/pylint/issues/6964",
+      "pull": "https://github.com/pylint-dev/pylint/pull/7080",
+      "repo": "pylint-dev/pylint",
+      "sha": "3c5eca2ded3dd2b59ebaf23eb289453b5d2930f0",
+      "env_setup": "e90702074e68e20dc8e5df5013ee3ecf22139c3e",
+      "version": "2.15",
+      "fail_to_pass": 1,
+      "pass_to_pass": 120,
+      "hashes": {
+        "problem_statement": "82319497af035b3cdcd4ee71b5fccd578074989dfa157dc54ecc5bf8ea76ceab",
+        "patch": "f908ad1f6d4b8df3755a634c6741abf8ae613bc59278a54c16560c16d255580f",
+        "test_patch": "7d42b9582d23667623d84307132d46e63588cbcfe63c35bccb7a52940bf5ca08",
+        "FAIL_TO_PASS": "b9442b2689e46f4ecd3b399fa80caad4112cf7bd55a30ad5598145c75858991e",
+        "PASS_TO_PASS": "58e2d367dfd8de2e277d4f493c36262f183b677dacad50ab2d4410b10fdd61b8"
+      }
+    },
+    {
+      "case": "pytest-dev__pytest-6202",
+      "split": "locked",
+      "issue": "https://github.com/pytest-dev/pytest/issues/6189",
+      "pull": "https://github.com/pytest-dev/pytest/pull/6202",
+      "repo": "pytest-dev/pytest",
+      "sha": "3a668ea6ff24b0c8f00498c3144c63bac561d925",
+      "env_setup": "f36ea240fe3579f945bf5d6cc41b5e45a572249d",
+      "version": "5.2",
+      "fail_to_pass": 1,
+      "pass_to_pass": 72,
+      "hashes": {
+        "problem_statement": "5a155e2295b1a561c0bb815941a93974af85fe064020a90a98d80a10930867bc",
+        "patch": "1ad8e233a57c0c3176d18b4de6631176270f1f16fbdd1a33e8ee0181dc02f37a",
+        "test_patch": "f43aa68a70c2dda295f2d8bc3319fda4e38f6a05bf145e5ce47c9610d031e267",
+        "FAIL_TO_PASS": "f092b53ef9320d2be4974f18ed9add2ed685dbd69561840287e7b990760a183e",
+        "PASS_TO_PASS": "ab6266c56d3042b7220bc31f67db5d35a96a04f19a7ecfb83a47af79bdd156c5"
+      }
+    },
+    {
+      "case": "sphinx-doc__sphinx-7757",
+      "split": "locked",
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7756",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7757",
+      "repo": "sphinx-doc/sphinx",
+      "sha": "212fd67b9f0b4fae6a7c3501fdf1a9a5b2801329",
+      "env_setup": "5afc77ee27fc01c57165ab260d3a76751f9ddb35",
+      "version": "3.1",
+      "fail_to_pass": 1,
+      "pass_to_pass": 33,
+      "hashes": {
+        "problem_statement": "3f43b5effb6183c93b07ad0706394845cec8f7306b6fad5d9b60b531bad2328d",
+        "patch": "0b8d90b18ac2c259604830c6eea2f581084bfad368b88f0c7bb1a56c7cecfd78",
+        "test_patch": "c41edb3864eadc3ba6c96fe6e5f3a64d42e8ed7780eab2cb6fa5b753a60ceed7",
+        "FAIL_TO_PASS": "c8a16fec12b0393d109c5ea01fcd20d18232efb6adf53286d7d58fb2aa6cef5e",
+        "PASS_TO_PASS": "8aab77f2547c7d637375e782adc8834de4a8efb6ad71bbe4fd9f830ad2e9e54d"
+      }
+    },
+    {
+      "case": "psf__requests-5414",
+      "split": "locked",
+      "issue": "https://github.com/psf/requests/issues/5367",
+      "pull": "https://github.com/psf/requests/pull/5414",
+      "repo": "psf/requests",
+      "sha": "39d0fdd9096f7dceccbc8f82e1eda7dd64717a8e",
+      "env_setup": "a1a6a549a0143d9b32717dbe3d75cd543ae5a4f6",
+      "version": "2.26",
+      "fail_to_pass": 1,
+      "pass_to_pass": 130,
+      "hashes": {
+        "problem_statement": "08faa0ea47836476b5f4b3709c06a00569996ccc654011299f9c8587cd7007ba",
+        "patch": "41e9433ac5e2cdb17a3972bec818a1118ea4a3f2b7485cd11fff7e27f6f3f680",
+        "test_patch": "46e0fcf881a426fb44dcd64c29be1f1d81113fcbfffe658404fc6298bc028a53",
+        "FAIL_TO_PASS": "47397575d3b6c60d166af4ce17700f5d7bef0de788ceba6ae9ba2218b3953db4",
+        "PASS_TO_PASS": "a52d6e1f1eea17d616886c876f75e28b67474f906eb4f0ee200fa16c1abcd56b"
+      }
+    },
+    {
+      "case": "pydata__xarray-4075",
+      "split": "locked",
+      "issue": "https://github.com/pydata/xarray/issues/4074",
+      "pull": "https://github.com/pydata/xarray/pull/4075",
+      "repo": "pydata/xarray",
+      "sha": "19b088636eb7d3f65ab7a1046ac672e0689371d8",
+      "env_setup": "1c198a191127c601d091213c4b3292a8bb3054e1",
+      "version": "0.12",
+      "fail_to_pass": 2,
+      "pass_to_pass": 958,
+      "hashes": {
+        "problem_statement": "d1cc08eec285573fc56f2a58a623e0b7adf33e6f75fd16b4214dd1db4b3e46a6",
+        "patch": "643f8e9f14148cb48741a09de7c02ec50175a2a63d8bef84821ad6ab12c4b141",
+        "test_patch": "ac49c8fe1085bfb95c0d5df8e513f7a0fa9299c9f18ce878be2362e08797517b",
+        "FAIL_TO_PASS": "aa028f3c00fdf7dbbfc47656fe3cb19ef4a560d6750aeeec7d70288071a90049",
+        "PASS_TO_PASS": "672ca35381999be2dd511344842a96bdd8aa712ec5dcca9f883581f47411f99d"
+      }
+    },
+    {
+      "case": "pylint-dev__pylint-7277",
+      "split": "locked",
+      "issue": "https://github.com/pylint-dev/pylint/issues/7231",
+      "pull": "https://github.com/pylint-dev/pylint/pull/7277",
+      "repo": "pylint-dev/pylint",
+      "sha": "684a1d6aa0a6791e20078bc524f97c8906332390",
+      "env_setup": "e90702074e68e20dc8e5df5013ee3ecf22139c3e",
+      "version": "2.15",
+      "fail_to_pass": 1,
+      "pass_to_pass": 122,
+      "hashes": {
+        "problem_statement": "dc1d852f34bf1341c1a0ba290aba65e3cd34b15cc2060f5c96e5eaa4fdf946d5",
+        "patch": "50a6e08256232f773d7066b57477ca5e9ac08bf71a1310b392fdcd22427c7abe",
+        "test_patch": "32c91de7c3e0e1db80bb20d55d12607843b499e67cd33f5589ebc53b0d7c370c",
+        "FAIL_TO_PASS": "df77813793c088a633e611bebd0de91f924102d2be1cf73c579d727eb4869fa5",
+        "PASS_TO_PASS": "b2f5c1d2a3e6796ea130e69dac850cd820848419bc8e5cd57760a8aa4ead2b23"
+      }
+    },
+    {
+      "case": "pytest-dev__pytest-7205",
+      "split": "locked",
+      "issue": "https://github.com/pytest-dev/pytest/issues/7126",
+      "pull": "https://github.com/pytest-dev/pytest/pull/7205",
+      "repo": "pytest-dev/pytest",
+      "sha": "5e7f1ab4bf58e473e5d7f878eb2b499d7deabd29",
+      "env_setup": "678c1a0745f1cf175c442c719906a1f13e496910",
+      "version": "5.4",
+      "fail_to_pass": 10,
+      "pass_to_pass": 16,
+      "hashes": {
+        "problem_statement": "088371cacf194b0c57058002e7701c7ce885d7c4548fa25d6757305fc33d7ed1",
+        "patch": "3c49041a5759e3b82c185699eca4abb784bc4c0df2c99677370d2a3f3f6ee4f2",
+        "test_patch": "c7bcc2ef1cfc5051c19866d9538d8926f0c972c44c48007087a6eb547b616650",
+        "FAIL_TO_PASS": "6b8c39c2f3f247a9bcf26f5782d98888353dfb0aecd4176eeed2b9c510f4b5f3",
+        "PASS_TO_PASS": "1df7d28062f4d2864e037744b139c7f2535d69a70a5f4b4b6849ad153e2d3228"
+      }
+    },
+    {
+      "case": "sphinx-doc__sphinx-7889",
+      "split": "locked",
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/7886",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7889",
+      "repo": "sphinx-doc/sphinx",
+      "sha": "ec9af606c6cfa515f946d74da9b51574f2f9b16f",
+      "env_setup": "f92fa6443fe6f457ab0c26d41eb229e825fda5e1",
+      "version": "3.2",
+      "fail_to_pass": 1,
+      "pass_to_pass": 5,
+      "hashes": {
+        "problem_statement": "79c6d3aae9150c5f5b35229397fdc5a31cd577f78fa37ddb0638a24d7b30d2b2",
+        "patch": "a727a484adfbad40fecad3e54fcab9662064b0aa7a6ee6fdb1f2f3481afb5b44",
+        "test_patch": "9ab028f6205f70e8513d29a21f7eeb1c3187bc745c69399b4377c459ddefdc47",
+        "FAIL_TO_PASS": "0108457a6f4dc9e413dd5be5e11dfa9e5c330e89f6514c3032c667c407320c43",
+        "PASS_TO_PASS": "c58da38045060cd8369d94df474b7afce13a784141e6e804b2380ded48f3d4d8"
+      }
+    },
+    {
+      "case": "psf__requests-6028",
+      "split": "locked",
+      "issue": "https://github.com/psf/requests/issues/6027",
+      "pull": "https://github.com/psf/requests/pull/6028",
+      "repo": "psf/requests",
+      "sha": "0192aac24123735b3eaf9b08df46429bb770c283",
+      "env_setup": "0192aac24123735b3eaf9b08df46429bb770c283",
+      "version": "2.27",
+      "fail_to_pass": 2,
+      "pass_to_pass": 185,
+      "hashes": {
+        "problem_statement": "1d82b6998adb429d6d13a59c0c321de5ea24889a19843d4de7ea4dff06739cc0",
+        "patch": "9cd3e2a2c10cc8b9555156f0e9cda00c67aa4e08f40ebd125f417bbeb41b2fb3",
+        "test_patch": "cc4b0007afd140c1737b08e14d0cbb9dbccfbee483146d5112971dd7b9bcb142",
+        "FAIL_TO_PASS": "c07f1e0b2ee2b6dd8d30b70b309ab2e78be3ca3202c40de7cd680ab22d5ab99f",
+        "PASS_TO_PASS": "2b7d9628e29a2be9d4310209c334e9e9d2e6529d949d54fbd4c882fb706728de"
+      }
+    },
+    {
+      "case": "pydata__xarray-4094",
+      "split": "locked",
+      "issue": "https://github.com/pydata/xarray/issues/4049",
+      "pull": "https://github.com/pydata/xarray/pull/4094",
+      "repo": "pydata/xarray",
+      "sha": "a64cf2d5476e7bbda099b34c40b7be1880dbd39a",
+      "env_setup": "1c198a191127c601d091213c4b3292a8bb3054e1",
+      "version": "0.12",
+      "fail_to_pass": 1,
+      "pass_to_pass": 862,
+      "hashes": {
+        "problem_statement": "4c60cee2e4247fd72e76052ae5938216ea38eca360d5b87d2a006d71bf4a91bc",
+        "patch": "79eac1b06943072daa994e5fb5e7fc9e5eef5e6c34ea151cb550aa09f2da2b3a",
+        "test_patch": "3caf7bfbd1a31fc971a0aff74f090c426939bd36946300c3c5f54c30908ad24b",
+        "FAIL_TO_PASS": "77e578bc22bb976fd2ab5a7073a7575115b8f50344601f2a738cf624b7029c0b",
+        "PASS_TO_PASS": "509383eb5f734bffb1a3d3c16b8ac7a5af5de5b90830c0b18b937f5035303e36"
+      }
+    },
+    {
+      "case": "pytest-dev__pytest-7236",
+      "split": "locked",
+      "issue": "https://github.com/pytest-dev/pytest/issues/7215",
+      "pull": "https://github.com/pytest-dev/pytest/pull/7236",
+      "repo": "pytest-dev/pytest",
+      "sha": "c98bc4cd3d687fe9b392d8eecd905627191d4f06",
+      "env_setup": "678c1a0745f1cf175c442c719906a1f13e496910",
+      "version": "5.4",
+      "fail_to_pass": 1,
+      "pass_to_pass": 51,
+      "hashes": {
+        "problem_statement": "b97f13da12adf3cd4fbc5716c51b9b721331b69908c7d76241ad351fd9496845",
+        "patch": "9641921f5afd783a16547e1480b06453c7b819271c2df8f195b435afd1a5688b",
+        "test_patch": "8a32b912e59323d0ea446c041234d4a812ff4646c8feb1f00bae3a48571b5168",
+        "FAIL_TO_PASS": "142da223bb9bf7a5bf5e5b7414f11c41f8b5c89be1096ff8ca6c7797b3a249a8",
+        "PASS_TO_PASS": "3590d5476bde522be28ac865d569ae79c15fdac532b087af8bc38fd31053054c"
+      }
+    },
+    {
+      "case": "sphinx-doc__sphinx-7910",
+      "split": "locked",
+      "issue": "https://github.com/sphinx-doc/sphinx/issues/4258",
+      "pull": "https://github.com/sphinx-doc/sphinx/pull/7910",
+      "repo": "sphinx-doc/sphinx",
+      "sha": "27ac10de04697e2372d31db5548e56a7c6d9265d",
+      "env_setup": "f92fa6443fe6f457ab0c26d41eb229e825fda5e1",
+      "version": "3.2",
+      "fail_to_pass": 1,
+      "pass_to_pass": 16,
+      "hashes": {
+        "problem_statement": "c3d99aeda62cf24ce56a14f0f21c0dc80ac1a4afb3e43e50dbf7bf32a548aa5b",
+        "patch": "3a3ae319f1526b94676fed79e819675b2c99b644821db17dd1c8c331a6b92249",
+        "test_patch": "e35b5cd819003c5d1d45457f6e13003b3242eb614a9a6ac62af37d34a4cb5b60",
+        "FAIL_TO_PASS": "6459bd9288189b5c3b6cd34eb934326c8a8f521eb9e429cee3924e0c51c87cfb",
+        "PASS_TO_PASS": "8e25b3129789f75f7fce328d3192d91892ceb2be3fdd4618a79104564188f88b"
+      }
+    },
+    {
+      "case": "pydata__xarray-4356",
+      "split": "locked",
+      "issue": "https://github.com/pydata/xarray/issues/4354",
+      "pull": "https://github.com/pydata/xarray/pull/4356",
+      "repo": "pydata/xarray",
+      "sha": "e05fddea852d08fc0845f954b79deb9e9f9ff883",
+      "env_setup": "1c198a191127c601d091213c4b3292a8bb3054e1",
+      "version": "0.12",
+      "fail_to_pass": 8,
+      "pass_to_pass": 604,
+      "hashes": {
+        "problem_statement": "45eae8de9d15e25d24a44a925c8abe59036ea87382e3c37e60e620e30b2ff0ff",
+        "patch": "e3299024f87adf29bd68405d8dbd116578006ec65275a1b429750a2a9bbca60e",
+        "test_patch": "e3e0a0c0b1130743d0644b525f6de4f53e41330e623a2ce6f2868700f02cb093",
+        "FAIL_TO_PASS": "b0d38fc4ec47b395551b1a49eb09ff0e54c52549b6b47e0b8d0287068fb7dca3",
+        "PASS_TO_PASS": "ba1cd5e0d90fa83c98294b58a3da6abb54d9d7fbe42d10581c073ee6f78b6374"
+      }
+    }
+  ],
+  "budget_seconds": 120,
+  "ranking_limit": 8,
+  "repeats": [
+    0
+  ],
+  "arms": {
+    "baseline": "keyword",
+    "groundwork": "graph",
+    "no_graph": "lexical"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "summary": {
+    "baseline": {
+      "assigned": 5,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "incomplete_or_abstained": 3,
+        "no_change": 2
+      }
+    },
+    "groundwork": {
+      "assigned": 5,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "incomplete_or_abstained": 5,
+        "syntax": 1,
+        "anchor": 2,
+        "lost_statement": 2
+      }
+    },
+    "no_graph": {
+      "assigned": 5,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "incomplete_or_abstained": 7,
+        "syntax": 1,
+        "anchor": 2
+      }
+    }
+  },
+  "checks": []
+}

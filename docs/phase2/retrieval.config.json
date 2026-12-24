@@ -1,0 +1,55 @@
+{
+  "implementation": {
+    "cartographer.py": "576c072f451f25d265832469624ae1f78cd104733f8bf42afd797b0b293c9197",
+    "evidence.py": "1c9b67095e5169756d75be1804b6d22df2f865d37ce362c27f182cf2a6d2f23f",
+    "ingestor.py": "adfdc1ec213cce87c225a33d9c319904c5b771dfb97cb5941aa7c096aa61b450",
+    "retrieval.py": "1d142a3adb90d14dc4f4bab6d67be3eec5493e9d79f248a7138a793bb8a0ad32",
+    "bench/corpus.py": "1db4606204171c775b9dfc5ec229192c149d428512a5df8d2072c1bc168b3cf7",
+    "bench/audit.py": "35f836feacea8afbed65a0eb99816b64b9e6091b04f29abd04280f4ea11ea4c0",
+    "bench/phase2.py": "6186a6f4fb52158ef648157d05b156a9f31560bf0bc5615d99950c3ef3679eb7",
+    "bench/report.py": "2b261815293ec8f582cadb80466b1da7efca1c15dbd9de4eb6c79095ecc4683d",
+    "bench/phase2_retrieval.py": "01483c02e8732971b3013f75ec98d3b92173bbdbd2b2ff85334b82e903e63ff8"
+  },
+  "manifests": {
+    "heldout": "f59b284a1ca9fefaed82d6b0ae312379f5a396879d7f30176c7481d270626ce5",
+    "development": "f8ec4d03637e6abd6f1688c8a74e475c4af37bc3c6cf2d0cadb4b7475bd03940"
+  },
+  "arms": {
+    "keyword": {
+      "improved": false,
+      "rank": "keyword"
+    },
+    "lexical": {
+      "improved": false,
+      "rank": "lexical"
+    },
+    "graph": {
+      "improved": false,
+      "rank": "graph"
+    },
+    "resample_keyword": {
+      "improved": true,
+      "rank": "keyword"
+    },
+    "resample_lexical": {
+      "improved": true,
+      "rank": "lexical"
+    },
+    "resample_graph": {
+      "improved": true,
+      "rank": "graph"
+    },
+    "hybrid": {
+      "improved": true,
+      "rank": "hybrid"
+    }
+  },
+  "ranking_limit": 8,
+  "context_files": 3,
+  "repeats": [
+    0
+  ],
+  "model": null,
+  "bootstrap_draws": 10000,
+  "seed": 20261222
+}

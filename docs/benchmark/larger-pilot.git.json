@@ -1,0 +1,59 @@
+{
+  "summary": {
+    "baseline": {
+      "assigned": 5,
+      "first_applied": 1,
+      "repaired_applied": 0,
+      "applied_assignments": 1,
+      "applied_on_accepted_path": 1,
+      "failed_proposals": {
+        "syntax": 2,
+        "no_change": 1,
+        "anchor": 1
+      }
+    },
+    "groundwork": {
+      "assigned": 5,
+      "first_applied": 1,
+      "repaired_applied": 0,
+      "applied_assignments": 1,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "syntax": 2,
+        "incomplete_or_abstained": 5,
+        "anchor": 1
+      }
+    },
+    "no_graph": {
+      "assigned": 5,
+      "first_applied": 0,
+      "repaired_applied": 0,
+      "applied_assignments": 0,
+      "applied_on_accepted_path": 0,
+      "failed_proposals": {
+        "syntax": 5,
+        "incomplete_or_abstained": 5
+      }
+    }
+  },
+  "checks": [
+    {
+      "case": "pydata__xarray-2905",
+      "arm": "baseline",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "2bdb18607b78c1b28bca5713e0e46fa454d83d216bba199751419dcaa12a1a0c",
+      "applies": true,
+      "accepted_path": true
+    },
+    {
+      "case": "pytest-dev__pytest-5262",
+      "arm": "groundwork",
+      "repeat": 0,
+      "attempt": 1,
+      "patch": "edca1aa95fa1eb753358303e588c1a89ccfff3f7b4c0bbf4252d87e2bfd72ee5",
+      "applies": true,
+      "accepted_path": false
+    }
+  ]
+}

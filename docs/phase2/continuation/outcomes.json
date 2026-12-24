@@ -1,0 +1,31 @@
+{
+  "models": {
+    "1.5b": {
+      "verified": 0,
+      "regression_failed": 1,
+      "preservation_failed": 0,
+      "preflight_failed": 1,
+      "unavailable": 1,
+      "assigned": 30,
+      "no_patch": 27,
+      "applicable": 3,
+      "unknown": 2,
+      "adjudicated": 1,
+      "preserved": 1
+    },
+    "7b": {
+      "verified": 2,
+      "regression_failed": 4,
+      "preservation_failed": 0,
+      "preflight_failed": 0,
+      "unavailable": 7,
+      "assigned": 30,
+      "no_patch": 17,
+      "applicable": 13,
+      "adjudicated": 6,
+      "preserved": 6,
+      "unknown": 7
+    }
+  },
+  "signed": 6
+}

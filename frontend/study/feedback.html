@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Groundwork study • Anonymous feedback</title>
+<style>
+  html { color-scheme: dark; background: #101114; color: #f3f4f5; font: 16px/1.5 system-ui, sans-serif; }
+  main { width: min(38rem, 92%); margin: 2rem auto; }
+  label { display: block; margin-block: 1.25rem; }
+  select, textarea, button { font: inherit; color: inherit; padding: .6rem; border: 1px solid #949ba8; border-radius: 6px; }
+  select, textarea { margin-top: .4rem; width: 100%; box-sizing: border-box; }
+  button { margin: 0 .5rem .5rem 0; cursor: pointer; }
+  button[type=submit] { background: #ff9863; color: #151111; }
+  :focus-visible { outline: 2px solid #ff9863; outline-offset: 3px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: #1d2025; }
+  a { color: #ff9863; }
+</style>
+<main>
+  <h1>Groundwork study</h1>
+  <p>Feedback is optional. Skip any question or close this page. Exclude names, contact details, personal stories, private code and credentials.</p>
+  <p>This form makes no network requests. Preview your answers, then save a local copy only if you want to contribute it. The moderator will report anonymous summaries.</p>
+  <form autocomplete="off">
+    <label>How easy was it to judge the patch?
+      <select name="confidence">
+        <option value="">Skip</option><option>Very difficult</option><option>Difficult</option>
+        <option>Neutral</option><option>Easy</option><option>Very easy</option>
+      </select>
+    </label>
+    <label>Which would you choose for another issue?
+      <select name="preference">
+        <option value="">Skip</option><option>Editor</option><option>Editor and Groundwork</option>
+        <option>Another tool</option><option>Unsure</option>
+      </select>
+    </label>
+    <label>What, if anything, gave you the wrong impression?
+      <textarea name="misleading" maxlength="500" rows="3"></textarea>
+    </label>
+    <label>What would you keep or change?
+      <textarea name="change" maxlength="500" rows="3"></textarea>
+    </label>
+    <label><input type="checkbox" required> I consent to anonymous aggregate reporting of the answers I choose to save.</label>
+    <button type="submit">Preview answers</button><button type="reset">Clear</button>
+  </form>
+  <section hidden>
+    <h2 tabindex="-1">Review before saving</h2>
+    <pre></pre>
+    <a download="feedback.json">Save feedback on this computer</a>
+  </section>
+</main>
+<script>
+  const form = document.querySelector("form");
+  const preview = document.querySelector("section");
+  const link = document.querySelector("a");
+  function discard() {
+    if (link.hasAttribute("href")) URL.revokeObjectURL(link.href);
+    link.removeAttribute("href");
+    preview.hidden = true;
+    preview.querySelector("pre").textContent = "";
+  }
+  form.addEventListener("input", discard);
+  form.addEventListener("reset", discard);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    discard();
+    const data = JSON.stringify(Object.fromEntries(new FormData(form)), null, 2);
+    preview.querySelector("pre").textContent = data;
+    link.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    preview.hidden = false;
+    preview.querySelector("h2").focus();
+  });
+</script>
+</html>

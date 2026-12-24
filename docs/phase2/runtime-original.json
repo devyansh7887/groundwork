@@ -1,0 +1,532 @@
+{
+  "release": "7f18ac2f8e6d9dcfd867a54df1db4f3a8db24f9d66458b9590d17561c5ad68ee",
+  "lock": "c10ce32b6858552db0536165b2bb1a7165e1957e50cf34969f3dcc08e09766ac",
+  "launcher": "5eb95eabe6ff7a12da37f171cfb351f36e6c203b3181b2926bce76f4565255f8",
+  "probes": {
+    "limits": {
+      "state": "complete",
+      "exit": 0,
+      "output_bytes": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "P",
+      "seconds": 2.0729,
+      "input_sha256": "18c9b0fd4c7678d808091f72991a5f338e667482c2ebf0f42936c9816d1da986"
+    },
+    "timeout": {
+      "state": "timeout",
+      "exit": -9,
+      "output_bytes": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "",
+      "seconds": 2.6695,
+      "input_sha256": "ab78fbde0f1387d91801761679c9ae36e503aabef8c2f75a8203d8327e70e845"
+    },
+    "output": {
+      "state": "output_limit",
+      "exit": -9,
+      "output_bytes": 1056768,
+      "output_sha256": "94896abb8c4e1d69d0bfaf9b4c68172ce1d89abcd178c55474478da5dafc3244",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "",
+      "seconds": 1.706,
+      "input_sha256": "bbc73daea9c4f449109283115c6a850762dbed4f9f32c30dd34f4fbb4d9dd915"
+    },
+    "spoof": {
+      "state": "invalid_result",
+      "exit": 0,
+      "output_bytes": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "",
+      "seconds": 1.6718,
+      "input_sha256": "05e9695b154d7e8fc3b1bca02f3166fd4e75f20878d50536716a33686c450c8c"
+    },
+    "limits_again": {
+      "state": "complete",
+      "exit": 0,
+      "output_bytes": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "P",
+      "seconds": 1.7355,
+      "input_sha256": "c2427689902eb53e5ec24164b1b3bc0558b519e3ff7449f9cd95cb3ca3a73c6d"
+    }
+  },
+  "cases": {
+    "pytest-dev__pytest-6202": {
+      "task": "870e649523b03db84a1c5c415ba07fa70a33739d40c7d610dde1cb2724d7b88f",
+      "fail": 1,
+      "pass": 72,
+      "before": {
+        "state": "invalid_result",
+        "exit": 1,
+        "output_bytes": 594,
+        "output_sha256": "a15724433d63407ac99b7dc4a1796388ee8e4e31af62e23b9530da96ec4d6bca",
+        "flags": [
+          "missing_dependency"
+        ],
+        "missing_sha256": [
+          "f1ad66189121f10932c6e347cadcb869ef016076ff074a04de3f911043c8e0ce"
+        ],
+        "vector": "",
+        "seconds": 1.7705,
+        "input_sha256": "4ef01420fa0796fcb830bfff6b31812eef50b33dd34b46a5297c85c38e4a9352"
+      },
+      "accepted": {
+        "state": "invalid_result",
+        "exit": 1,
+        "output_bytes": 594,
+        "output_sha256": "a15724433d63407ac99b7dc4a1796388ee8e4e31af62e23b9530da96ec4d6bca",
+        "flags": [
+          "missing_dependency"
+        ],
+        "missing_sha256": [
+          "f1ad66189121f10932c6e347cadcb869ef016076ff074a04de3f911043c8e0ce"
+        ],
+        "vector": "",
+        "seconds": 1.7726,
+        "input_sha256": "37ea4c5bcfbf91e4fdbcb08c618aad2ad63bfe84935bdac1bf6857643f0763b2"
+      },
+      "candidates": {
+        "54907129d12f995997db71b52b49ba914df9185e6d6478cb497ec52e23e25374": {
+          "assignments": [
+            [
+              "baseline",
+              0
+            ]
+          ],
+          "after": {
+            "state": "invalid_result",
+            "exit": 1,
+            "output_bytes": 594,
+            "output_sha256": "a15724433d63407ac99b7dc4a1796388ee8e4e31af62e23b9530da96ec4d6bca",
+            "flags": [
+              "missing_dependency"
+            ],
+            "missing_sha256": [
+              "f1ad66189121f10932c6e347cadcb869ef016076ff074a04de3f911043c8e0ce"
+            ],
+            "vector": "",
+            "seconds": 1.774,
+            "input_sha256": "7f8aea3c8558d0a0609b321d1e914eb05938c8850271a1ebc6bdc4078fff2ed1"
+          },
+          "outcome": "unavailable"
+        },
+        "cc582843ed03adfdf866786c3cc284d72e9de2494c0d88c84e32b348e5d2a286": {
+          "assignments": [
+            [
+              "groundwork",
+              0
+            ]
+          ],
+          "after": {
+            "state": "invalid_result",
+            "exit": 1,
+            "output_bytes": 594,
+            "output_sha256": "a15724433d63407ac99b7dc4a1796388ee8e4e31af62e23b9530da96ec4d6bca",
+            "flags": [
+              "missing_dependency"
+            ],
+            "missing_sha256": [
+              "f1ad66189121f10932c6e347cadcb869ef016076ff074a04de3f911043c8e0ce"
+            ],
+            "vector": "",
+            "seconds": 1.7629,
+            "input_sha256": "4c72b14d7f014ebe5a7acc6235b06aec3ea33ebc673252146ed880b494fabcf2"
+          },
+          "outcome": "unavailable"
+        }
+      }
+    },
+    "pytest-dev__pytest-5787": {
+      "task": "00768abb6dd2e0fbee49ae36ebb85f6a55e8ab22369faf15311abe64cfa30ef2",
+      "fail": 2,
+      "pass": 123,
+      "before": {
+        "state": "invalid_result",
+        "exit": 1,
+        "output_bytes": 594,
+        "output_sha256": "6a870b3f37a7bedd9924803bdba2f49223062c7f99b9f900081f7db68f798b75",
+        "flags": [
+          "missing_dependency"
+        ],
+        "missing_sha256": [
+          "f1ad66189121f10932c6e347cadcb869ef016076ff074a04de3f911043c8e0ce"
+        ],
+        "vector": "",
+        "seconds": 1.7653,
+        "input_sha256": "597d3b02b2eb2993ea0e0b43cdea9ae385f64a282cdc40958ff52b28b485a62d"
+      },
+      "accepted": {
+        "state": "invalid_result",
+        "exit": 1,
+        "output_bytes": 594,
+        "output_sha256": "6a870b3f37a7bedd9924803bdba2f49223062c7f99b9f900081f7db68f798b75",
+        "flags": [
+          "missing_dependency"
+        ],
+        "missing_sha256": [
+          "f1ad66189121f10932c6e347cadcb869ef016076ff074a04de3f911043c8e0ce"
+        ],
+        "vector": "",
+        "seconds": 1.7703,
+        "input_sha256": "203a2c67afd1e11b7892ad52395660a0e63b4a443d75d0e7d9f9d11f6c655d74"
+      },
+      "candidates": {
+        "b4b06a76e8575b114515fc073f400b6b894b34c47a71ea5dfc0328912028f743": {
+          "assignments": [
+            [
+              "groundwork",
+              0
+            ],
+            [
+              "no_graph",
+              0
+            ]
+          ],
+          "after": {
+            "state": "invalid_result",
+            "exit": 1,
+            "output_bytes": 594,
+            "output_sha256": "6a870b3f37a7bedd9924803bdba2f49223062c7f99b9f900081f7db68f798b75",
+            "flags": [
+              "missing_dependency"
+            ],
+            "missing_sha256": [
+              "f1ad66189121f10932c6e347cadcb869ef016076ff074a04de3f911043c8e0ce"
+            ],
+            "vector": "",
+            "seconds": 1.7704,
+            "input_sha256": "088760d556ed6de207aa30682407a7a7d6253f07ed14015556a46726822f6a4f"
+          },
+          "outcome": "unavailable"
+        }
+      }
+    },
+    "psf__requests-2317": {
+      "task": "86e9ff7826b012f04fa410d75d0efb240d9a5154ca0403bacbec113bf32cf1b0",
+      "fail": 8,
+      "pass": 133,
+      "before": {
+        "state": "complete",
+        "exit": 1,
+        "output_bytes": 230431,
+        "output_sha256": "a71c0fc13dbae4b7456348899c7bf293d8919070c86810eb988eb56582369ae8",
+        "flags": [
+          "network"
+        ],
+        "missing_sha256": [],
+        "vector": "FFFFFFFFFFFFFFFFFFFFFFPPPPPPPPPPPPFFFFFFFPFFPPPPPPFPFPPPPPFPPFPFPPFFFFFFFFFPPPPFFFFPFFFPFFFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPFPFFFFPPPPPP",
+        "seconds": 5.5169,
+        "input_sha256": "763b5031707531727838ab57295d0cb7594d0371bc317265a9849c9584f9c713"
+      },
+      "accepted": {
+        "state": "complete",
+        "exit": 1,
+        "output_bytes": 230431,
+        "output_sha256": "b3270e9d9026d5d1e131c85b956d2b30d9505be5e96e94d4176cf54c37d8c628",
+        "flags": [
+          "network"
+        ],
+        "missing_sha256": [],
+        "vector": "FFFFFFFFFFFFFFFFFFFFFFPPPPPPPPPPPPFFFFFFFPFFPPPPPPFPFPPPPPFPPFPFPPFFFFFFFFFPPPPFFFFPFFFPFFFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPFPFFFFPPPPPP",
+        "seconds": 5.5385,
+        "input_sha256": "c813d8858089ec27d3e4465dbef5727c30695b99209fc80af55f488433b62740"
+      },
+      "candidates": {
+        "38ae4f2ffe547a1a3366ea472a4307d7d8dfd8948972a1aefcbe46df0e843284": {
+          "assignments": [
+            [
+              "groundwork",
+              0
+            ],
+            [
+              "no_graph",
+              0
+            ]
+          ],
+          "after": {
+            "state": "complete",
+            "exit": 1,
+            "output_bytes": 230431,
+            "output_sha256": "4567a502497c23d06c5608045f69ba2cc7d069edc39464c3ca759538d6117918",
+            "flags": [
+              "network"
+            ],
+            "missing_sha256": [],
+            "vector": "FFFFFFFFFFFFFFFFFFFFFFPPPPPPPPPPPPFFFFFFFPFFPPPPPPFPFPPPPPFPPFPFPPFFFFFFFFFPPPPFFFFPFFFPFFFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPFPFFFFPPPPPP",
+            "seconds": 5.4868,
+            "input_sha256": "0e6318f17ec56ce76927d69065123cfcf36c1cdc2dca832d91132db61e6effd6"
+          },
+          "outcome": "preflight_failed"
+        }
+      }
+    },
+    "pydata__xarray-3677": {
+      "task": "8c4ccfe4bb71e92e6d53a226e71a45f44f5026774727555cba6cff75c6c20a92",
+      "fail": 1,
+      "pass": 21,
+      "before": {
+        "state": "complete",
+        "exit": 1,
+        "output_bytes": 1004,
+        "output_sha256": "9b16be5b59171d27213e7d040021ba5ab72566906d861e31d149410661a81304",
+        "flags": [
+          "attribute"
+        ],
+        "missing_sha256": [],
+        "vector": "FPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 2.7828,
+        "input_sha256": "0134f01f513b4cff2060f2ca5c0e30e2c8fcfeb9baebe2d9eb99c8c5d14fa498"
+      },
+      "accepted": {
+        "state": "complete",
+        "exit": 0,
+        "output_bytes": 112,
+        "output_sha256": "c8493a098f5cf399aca841e8665c1f75372a2a56c359a0a8995ee5994b73d72b",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "PPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 2.7353,
+        "input_sha256": "ceb11daddcd86091f7e5c2b3e8d7f1fef358f2cb9650ea0fa3c5f893ff42e9e1"
+      },
+      "candidates": {
+        "f10f9062de5ccbdb4c07a72b2e9c1024b38d82a96419bcad1939c445c97c7d3f": {
+          "assignments": [
+            [
+              "baseline",
+              0
+            ]
+          ],
+          "after": {
+            "state": "complete",
+            "exit": 1,
+            "output_bytes": 8628,
+            "output_sha256": "ff62bd2da5cb11bbf7d606b9c4a0ca24df71085d7aa14ee91971a1495779db2c",
+            "flags": [
+              "attribute"
+            ],
+            "missing_sha256": [],
+            "vector": "FPFFPPFPPPFFPPFPFFFFFF",
+            "seconds": 3.3035,
+            "input_sha256": "e5ae06f272a9bd80a91bb5c0b4e79d2102f08e1472ea2d3e41ac41ab2242306d"
+          },
+          "outcome": "regression_failed"
+        }
+      }
+    },
+    "psf__requests-5414": {
+      "task": "37747c8ed0b9eccce243580a666f3c729c79a9f8007ae44081aacd9663bb1a25",
+      "fail": 1,
+      "pass": 130,
+      "before": {
+        "state": "incomplete_tests",
+        "exit": 1,
+        "output_bytes": 14899,
+        "output_sha256": "c0d45dcfd2e2beaed4212be730e260451a791189f0f466ae87c1e56c2ed89b07",
+        "flags": [
+          "network"
+        ],
+        "missing_sha256": [],
+        "vector": "FPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUPPPPPPPPPPPPPPPPPPPPPPPPPPPPFFFFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 2.4995,
+        "input_sha256": "17fe7a485b9238ec683da0ba02b7a195ca56d7b7087e11705adcdc465ef05dae"
+      },
+      "accepted": {
+        "state": "incomplete_tests",
+        "exit": 1,
+        "output_bytes": 13044,
+        "output_sha256": "8ad35b57d9901b1494bf1b2055af79df09630e954333c1b1573c11154b70e15b",
+        "flags": [
+          "network"
+        ],
+        "missing_sha256": [],
+        "vector": "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUPPPPPPPPPPPPPPPPPPPPPPPPPPPPFFFFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 2.467,
+        "input_sha256": "f6412cb0848f750dc40286970ba9762caf51a52743a6a4bc1c5b59c273135a2f"
+      },
+      "candidates": {
+        "c9bc5b30ca61b8c38a92e7c20fa4658aa93a3f2e12a8f365f7639209e7fd4609": {
+          "assignments": [
+            [
+              "baseline",
+              0
+            ]
+          ],
+          "after": {
+            "state": "incomplete_tests",
+            "exit": 1,
+            "output_bytes": 14899,
+            "output_sha256": "39867414d29acf8595f516dba694fb4f127ac29a8bd763fa3269bfc77c88f796",
+            "flags": [
+              "network"
+            ],
+            "missing_sha256": [],
+            "vector": "FPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUPPPPPPPPPPPPPPPPPPPPPPPPPPPPFFFFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+            "seconds": 2.4936,
+            "input_sha256": "ac3ae405f146045f3a560d2dd9ef7f6af26a566a96f51111e48119607da60b18"
+          },
+          "outcome": "unavailable"
+        }
+      }
+    },
+    "pydata__xarray-4075": {
+      "task": "d8f64c4b542454af1f3de26c0343408002875668d1f777c7828ffc1804fc29b3",
+      "fail": 2,
+      "pass": 958,
+      "before": {
+        "state": "complete",
+        "exit": 1,
+        "output_bytes": 2148,
+        "output_sha256": "1ec947492539809b73bfb642a9405a37c8a81f81f0be09492eb3eee72c809043",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "FFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 3.7259,
+        "input_sha256": "7b0f1d688e5eeb7bd4848d3ab7d8c2d09bd26f5ec9d5d536378b691d4b7ad1b8"
+      },
+      "accepted": {
+        "state": "complete",
+        "exit": 0,
+        "output_bytes": 1167,
+        "output_sha256": "d62c61be4bb0f331ea1dbe33cc9fa86f6145749db92afd17e4caad3a051b6167",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 3.7439,
+        "input_sha256": "c198937cf52626a82e6fdd5d76a08c372e0e5102cacb6701f75a6af33efbc38b"
+      },
+      "candidates": {
+        "8179c313c704ea6e002d09e9b5c7636653b880f5d7c756daa3d3feb472e6da65": {
+          "assignments": [
+            [
+              "groundwork",
+              0
+            ],
+            [
+              "no_graph",
+              0
+            ]
+          ],
+          "after": {
+            "state": "complete",
+            "exit": 1,
+            "output_bytes": 2148,
+            "output_sha256": "f9696420ed576ea8856b6ba8e3a92573be04c34d5d601b36d75bcdd484dd7437",
+            "flags": [],
+            "missing_sha256": [],
+            "vector": "FFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+            "seconds": 3.7688,
+            "input_sha256": "6a8cbf62dcf21351b5a122cc3dd13da55cba405adcddbca81cd34c90d03c1939"
+          },
+          "outcome": "regression_failed"
+        }
+      }
+    },
+    "psf__requests-6028": {
+      "task": "f569ecdb4648904f226b696c4b0e01d9e929bab4beca82e82597b0e0e97953ce",
+      "fail": 2,
+      "pass": 185,
+      "before": {
+        "state": "incomplete_tests",
+        "exit": 1,
+        "output_bytes": 2197,
+        "output_sha256": "0e161ea640ad21fd0a5b962a4ee5d3540b25b14b7e8079b13552751210b0ebc1",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "FFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUUFPPUUPPPPPPPPPPPPPPPPPUPPPPPPPPPPPPPPPPPPPPPPPPPUPPUPUPPPPPPPPPUPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 2.1567,
+        "input_sha256": "90dca844b67c92818a87239af616252a3cc008f2edceae50f6d8713fd3dccd46"
+      },
+      "accepted": {
+        "state": "incomplete_tests",
+        "exit": 1,
+        "output_bytes": 1069,
+        "output_sha256": "de4d1b01772de8113c503417a5a62fd57f0eb3df966c2bf6ae701065584bd487",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUUFPPUUPPPPPPPPPPPPPPPPPUPPPPPPPPPPPPPPPPPPPPPPPPPUPPUPUPPPPPPPPPUPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 2.1997,
+        "input_sha256": "faa39fcefa1980c6b85a108ece22d0ba6312e3ecb5c80e5a745b1cb676f19a19"
+      },
+      "candidates": {
+        "2e3116964a37e61f7c2da9e984da6bb5cd2864ed27446780460d91c02d34697c": {
+          "assignments": [
+            [
+              "groundwork",
+              0
+            ]
+          ],
+          "after": {
+            "state": "incomplete_tests",
+            "exit": 1,
+            "output_bytes": 3178,
+            "output_sha256": "28491bcbc06fb3833fc11a563fd26dfe11ee8f532651e2c040e1c17575760f34",
+            "flags": [],
+            "missing_sha256": [],
+            "vector": "FFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUUFPPUUPFPPPPPPPPPPFFPPPUPPPPPPPPPPPPPPPPPPPPPPPPPUPPUPUPPPPPPPPPUPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+            "seconds": 2.2544,
+            "input_sha256": "f71c342eb6416ae0cfaf8c618071362e26ab1a8b5cab4da5ef9a2c2906d859f9"
+          },
+          "outcome": "unavailable"
+        }
+      }
+    },
+    "pydata__xarray-4356": {
+      "task": "2374355e6418656d89a29c6e3f96e4092e7ceed077b8eadd3b9faf39bca3fcfa",
+      "fail": 8,
+      "pass": 604,
+      "before": {
+        "state": "incomplete_tests",
+        "exit": 1,
+        "output_bytes": 8652,
+        "output_sha256": "fd5c76a991ba432bef4beb24da76bfce547be06cd455ad000ba555e533d3054b",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "FFFFFFFFPPPPPPPPPPPPPPPPPPPXUSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPPPSSSSSSSSSSPPPPPPPPPPSSSSSSSSSSPPPPPPPPPPPPPPSSSSSSSSSSSSSSPPPPPPPPPPPPPPSSSSSSSSSSSSSSPPPPPSSSSSPPPPPSSSSSPPPPPPPSSSSSSSPPPPPPPSSSSSSSPPPPPPSSSSSSSSSSSSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSSSSSSSSSPPPPPPSSSSPPPPSSSSPPPPSSSSPPPPSSSSPPSSPPPPPPPPUSPSP",
+        "seconds": 3.5042,
+        "input_sha256": "ec3a84885e5e7277c9f305c9ca5cfdec88353a4f2818015b8244fe57044910f5"
+      },
+      "accepted": {
+        "state": "incomplete_tests",
+        "exit": 0,
+        "output_bytes": 792,
+        "output_sha256": "1fbd8f8d0619c358b92fd42eb8b3b9afc3ea4f332a59acfd5e9dc62d9b4c0e81",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "PPPPPPPPPPPPPPPPPPPPPPPPPPPXUSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPPPSSSSSSSSSSPPPPPPPPPPSSSSSSSSSSPPPPPPPPPPPPPPSSSSSSSSSSSSSSPPPPPPPPPPPPPPSSSSSSSSSSSSSSPPPPPSSSSSPPPPPSSSSSPPPPPPPSSSSSSSPPPPPPPSSSSSSSPPPPPPSSSSSSSSSSSSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSSSSSSSSSPPPPPPSSSSPPPPSSSSPPPPSSSSPPPPSSSSPPSSPPPPPPPPUSPSP",
+        "seconds": 2.8832,
+        "input_sha256": "65c0ef3a5698d1c14c79c9cf9349a9f3b8e6f1d7310aa008b46cf58e1bbefb34"
+      },
+      "candidates": {
+        "1c607e223f4d0c5d49041247dbf9813fbebf0d99802fdb5732aca499c3e045bf": {
+          "assignments": [
+            [
+              "baseline",
+              0
+            ]
+          ],
+          "after": {
+            "state": "incomplete_tests",
+            "exit": 1,
+            "output_bytes": 8652,
+            "output_sha256": "1879e1cc2037d53a4fc747891039f12f55f7ff271a8216ee80bdeb85c80d025a",
+            "flags": [],
+            "missing_sha256": [],
+            "vector": "FFFFFFFFPPPPPPPPPPPPPPPPPPPXUSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPPPSSSSSSSSSSPPPPPPPPPPSSSSSSSSSSPPPPPPPPPPPPPPSSSSSSSSSSSSSSPPPPPPPPPPPPPPSSSSSSSSSSSSSSPPPPPSSSSSPPPPPSSSSSPPPPPPPSSSSSSSPPPPPPPSSSSSSSPPPPPPSSSSSSSSSSSSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSPPPPPPPPSSSSSSSSSSSSSSSSPPPPPPSSSSPPPPSSSSPPPPSSSSPPPPSSSSPPSSPPPPPPPPUSPSP",
+            "seconds": 3.4264,
+            "input_sha256": "37b851d41e052897c653018e5a273144102714a4849d9af7e5ad492875b58b68"
+          },
+          "outcome": "unavailable"
+        }
+      }
+    }
+  }
+}

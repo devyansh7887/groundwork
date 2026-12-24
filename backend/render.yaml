@@ -1,25 +1,15 @@
 services:
   - type: web
     name: groundwork-api
-    env: python
-    region: oregon
-    buildCommand: |
-      pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    runtime: python
+    autoDeployTrigger: off
+    rootDir: backend
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m uvicorn main:app --host 0.0.0.0 --port $PORT --no-access-log --limit-concurrency 20
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.0
-      - key: GITHUB_TOKEN_1
-        sync: false
-      - key: GITHUB_TOKEN_2
-        sync: false
-      - key: GITHUB_TOKEN_3
-        sync: false
-      - key: GITHUB_TOKEN_4
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: GROQ_API_KEY
-        sync: false
-      - key: GROQ_API_KEY_2
+        value: 3.11.18
+      - key: GROUNDWORK_PROVIDER
+        value: "off"
+      - key: GROUNDWORK_ORIGINS
         sync: false

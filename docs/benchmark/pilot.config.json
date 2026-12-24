@@ -1,0 +1,11 @@
+{
+  "manifest": "756d930d8cb882f096a4cf17032bd1b0e2854d15610a64d6069d0dbbe8dcaed9",
+  "model": null,
+  "implementation": {
+    "ingestor.py": "4abe8bf094209cf87848b4cc58a6b445d5d1b988f421096cbc6c741bc539c4a3",
+    "cartographer.py": "576c072f451f25d265832469624ae1f78cd104733f8bf42afd797b0b293c9197",
+    "retrieval.py": "2e288f1bab09792dbb5084cbde36bd635b7f210bd651469fd0487ee925e1dc07",
+    "bench/run.py": "fa5b0da22d8e6204e0635c09c454e204e7a1cac3779558bb9a2be0f3c278e244",
+    "bench/corpus.py": "c456c91ce7d3abc1695c502dc5fa36e748442cf113ab7d9b000c9ddee2af5419"
+  }
+}

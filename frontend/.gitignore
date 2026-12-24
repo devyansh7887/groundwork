@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright test output
+/test-results/
+/playwright-report/
+
+# Isolated static portfolio project
+/portfolio/.next/
+/portfolio/out/

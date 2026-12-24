@@ -1,0 +1,195 @@
+{
+  "release": "7f18ac2f8e6d9dcfd867a54df1db4f3a8db24f9d66458b9590d17561c5ad68ee",
+  "fresh": "6f592087bd244c51dd3a9125de1234c88ddd669a1b778e788d00d2ff4bcdd244",
+  "lock": "a5c78bf99c1551750568d35c982ff16b93be6a69e560957532519611e7407dd3",
+  "launcher": "5eb95eabe6ff7a12da37f171cfb351f36e6c203b3181b2926bce76f4565255f8",
+  "probes": {
+    "limits": {
+      "state": "complete",
+      "exit": 0,
+      "output_bytes": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "P",
+      "seconds": 1.7306,
+      "input_sha256": "be250eedece503836e1ee4c7a0286e5929084f4d689b1e40e9627c0f00b943c1"
+    },
+    "timeout": {
+      "state": "timeout",
+      "exit": -9,
+      "output_bytes": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "",
+      "seconds": 2.6685,
+      "input_sha256": "7fbfd15a18f2e26c9ca4831aeabd8fbbe6a0532eb8305628cccca1bdae79b0fa"
+    },
+    "output": {
+      "state": "output_limit",
+      "exit": -9,
+      "output_bytes": 1056768,
+      "output_sha256": "94896abb8c4e1d69d0bfaf9b4c68172ce1d89abcd178c55474478da5dafc3244",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "",
+      "seconds": 1.7006,
+      "input_sha256": "2118fa15b148ff706b4dbcd83936ee2b098f407a59e40e3ac81fcfc6ab1c5a74"
+    },
+    "spoof": {
+      "state": "invalid_result",
+      "exit": 0,
+      "output_bytes": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "",
+      "seconds": 1.727,
+      "input_sha256": "2ba2cebab6a420566688a2002abb2ff55e7cc57f475c9fd068cc4165442f0d39"
+    },
+    "limits_again": {
+      "state": "complete",
+      "exit": 0,
+      "output_bytes": 0,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flags": [],
+      "missing_sha256": [],
+      "vector": "P",
+      "seconds": 1.7334,
+      "input_sha256": "e051511bea870ceb790fc5d5140dc8c303c26ff1d9d9a62fc34e5a23e616282d"
+    }
+  },
+  "cases": {
+    "pytest-dev__pytest-6202": {
+      "task": "870e649523b03db84a1c5c415ba07fa70a33739d40c7d610dde1cb2724d7b88f",
+      "tree": "74dcb90e5a9ecb71f4f52679fd5ecdbc589be9b24a34267b619002787c612f8c",
+      "fail": 1,
+      "pass": 72,
+      "before": {
+        "state": "complete",
+        "exit": 1,
+        "output_bytes": 1253,
+        "output_sha256": "994f93fa6eb3ddaa3566b55647a5fe63907d30d33af2f6f830e8da3436f9e152",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "FPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 3.1678,
+        "input_sha256": "a15a115ff634c32139a7081b58f95d2e4b8f1804f2d3e0b1a0948da1bc0e180d"
+      },
+      "accepted": {
+        "state": "complete",
+        "exit": 0,
+        "output_bytes": 193,
+        "output_sha256": "018d79baf8d6e38a1a92b754291498d14bbd165516c9cdb5ff2fba78326bfa87",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 3.2045,
+        "input_sha256": "13602574a1834c112ef430e35dc39573b08e06a18dbbf91f32a244cbf3b4ee0d"
+      },
+      "candidates": {
+        "54907129d12f995997db71b52b49ba914df9185e6d6478cb497ec52e23e25374": {
+          "assignments": [
+            [
+              "baseline",
+              0
+            ]
+          ],
+          "after": {
+            "state": "invalid_result",
+            "exit": 2,
+            "output_bytes": 1202,
+            "output_sha256": "5d8c43c4b2014ebb8e64a9f96d9e84a6561f4289cfb89be06dd2cfa51fb384ed",
+            "flags": [
+              "collection"
+            ],
+            "missing_sha256": [],
+            "vector": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU",
+            "seconds": 1.9759,
+            "input_sha256": "0defd717011822328b8eb4901961d896227566a0fa6249dfee1cd38e39451aa1"
+          },
+          "outcome": "unavailable"
+        },
+        "cc582843ed03adfdf866786c3cc284d72e9de2494c0d88c84e32b348e5d2a286": {
+          "assignments": [
+            [
+              "groundwork",
+              0
+            ]
+          ],
+          "after": {
+            "state": "complete",
+            "exit": 0,
+            "output_bytes": 193,
+            "output_sha256": "c095a0eb2d5947514a77f711603c2a5fedc38bcf32e12f5f61627540d7adc7c2",
+            "flags": [],
+            "missing_sha256": [],
+            "vector": "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+            "seconds": 3.1649,
+            "input_sha256": "6bd1afd83a248529b330e7de7b0e19b90e7e2f52e57ea33b569c729e016f6b83"
+          },
+          "outcome": "verified"
+        }
+      }
+    },
+    "pytest-dev__pytest-5787": {
+      "task": "00768abb6dd2e0fbee49ae36ebb85f6a55e8ab22369faf15311abe64cfa30ef2",
+      "tree": "08d2e11e50ad6abfe18c7220adbaee99d2c7d01d60dd0f91e63cabdc059f33b0",
+      "fail": 2,
+      "pass": 123,
+      "before": {
+        "state": "incomplete_tests",
+        "exit": 1,
+        "output_bytes": 3482,
+        "output_sha256": "b40e5ec9d14e9380de9a0c95fbc3d54f8fc6ff9917c8c3bc02af6147ff9295f6",
+        "flags": [
+          "collection"
+        ],
+        "missing_sha256": [],
+        "vector": "FFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 2.7815,
+        "input_sha256": "ee7555a97e8572f5da7a69ae5242aba6749fd555fcf86a1d32673e71acaaf1bf"
+      },
+      "accepted": {
+        "state": "incomplete_tests",
+        "exit": 0,
+        "output_bytes": 194,
+        "output_sha256": "48590c61816176c4930d711ab21cb20bcb664d22c1b6f24086d93d4b6dbf2df4",
+        "flags": [],
+        "missing_sha256": [],
+        "vector": "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUPPPPPPPPPPPPPPPPPPPPPPPPPP",
+        "seconds": 2.7913,
+        "input_sha256": "0c4bd0e0e71200dc9465a92f82981417876dcd50b5a9ce7a83afddfe0cd05fd5"
+      },
+      "candidates": {
+        "b4b06a76e8575b114515fc073f400b6b894b34c47a71ea5dfc0328912028f743": {
+          "assignments": [
+            [
+              "groundwork",
+              0
+            ],
+            [
+              "no_graph",
+              0
+            ]
+          ],
+          "after": {
+            "state": "incomplete_tests",
+            "exit": 1,
+            "output_bytes": 3482,
+            "output_sha256": "118ffc1d0888eb41c33ce5d981626dd755df1c574613f52f25ed3539f2d25627",
+            "flags": [
+              "collection"
+            ],
+            "missing_sha256": [],
+            "vector": "FFPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPUUPPPPPPPPPPPPPPPPPPPPPPPPPP",
+            "seconds": 2.7757,
+            "input_sha256": "78e6f47a1935abca942db58b84c2ec216f6a07856990fb1b5928c72ee23cef2f"
+          },
+          "outcome": "unavailable"
+        }
+      }
+    }
+  }
+}
