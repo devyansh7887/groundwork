@@ -70,6 +70,7 @@ test("verified xarray replay links the exact 7B diff to isolated controls and so
   await expect(page.getByText("Pass", { exact: true })).toHaveCount(6);
   await inspect(page, info, "portfolio-checks");
   await button(page, "Benchmark").click();
+  await page.getByText("Compare cohorts, latency and tokens").click();
   await expect(page.getByRole("row", { name: /7B.*2\/5.*1\/5.*12.43 s/ })).toBeVisible();
   await button(page, "Inspect the xarray fix").click();
   await expect(page.getByLabel("Unified diff")).toBeInViewport();
@@ -153,6 +154,20 @@ test("benchmark compares all three arms, exposes misses and restores from histor
   await page.goBack();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Top-three file hits" })).toBeVisible();
+});
+
+test("paired results separate tested repairs, regression failures and unknown outcomes", async ({ page }, info) => {
+  await page.goto("/#benchmark");
+  const outcomes = page.getByRole("table", { name: "Outcomes by model" });
+  await expect(outcomes.getByRole("row").nth(1).locator("th,td")).toHaveText(["1.5B", "28", "3", "0", "1", "2"]);
+  await expect(outcomes.getByRole("row").nth(2).locator("th,td")).toHaveText(["7B", "28", "13", "2", "4", "7"]);
+  await expect(page.getByText(/sympy.*12092.*43\/44.*44\/44/)).toBeVisible();
+  await expect(page.getByText(/8452.*still failed 1 of 1.*17\/17/)).toBeVisible();
+  await page.getByText("Compare cohorts, latency and tokens").click();
+  await expect(page.getByRole("row", { name: /7B.*11\/25.*1\/25.*69,073/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /1.5B.*3\/25.*0\/25.*86,333/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /7B.*12.42 s.*83,645/ })).toBeVisible();
+  await inspect(page, info, "model-results");
 });
 
 test("foreign fragments cannot unlock live tools or issue network requests", async ({ page }) => {

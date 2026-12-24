@@ -34,6 +34,51 @@
       "verified": 1
     }
   ],
+  "totals": [
+    {
+      "model": "1.5B",
+      "count": 30,
+      "edited": 28,
+      "applied": 3,
+      "verified": 0,
+      "unknown": 2,
+      "failed": 1,
+      "tokens": 102634,
+      "median": 3.742025,
+      "rss": 2659.9,
+      "usd": 0
+    },
+    {
+      "model": "7B",
+      "count": 30,
+      "edited": 28,
+      "applied": 13,
+      "verified": 2,
+      "unknown": 7,
+      "failed": 4,
+      "tokens": 83645,
+      "median": 12.41621,
+      "rss": 4962.8,
+      "usd": 0
+    }
+  ],
+  "repairs": [
+    {
+      "model": "7B",
+      "issue": "https://github.com/sympy/sympy/issues/12092",
+      "total": 44,
+      "pass": 43
+    }
+  ],
+  "failedReplay": {
+    "model": "7B",
+    "issue": "https://github.com/sphinx-doc/sphinx/issues/8452",
+    "file": "sphinx/ext/autodoc/typehints.py",
+    "fail": 1,
+    "missed": 1,
+    "pass": 17,
+    "preserved": 17
+  },
   "pytest": {
     "preserved": 72,
     "total": 73
@@ -54,6 +99,8 @@
         "functions": 20,
         "line": 2,
         "eligible": 21,
+        "matched": 2,
+        "changedFunctions": 52,
         "visible": 10,
         "changed": 113,
         "quotes": 90,
@@ -73,6 +120,8 @@
         "functions": 20,
         "line": 4,
         "eligible": 21,
+        "matched": 2,
+        "changedFunctions": 52,
         "visible": 13,
         "changed": 113,
         "quotes": 90,
@@ -92,6 +141,8 @@
         "functions": 20,
         "line": 4,
         "eligible": 21,
+        "matched": 2,
+        "changedFunctions": 52,
         "visible": 13,
         "changed": 113,
         "quotes": 90,
@@ -111,6 +162,8 @@
         "functions": 20,
         "line": 2,
         "eligible": 21,
+        "matched": 2,
+        "changedFunctions": 52,
         "visible": 10,
         "changed": 113,
         "quotes": 90,
@@ -130,6 +183,8 @@
         "functions": 20,
         "line": 4,
         "eligible": 21,
+        "matched": 3,
+        "changedFunctions": 52,
         "visible": 13,
         "changed": 113,
         "quotes": 90,
@@ -149,6 +204,8 @@
         "functions": 20,
         "line": 4,
         "eligible": 21,
+        "matched": 3,
+        "changedFunctions": 52,
         "visible": 13,
         "changed": 113,
         "quotes": 90,
@@ -168,6 +225,8 @@
         "functions": 20,
         "line": 5,
         "eligible": 21,
+        "matched": 3,
+        "changedFunctions": 52,
         "visible": 12,
         "changed": 113,
         "quotes": 90,

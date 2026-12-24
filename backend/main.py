@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 import cache_manager as cache
 import contribution_drafter
+import draft_review
 import pipeline
 import provider
 from http_limits import RequestBoundary
@@ -265,6 +266,10 @@ async def propose(req: Snapshot):
             raise Problem(
                 "No editable Python implementation in the cited windows."
             ) from None
+        if provider.SOLVER == "structured":
+            with stage("checks.review", "patching", target=ctx["sha"]) as span:
+                await asyncio.to_thread(draft_review.review, result)
+                span.set_attribute("outcome", result["attempts"][-1]["reason"])
         key = (
             await asyncio.to_thread(cache.store_patch, req.analysis_id, result["diff"])
             if result["diff"]

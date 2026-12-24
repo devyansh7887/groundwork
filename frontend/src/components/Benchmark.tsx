@@ -1,6 +1,6 @@
 import { ArrowUpRight, ChevronDown, FileDiff } from "lucide-react";
 import { useState } from "react";
-import { arms, cases, heldout, retrieval, models, verifiedReplay, pytest } from "@/benchmark.json";
+import { arms, cases, heldout, retrieval, models, totals, repairs, failedReplay as failure, verifiedReplay, pytest } from "@/benchmark.json";
 import { navigate } from "@/navigation";
 
 const [keyword, lexical, graph] = arms;
@@ -138,7 +138,7 @@ function FreshBenchmark() {
       </section>
       <section>
         <h2>Did the excerpt show the edit?</h2>
-        <p>Hybrid excerpts showed {hybrid.visible} of {hybrid.changed} changed lines. Lexical excerpts showed {lexical.visible}. Exact quotes alone cannot establish a diagnosis.</p>
+        <p>Hybrid excerpts showed {hybrid.visible} of {hybrid.changed} changed lines. They matched {hybrid.matched} of {hybrid.changedFunctions} changed functions. The table counts issues with at least one match.</p>
         <table>
           <thead><tr><th scope="col">Method</th><th scope="col">Function</th><th scope="col">Line</th><th scope="col">Median</th></tr></thead>
           <tbody>{featured.map(arm => <tr key={arm.key}>
@@ -159,21 +159,53 @@ function FreshBenchmark() {
         </tr>)}</tbody>
       </table>)}
       <p>Function hits require a window midpoint inside a changed function. Line hits require an excerpt to contain a changed pre-fix line. Both use only the first three excerpts. Denominators exclude issues with no eligible function or old line. Hybrid quoted {hybrid.quotes} excerpts exactly. {hybrid.observed} supported an observed claim.</p>
+      <p>These frozen measures use the original patch coordinates. A later audit aligned patch text with the archived source. Hybrid then matched 3 of 49 changed functions and showed 8 of 113 changed lines on the same issues.</p>
       <p>Timings cover sampling, mapping, ranking and checks on local source. The interval uses 10,000 paired bootstrap draws by issue. Small samples and clustered repositories limit generalization.</p>
     </details>
     <section className="diagnostic">
-      <p className="eyebrow">Local model comparison · First five held-out issues</p>
-      <h2>One xarray fix passed independent tests</h2>
-      <p>Both Qwen2.5-Coder models used the same source, hybrid ranking and two-call limit. Git accepted two 7B patches. The Flask run had incomplete test results, so its outcome remains unknown.</p>
-      <table>
-        <thead><tr><th scope="col">Model</th><th scope="col">Applied</th><th scope="col">Verified</th><th scope="col">Median</th><th scope="col">Tokens</th></tr></thead>
-        <tbody>{models.map(m => <tr key={m.model}>
-          <th scope="row">{m.model}</th><td>{m.applied}/{m.count}</td><td>{m.verified}/{m.count}</td>
-          <td>{m.median.toFixed(2)} s</td><td>{m.tokens.toLocaleString("en-US")}</td>
+      <p className="eyebrow">Qwen2.5-Coder · Q4_K_M · {count} paired issues</p>
+      <h2>Which patches passed independent tests?</h2>
+      <p>Both models used the same source, hybrid ranking and two-call limit. We continued the first five pairs with {count - models[0].count} more after reviewing retrieval results. This was not a new blind evaluation.</p>
+      <table aria-label="Outcomes by model">
+        <thead><tr><th scope="col">Model</th><th scope="col">Edits</th><th scope="col">Applied</th><th scope="col">Verified</th><th scope="col">Failed</th><th scope="col">Unknown</th></tr></thead>
+        <tbody>{totals.map(m => <tr key={m.model}>
+          <th scope="row">{m.model}</th><td>{m.edited}</td><td>{m.applied}</td><td>{m.verified}</td><td>{m.failed}</td><td>{m.unknown}</td>
         </tr>)}</tbody>
       </table>
-      <p>In isolated VMs, the original xarray code passed {verifiedReplay.preserved}/{verifiedReplay.total} tests. The accepted change and the model patch each passed {verifiedReplay.total}/{verifiedReplay.total}. This covers one regression and {verifiedReplay.preserved} preservation tests. Five pairs are too few to rank the models reliably.</p>
+      <p>Edits count issues with a proposed edit. Applied drafts passed static checks and Git application. A verified patch fixed the reproduced bug and preserved existing behavior on all selected tests. Incomplete or unreliable checks remain unknown.</p>
+      <details className="method">
+        <summary>Compare cohorts, latency and tokens<ChevronDown /></summary>
+        <table>
+          <caption>First five pairs</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">Applied</th><th scope="col">Verified</th><th scope="col">Median</th><th scope="col">Tokens</th></tr></thead>
+          <tbody>{models.map(m => <tr key={m.model}>
+            <th scope="row">{m.model}</th><td>{m.applied}/{m.count}</td><td>{m.verified}/{m.count}</td>
+            <td>{m.median.toFixed(2)} s</td><td>{m.tokens.toLocaleString("en-US")}</td>
+          </tr>)}</tbody>
+        </table>
+        <table>
+          <caption>Remaining pairs</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">Applied</th><th scope="col">Verified</th><th scope="col">Tokens</th></tr></thead>
+          <tbody>{totals.map((m,i) => <tr key={m.model}>
+            <th scope="row">{m.model}</th><td>{m.applied-models[i].applied}/{m.count-models[i].count}</td><td>{m.verified-models[i].verified}/{m.count-models[i].count}</td>
+            <td>{(m.tokens-models[i].tokens).toLocaleString("en-US")}</td>
+          </tr>)}</tbody>
+        </table>
+        <table>
+          <caption>All pairs</caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">Median</th><th scope="col">Tokens</th><th scope="col">RSS</th><th scope="col">API fees</th></tr></thead>
+          <tbody>{totals.map(m => <tr key={m.model}>
+            <th scope="row">{m.model}</th><td>{m.median.toFixed(2)} s</td><td>{m.tokens.toLocaleString("en-US")}</td><td>{m.rss.toFixed(0)} MiB</td><td>${m.usd}</td>
+          </tr>)}</tbody>
+        </table>
+        <p>Median issue time includes local preparation and patch checks. Sampled peak server RSS may miss memory spikes and GPU allocations. Hardware and power costs are unknown.</p>
+      </details>
+      <h3>Verified repairs</h3>
+      <p>For xarray #4627, the original code passed {verifiedReplay.preserved}/{verifiedReplay.total} tests. The accepted change and 7B patch each passed {verifiedReplay.total}/{verifiedReplay.total} in isolated VMs.</p>
+      {repairs.map(r => <p key={r.model + r.issue}>For <a href={r.issue} target="_blank" rel="noreferrer">{issueLabel(r.issue)}</a>, the original passed {r.pass}/{r.total}. The accepted change and {r.model} patch each passed {r.total}/{r.total}.</p>)}
       <button className="plain" onClick={() => navigate("xarray/0/code/diff")}><FileDiff />Inspect the xarray fix</button>
+      <h3>A patch that applied but failed</h3>
+      <p>For <a href={failure.issue} target="_blank" rel="noreferrer">{issueLabel(failure.issue)}</a>, {failure.model} edited <code>{failure.file}</code>. The accepted change passed all {failure.fail + failure.pass} tests. The model patch still failed {failure.missed} of {failure.fail} regression checks and passed {failure.preserved}/{failure.pass} preservation checks.</p>
     </section>
     <CaseBrowser />
   </>;

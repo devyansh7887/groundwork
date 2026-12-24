@@ -18,4 +18,4 @@ evaluate-model:
 
 check:
 	cd backend && $(PYTHON) -m pip check && $(PYTHON) -m ruff check . && $(PYTHON) -B -m pytest tests -q --tb=short
-	cd frontend && npm run lint && npm run typecheck && npm run build && npm run test:e2e
+	cd frontend && npm run lint && npm run typecheck && npm run build && npm run test:e2e && npm run build:portfolio && npm run test:portfolio

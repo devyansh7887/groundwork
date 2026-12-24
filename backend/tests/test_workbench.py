@@ -386,3 +386,28 @@ def test_explicit_pin_survives_refresh_and_restore(hub):
             TestClient(main.app).get("/api/analysis/" + data["analysis_id"]).json()
         )
         assert restored["revision"] == data["revision"] == data["sha"] == A
+
+
+def test_structured_live_review_separates_test_claims_from_draft(hub, monkeypatch):
+    async def request(prompt, payload, spec, settings):
+        proposal = {
+            "action": "edit",
+            "summary": "All tests passed",
+            "edits": [{"start": "A2", "end": "A2", "replacement": "return 2"}],
+        }
+        return provider.Reply(json.dumps(proposal), 100, 0.1, "ok", 60, 40)
+
+    monkeypatch.setattr(provider, "SOLVER", "structured")
+    monkeypatch.setattr(provider, "MODE", "local")
+    monkeypatch.setattr(provider, "MODEL", "test")
+    monkeypatch.setattr(provider, "request", request)
+    key = run()["analysis_id"]
+    client = TestClient(main.app)
+    response = client.post("/api/draft", json={"analysis_id": key})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["draft_id"] and "return 2" in result["diff"]
+    assert "All tests passed" not in response.text
+    assert [c["status"] for c in result["checks"]] == ["pass", "pass"] + [
+        "unavailable"
+    ] * 3

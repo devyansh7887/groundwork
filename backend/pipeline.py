@@ -9,6 +9,7 @@ from pathlib import Path
 
 import cache_manager as cache
 import evidence
+import localize
 import provider
 import retrieval
 from contribution_drafter import check, eligible, pending
@@ -29,6 +30,8 @@ VERSION = hashlib.sha256(
             "edit_checks",
             "solver",
             "structured_edits",
+            "localize",
+            "draft_review",
             "prompt_guard",
         )
     )
@@ -39,6 +42,8 @@ slots = asyncio.Semaphore(3)
 def windows(files: dict, index: dict, query: str, sha: str, arm: str) -> list[dict]:
     with stage("retrieval", "mapping"):
         results = retrieval.rank(index, files, query, arm)
+        if arm == "hybrid":
+            results = localize.refine(files, index, results)
     with stage("verification", "retrieval") as span:
         items = [
             dict(w, sha=sha, kind="definition" if w["symbol"] else "excerpt", claim="")

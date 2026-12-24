@@ -79,11 +79,15 @@ const methods = Object.entries(comparison.arms).map(([key, arm]) => {
     assert.equal(arm[metric].hits, subset.filter(row => row[metric]).length);
     assert.equal(arm[metric].n, subset.filter(row => row[metric] !== null).length);
   }
+  for (const field of ["function_matches", "changed_functions", "lines_visible", "reference_lines"]) {
+    assert.equal(arm[field], subset.reduce((sum, row) => sum + row[field], 0));
+  }
   const name = key.replace("resample_", "").replace(/^./, letter => letter.toUpperCase());
   return {
     key, name, improved: key.startsWith("resample") || key === "hybrid",
     first: arm.hit1.hits, hits: arm.hit3.hits, fifth: arm.hit5.hits, sampled: arm.sampled.hits,
     fn: arm.function_hit.hits, functions: arm.function_hit.n, line: arm.line_hit.hits, eligible: arm.line_hit.n,
+    matched: arm.function_matches, changedFunctions: arm.changed_functions,
     visible: arm.lines_visible, changed: arm.reference_lines, quotes: arm.exact_quotes, observed: arm.observed,
     median: Math.round(arm.seconds[50] * 1000), p95: Math.round(arm.seconds[95] * 1000),
   };
@@ -151,6 +155,74 @@ const models = ["1.5b", "7b"].map(model => {
   return { model: model.toUpperCase(), applied: applicable.length, count: sample.length,
     tokens: stats.tokens, median: stats.median_s, verified: outcomes.filter(o => o === "verified").length };
 });
+const runtime = read("../docs/phase2/runtime-continuation.json");
+const combined = read("../docs/phase2/continuation/results.json");
+const rechecks = read("../docs/phase2/continuation/rechecked.json");
+const failures = [];
+const repairs = [];
+function checkCandidate(row, task) {
+  const patch = row.attempts.at(-1).patch;
+  const checked = rechecks.filter(r => r.case === task.case && r.model === row.model && r.patch === patch);
+  assert.equal(checked.length, 1);
+  assert.equal(checked[0].applies, true);
+  const record = runtime.cases[task.case];
+  assert.equal(record.tree, task.tree_sha256);
+  assert.equal(record.fail, task.fail_to_pass);
+  assert.equal(record.pass, task.pass_to_pass);
+  const { before, accepted, pass, fail } = record;
+  const { assignments, after, outcome } = record.candidates[patch];
+  assert.ok(assignments.some(([arm, index]) => arm === row.model + "-hybrid" && index === row.attempts.length - 1));
+  if (["unavailable", "preflight_failed"].includes(outcome)) return "unknown";
+  for (const result of [before, accepted, after]) {
+    assert.equal(result.state, "complete");
+    assert.deepEqual(result.flags, []);
+    assert.deepEqual(result.missing_sha256, []);
+    assert.equal(result.exit, result.vector.includes("F") ? 1 : 0);
+  }
+  assert.ok(fail > 0 && pass > 0);
+  assert.equal(before.vector, "F".repeat(fail) + "P".repeat(pass));
+  assert.equal(accepted.vector, "P".repeat(fail + pass));
+  assert.equal(after.vector.length, fail + pass);
+  assert.match(after.vector, /^[PF]+$/);
+  const missed = after.vector.slice(0, fail).split("F").length - 1;
+  const preserved = after.vector.slice(fail).split("P").length - 1;
+  assert.equal(outcome, missed ? "regression_failed" : preserved < pass ? "preservation_failed" : "verified");
+  if (outcome === "verified") repairs.push({ model: row.model.toUpperCase(), issue: task.issue, total: fail + pass, pass });
+  if (missed) failures.push({ model: row.model.toUpperCase(), issue: task.issue, file: checked[0].path,
+    fail, missed, pass, preserved });
+  return outcome;
+}
+const totals = models.map(first => {
+  const model = first.model.toLowerCase();
+  const filename = "solver-" + model + "-hybrid.jsonl";
+  const continuation = readFileSync("../docs/phase2/continuation/data/" + filename, "utf8");
+  for (const batch of runtime.batches) assert.equal(digest(continuation), batch.continuation[filename]);
+  const rows = [firstBatch(model), continuation].flatMap(raw => raw.trim().split("\n").map(line => JSON.parse(line)));
+  assert.deepEqual(rows.map(r => r.case), fresh.map(t => t.case));
+  const stats = combined[model];
+  assert.equal(stats.cases, rows.length);
+  assert.equal(stats.tokens, rows.reduce((sum, r) => sum + r.tokens, 0));
+  assert.equal(stats.edit_cases, rows.filter(r => r.attempts.some(a => a.action === "edit")).length);
+  const times = rows.map(r => r.seconds).sort((a,b) => a-b);
+  assert.equal(stats.median_s, (times[14] + times[15]) / 2);
+  const outcomes = [];
+  for (const [i, row] of rows.entries()) {
+    assert.equal(row.model, model);
+    assert.equal(row.arm, "hybrid");
+    assert.equal(row.sha, fresh[i].sha);
+    assert.equal(row.statement, fresh[i].solver_sha256);
+    if (i >= first.count && row.attempts.at(-1)?.git_check) outcomes.push(checkCandidate(row, fresh[i]));
+  }
+  assert.equal(stats.final_apply, first.applied + outcomes.length);
+  const verified = first.verified + outcomes.filter(o => o === "verified").length;
+  const unknown = first.applied - first.verified + outcomes.filter(o => o === "unknown").length;
+  return { model: first.model, count: stats.cases, edited: stats.edit_cases, applied: stats.final_apply,
+    verified, unknown, failed: stats.final_apply - verified - unknown, tokens: stats.tokens,
+    median: stats.median_s, rss: stats.server_rss_sample_max_mib, usd: stats.usd };
+});
+assert.equal(rechecks.length, totals.reduce((n,m,i) => n + m.applied - models[i].applied, 0));
+const failedReplay = failures.find(f => f.model === "7B") ?? failures[0];
+assert.ok(failedReplay);
 const task = fresh.find(t => t.case === "pydata__xarray-4629");
 const solver = firstBatch("7b")
   .trim().split("\n").map(line => JSON.parse(line)).find(r => r.case === task.case);
@@ -176,7 +248,7 @@ const verifiedReplay = {
   citation: { path: anchor.path, sha: task.sha, start: anchor.start, end: anchor.end, quote },
 };
 const report = {
-  verifiedReplay, models, pytest,
+  verifiedReplay, models, totals, repairs, failedReplay, pytest,
   heldout,
   retrieval: {
     count: tasks.length, repos: new Set(tasks.map(task => task.repo)).size, limit: manifest.ranking_limit,
@@ -189,4 +261,4 @@ const target = "src/benchmark.json";
 const encoded = JSON.stringify(report, null, 2) + "\n";
 if (process.argv.includes("--write")) writeFileSync(target, encoded);
 assert.ok(readFileSync(target, "utf8") === encoded, "Stale portfolio data. Run npm run evidence:refresh and inspect the diff.");
-console.log("Checked", rows.length, "rankings,", git.checks.length, "applying drafts, the live replay and", ranked.length, "held-out rankings. Verified xarray and pytest controls.");
+console.log("Checked", rows.length, "rankings,", git.checks.length, "applying drafts, the live replay and", ranked.length, "held-out rankings. Checked 60 model assignments, 14 additional drafts and xarray and pytest controls.");
