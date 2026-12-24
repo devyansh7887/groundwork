@@ -1,49 +1,82 @@
 # Groundwork
 
-**Find where a GitHub issue needs fixing.** Paste a public issue URL, open the relevant source at a specific commit and inspect what each check actually established. Groundwork ranks likely edit locations. Python drafting is experimental and off by default.
+Groundwork helps developers trace a GitHub issue to the code that needs changing. It ranks files at a pinned commit, shows exact source lines and can draft a Python patch for review.
 
-![Groundwork showing Click issue 3903, the file and line in question, and the results of individual checks](frontend/evidence/desktop-home.png)
+[**Explore the verified repair**](https://thegroundwork.vercel.app/) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
 
-[Mobile view](frontend/evidence/mobile-home.png) · [Recorded model draft](frontend/evidence/desktop-replay.png) · [Benchmark and raw results](docs/benchmark/README.md) · [Verification and release notes](docs/verification.md)
+On 30 historical issues across six Python projects, Groundwork ranked a file changed by the accepted fix in the **top three 24 times (80% Recall@3)**. The larger model produced patches that applied on **13/30 issues**, up from **3/30**. Independent tests confirmed **two repairs** in that comparison.
 
-## Inspect the independent results
+![Groundwork showing the recorded xarray repair, source evidence and verification results](frontend/evidence/desktop-portfolio.png)
 
-[Open the local read-only portfolio](http://127.0.0.1:3192/) · [Benchmark](http://127.0.0.1:3192/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md) · [Reproduction and limitations](docs/phase2/runtime.md)
+The public demo replays recorded runs. It needs no API keys, backend or running model. [Mobile view](frontend/evidence/mobile-portfolio.png) · [Model comparison](frontend/evidence/desktop-model-results.png)
 
-Run `cd frontend && npm ci && npm run build:portfolio && npm run preview:portfolio`. The export needs no API, keys or model. It opens on [xarray #4627](https://github.com/pydata/xarray/issues/4627). Qwen2.5-Coder 7B proposed copying a dictionary. The pre-fix revision passed 32 of 33 selected tests. The accepted and generated changes both passed 33. A separate historical pytest draft passed 73 of 73. These are independent local checks on pinned examples. The live workbench never runs arbitrary repository code.
+## Walk through a verified repair
 
-![Recorded xarray patch with its supporting evidence](frontend/evidence/desktop-portfolio.png)
+1. **Reproduce the bug.** In [xarray #4627](https://github.com/pydata/xarray/issues/4627), changing attributes on a merged dataset also changed the first input. The original revision passed 32 of 33 selected tests.
+2. **Inspect the source.** The override branch in [`merge_attrs` at line 504](https://github.com/pydata/xarray/blob/a41edc7bf5302f2ea327943c0c48c532b12009bc/xarray/core/merge.py#L504) returned the first input’s dictionary directly. Qwen2.5-Coder 7B proposed returning a shallow copy. Open the demo to inspect and download the diff.
+3. **Check the outcome.** The accepted fix and the generated patch each passed **33/33** in separate Linux guests. The [test records](docs/phase2/runtime.md) cover the reported regression and 32 existing checks. Full-suite compatibility remains untested.
 
-On [30 fresh issues across six projects](docs/phase2/heldout.md), the target appeared in the top three for 9 keyword, 22 lexical, 22 graph and 24 hybrid runs. Hybrid ranked the right file first 22 times, sampled it 28 times and exposed just 12 of 113 changed old lines. [The paired interval](docs/phase2/retrieval-heldout.report.json) includes zero improvement over lexical. Keep the issue and the evidence open side by side.
+## Architecture and agent workflow
 
-The [alignment audit](docs/phase2/localization.md) found stale diff coordinates. After matching the actual pre-fix text, the same windows show 8/113 changed lines and 3/49 changed functions. Function localisation is the main open problem.
-
-| Same 30 issues | Applicable | Verified | Failed regression | Unknown among drafts | Median issue time |
-|---|---:|---:|---:|---:|---:|
-| Qwen2.5-Coder 1.5B | 3 | 0 | 1 | 2 | 3.74 s |
-| Qwen2.5-Coder 7B | 13 | 2 | 4 | 7 | 12.42 s |
-
-[Both cohorts](docs/phase2/continuation/README.md) used the same two-call budget and cached inputs. The comparison continued an inspected set. Xarray and [SymPy #12092](https://github.com/sympy/sympy/issues/12092) passed all selected tests. The historical pytest result is separate. Inspect [the comparison](frontend/evidence/desktop-model-results.png), [mobile view](frontend/evidence/mobile-model-results.png), [VM outcomes](docs/phase2/runtime.md) and [redacted trajectories](docs/phase2/trajectories.md). The clean build passed 317 backend and 58 browser tests.
-
-## Try it in a minute
-
-From the project root, use Node 24 and npm 11. Install packages once, then run the example with just `make demo`. The local frontend includes its fonts, example and source excerpts. The example requires no API, external network or model after install.
-
-```sh
-(cd frontend && npm ci)
-make demo
+```mermaid
+flowchart LR
+  I[Public issue and commit] --> S[Bounded source sample]
+  S --> R[Rank files and verify excerpts]
+  R --> W[Local workbench]
+  R --> D[Optional Python draft]
+  D --> G[Static checks and Git apply]
+  G --> W
+  G -. Reviewed benchmark patches .-> V[Offline Linux test runner]
+  V --> P[Recorded results in static portfolio]
 ```
 
-1. Open [the workbench](http://127.0.0.1:3001) and choose **Open example**. Click issue 3903 describes a failed write replacing the original file.
-2. Inspect `_AtomicFile.close` at lines 466–471. The signature takes `delete`. The body calls `os.replace` without reading it. Compare the next excerpt with the call site.
-3. Select **Draft diff** to inspect the proposed branch on `delete`. Open **Checks** on mobile. Git could apply this hand-authored change. No upstream tests ran. The data and [recording script](frontend/scripts/record_example.py) are separate from the model evaluation.
-4. Choose **New analysis**, then [**Model replay**](http://127.0.0.1:3001/#recording/0/code/diff). Inspect the actual Qwen draft from [pytest issue 6189](https://github.com/pytest-dev/pytest/issues/6189). It removes a string replacement at line 289. The offline download matches the [live API digest](docs/live-model.json). The issue and explanation are paraphrased. The first three pinned excerpts and the draft include [licensed pytest code](frontend/public/pytest-license.txt). The [later independent replay](docs/phase2/runtime-pytest.json) reproduced the original failure and passed all 73 selected checks.
+- **Find evidence.** The [sampler](backend/ingestor.py) reads up to 128 files and 4 MiB. [Hybrid retrieval](backend/retrieval.py) uses issue terms, symbols, traceback locations, test hints and static code relationships. Each [citation](backend/evidence.py) must match the source bytes and line range at the pinned revision.
+- **Draft an edit.** The [structured solver](backend/contribution_drafter.py) starts with up to three numbered Python excerpts. It can make one correction. Local checks validate edit anchors, construct the diff and verify the bytes Git would produce. The workbench never executes target code or submits changes.
+- **Verify independently.** The [offline evaluator](docs/phase2/runtime.md) keeps reference fixes and evaluator tests away from the model. It requires the original to reproduce the failure, the accepted fix to pass, and the candidate to pass every selected regression and preservation test. Missing or skipped tests can leave the outcome unknown.
 
-The Click example uses a paraphrase, an authored diagnosis and a synthetic draft alongside real, [licensed](frontend/public/click-license.txt) source from [the pinned Click commit](https://github.com/pallets/click/tree/2247b35ea1c47c727d7a06e51fa280e12a863ff6). [See the recording details](frontend/README.md). The live workflow may rank different files.
+**Stack** · Next.js, React and TypeScript for the UI · Python, FastAPI and SQLite for the local API · Python AST and Tree-sitter for source analysis · llama.cpp for local inference · OpenTelemetry for traces · pytest and Playwright for tests.
 
-## Analyze a public repository
+## Benchmark results
 
-Keep the web server running. In another terminal at the project root, use Git, Make and Python 3.11 with pip. Python 3.12 was also used for the original benchmark.
+### Finding the right file
+
+The [retrieval audit](docs/phase2/retrieval-audit.json) covers **420 assignments** across seven retrieval methods, 30 development issues and 30 additional [SWE-bench Verified issues](docs/phase2/heldout.md). Results below use only the additional 30. A hit means at least one file changed by the accepted patch appeared within the rank cutoff.
+
+| Method | Target in sample | Ranked first | Top three |
+|---|---:|---:|---:|
+| Keyword baseline | 27/30 | 5/30 | 9/30 |
+| Lexical | 27/30 | 14/30 | 22/30 |
+| Graph | 27/30 | 14/30 | 22/30 |
+| Hybrid | 28/30 | 22/30 | 24/30 |
+
+The [paired interval](docs/phase2/retrieval-heldout.report.json) for hybrid’s top-three improvement over lexical includes zero. Finding the right lines remains harder. After correcting stale diff coordinates, the [source audit](docs/phase2/localization.md) found only **8 of 113 changed pre-fix lines** in the top three excerpts.
+
+### Comparing local models
+
+Both models received the same issues, cached inputs and two-call limit. The **60 assignments** include a continuation after inspecting retrieval results and the first five pairs. This was an exploratory comparison on a known cohort.
+
+| Qwen2.5-Coder | Applicable patches | Verified | Regression still failed | Unknown | Median time per issue |
+|---|---:|---:|---:|---:|---:|
+| 1.5B | 3/30 (10%) | 0 | 1 | 2 | 3.74 s |
+| 7B | 13/30 (43.3%) | 2 | 4 | 7 | 12.42 s |
+
+The three outcome columns partition the applicable patches. The other 44 assignments produced no applicable patch. Both runs incurred **$0 in API fees**. Hardware and electricity costs were unmeasured. [Protocol, timings and token counts](docs/phase2/continuation/README.md)
+
+- **Verified.** The 7B patches for xarray and [SymPy #12092](https://github.com/sympy/sympy/issues/12092) passed 33/33 and 44/44 checks. A separate historical 1.5B patch for [pytest #6189](https://github.com/pytest-dev/pytest/issues/6189) passed 73/73. That third repair is outside the paired comparison.
+- **Applied but failed.** On [Sphinx #8452](https://github.com/sphinx-doc/sphinx/issues/8452), the 7B patch preserved all 17 existing tests but failed the regression. The accepted fix passed all 18.
+- **Unresolved.** For xarray PR 6461, controls skipped 89 tests. The 7B candidate also failed test collection. Neither model received a valid functional verdict.
+
+## Run locally
+
+Use Git, Make, Node.js 24, npm 11 and Python 3.11. Run commands from the repository root.
+
+```sh
+(cd frontend && npm ci && npm run build:portfolio && npm run preview:portfolio)
+```
+
+Open the [static portfolio](http://127.0.0.1:3192/). For the interactive [workbench](http://127.0.0.1:3001/), run `make demo` and choose **Open example**. The Click example uses a hand-authored patch.
+
+To analyze public repositories, start the local API in a second terminal. GitHub may rate-limit anonymous requests.
 
 ```sh
 python3.11 -m venv .venv
@@ -52,65 +85,37 @@ python -m pip install -r backend/requirements.txt -r backend/bench/requirements.
 make api
 ```
 
-Open [the app](http://127.0.0.1:3001) and paste `https://github.com/pallets/click/issues/3903`. To repeat the live smoke test, enter `2247b35ea1c47c727d7a06e51fa280e12a863ff6` under **Options**. Leaving it blank resolves the current default branch. A repository URL also works, with an optional issue number. Only public repositories are supported. GitHub may rate-limit anonymous access.
+Drafting is off by default. JavaScript and TypeScript support source review only. See [local model setup](docs/phase2/models/README.md), [configuration](backend/.env.template) and [operations](docs/phase2/operations.md).
 
-The API binds to [127.0.0.1 on port 8000](http://127.0.0.1:8000/api/health). The default web build calls `http://localhost:8000`. Set `NEXT_PUBLIC_API_URL` before building for another API origin and allow the exact web origin in `GROUNDWORK_ORIGINS`. Run the API from one process. Environment variables come from the server process. No dotenv file is loaded.
+## Reproduce the checks
 
-### Optional local drafting
-
-Start a trusted loopback model following the [inference instructions](docs/benchmark/README.md#exact-inference-setup), then restart the API with its exact model alias. Groundwork uses structured JSON at `127.0.0.1:8089/v1/chat/completions`. Keep the model server local and stop it when finished.
+With the dependencies installed and the virtual environment active, verify the saved outcomes and regenerate the paired report without inference. A matching report produces no diff.
 
 ```sh
-mkdir -p .local
-GROUNDWORK_PROVIDER=local GROUNDWORK_MODEL=qwen2.5-coder-1.5b-q4_k_m \
-  GROUNDWORK_TRACE=../.local/trace.jsonl make api
+(cd backend && python -B -m bench.outcomes)
+python -IB docs/phase2/continuation/report.py | diff -u docs/phase2/continuation/results.json -
 ```
 
-The [server-only configuration](backend/.env.template) also supports an explicitly authorized paid OpenAI endpoint with [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). Paid requests require a separate opt-in, model and key. This path has no live validation here. Never put a secret in the browser or point an unauthenticated public API at billable inference.
+Run `make check` with Chrome on macOS or install Chromium on Linux first with `(cd frontend && npx playwright install --with-deps chromium)`. The [recorded clean run](docs/phase2/release.md) passed **375 tests** across 317 backend, 44 workbench and 14 static portfolio cases. Workbench browser tests use controlled API responses.
 
-For the evaluated 7B model on the prepared Mac, start the local server from the project root. Use the second command in a separate terminal in place of the keyless API. Do not run two model servers simultaneously.
-
-```sh
-.local/llm/llama-b13638/llama-server -m .local/llm/phase2/qwen2.5-coder-7b-instruct-q4_k_m.gguf -c 8192 -np 1 --host 127.0.0.1 --port 8089 -a qwen2.5-coder-7b-q4_k_m --no-ui --seed 872
-GROUNDWORK_PROVIDER=local GROUNDWORK_SOLVER=structured GROUNDWORK_MODEL=qwen2.5-coder-7b-q4_k_m make api
-```
-
-## Historical development baseline
-
-Out of 30 historical Python issues across five repositories, the first three files included an accepted edit location in **18 cases using lexical ranking**, 19 with graph expansion and 8 with keyword search. Five separate pilot issues preceded the comparison.
-
-| Question | Evidence | Decision |
-| --- | --- | --- |
-| Does the graph help? | Two wins and one loss against lexical ranking. The paired 95% interval spans −6.7 to +16.7 percentage points. | Phase 1 selected lexical. Hybrid now defaults on for new analyses. |
-| Is a matching quote enough? | All 90 lexical top-three quotes matched the archives. They showed only 25 of 205 original lines changed in the accepted patches. | Present the source as a lead. Report omissions and expose exact lines. |
-| Can Git prove a fix? | In one replay, nine edits applied. Source review found defects in all nine, including a new two-function cycle. | Reject those classes of edit. Keep application separate from reproduction, regression and suite results. |
-| How many issues are confirmed fixed? | Zero at the Phase 1 freeze. The later offline replay confirmed one historical draft. | Withhold claims about repair accuracy, cost per resolution and developer time saved. |
-
-The final 1.5B development replay produced **12 applying drafts in 90 assignments**. Six touched an accepted file. Three changed an old line also edited by the accepted patch. These three assignments covered two issues. No correction produced an additional applying draft. The [downloadable example](frontend/evidence/mobile-replay.png) is one of those two issues.
-
-See [per-issue results, latency, tokens, costs, failed drafts and uncertainty](docs/benchmark/README.md). Later runs on these same issues are development diagnostics. They cannot serve as fresh held-out results.
+For the retrieval audit, populate both cohorts before checking the saved assignments. The first two commands download missing pinned public data.
 
 ```sh
 make evaluate
-# With the matching local model already serving
-GROUNDWORK_MODEL=qwen2.5-coder-1.5b-q4_k_m make evaluate-model
+(cd backend && python -B -m bench.phase2 --fetch)
+(cd backend && python -B -m bench.phase2_audit)
 ```
 
-The first command verifies the manifest, acquires missing pinned public data and runs retrieval, reporting and a source audit. The second also generates edits and independently rechecks saved diffs against the archives. Results go in a new `.local/bench/run.*` each time. An incomplete assignment or candidate pending independent checks gives a nonzero exit. No upstream code runs. Keep evaluator data outside any solver tools.
+See the [retrieval protocol](docs/phase2/retrieval.md) and [historical baseline](docs/benchmark/README.md). Full VM replay requires private draft files, cached inputs and Apple Silicon. The public checkout supports inspection of the saved outcomes.
 
-## How it works
+## Limitations and next steps
 
-1. [Acquisition](backend/ingestor.py) validates GitHub URLs, public visibility, issue identity and a full commit. It checks the [tree](https://docs.github.com/en/rest/git/trees), file sizes and blob IDs. The sample is capped at 128 files, 256 KiB each for hybrid or 128 KiB for classic arms and 4 MiB total. Oversized files, excluded paths, parse failures and unresolved calls are visible limitations.
-2. [Mapping](backend/cartographer.py) uses Python AST and Tree-sitter for JavaScript and TypeScript. [Retrieval](backend/retrieval.py) ranks paths and code using issue terms, symbols, test and traceback hints and optional static connections. Dynamic dispatch and incomplete imports limit the graph. JS and TS have source review only.
-3. [Evidence checks](backend/evidence.py) bind each observation to a revision, file fingerprint, line range and literal quotation. A definition proves existence. Behaviour remains an inference. [Source questions](backend/pipeline.py) return ranked evidence. The downloadable Markdown describes the pre-draft analysis.
-4. [Storage](backend/cache_manager.py) uses SQLite and independent random analysis IDs. Cache identity includes the exact issue, visibility, revision, language, ranker and implementation and model configuration. Metadata lookup failures stop the request. Explicit links restore stored analyses for up to 24 hours, subject to a 24-snapshot and 96-draft limit. Each compressed snapshot is capped at 8 MiB. Refresh creates a new ID and preserves explicit revision pins.
-5. [Drafting](backend/contribution_drafter.py) sends an initial set of up to three numbered Python excerpts to the [model](backend/provider.py). Set `GROUNDWORK_SOLVER=structured` for the evaluated bounded multi-line and multi-file workflow. Without it the compatibility editor selects one replacement line. Both allow at most one correction. Local code validates the unique anchor, builds the diff and checks Git output against expected bytes in a temporary directory. Generated changes can still be wrong. No automatic submission, repository installation or test execution is available.
-6. [OpenTelemetry](backend/telemetry.py) emits nested metadata spans. The optional JSONL export rotates at 4 MiB with two backups. It excludes prompts, source, keys and model reasoning. [Example trace](docs/benchmark/model-trace.jsonl) · [Instrumentation reference](https://opentelemetry.io/docs/languages/python/instrumentation/).
+The small public sample cannot establish performance on unseen repositories or developer time saved. Priorities are to improve within-file selection, reduce repeated rejected edits, reproduce incomplete test environments and evaluate on untouched issues. A [developer study](docs/phase2/usability.md) remains pending.
 
-Read the [operation guide](docs/phase2/operations.md) for opt-in local OTLP, request limits and readiness. The [concurrency measurement](docs/phase2/load.md) covers local snapshot reads only. Use the [paired model instructions](docs/phase2/models/README.md) for the exact local settings.
+## Licensing
 
-## Verify and release
+This repository does not include a project-wide license. The bundled source excerpts retain their respective [xarray](frontend/public/xarray-license.txt), [pytest](frontend/public/pytest-license.txt) and [Click](frontend/public/click-license.txt) license notices.
 
-With both dependency sets installed, run `make check` from the root with ports 3191 and 3193 free. On macOS install Google Chrome. On Linux install the Playwright browser and its OS dependencies with `(cd frontend && npx playwright install --with-deps chromium)`. CI exercises synthetic failures and offline cases. The separate opt-in live test is `(cd frontend && node scripts/live-smoke.mjs)` with the local API and frontend running.
+## Static releases
 
-This branch is suitable for a local source-review demo. Public release requires an abuse-control and data-retention review. Automated live execution remains disabled. The [five-developer study](docs/phase2/usability.md) still needs independent volunteers. See the [change rationale, release checklist and rollback](docs/verification.md) and [Phase 2 changed ranges](docs/phase2/changed-lines.txt).
+Git deployments are disabled in `frontend/vercel.json`. Use the `frontend` root, Other framework, `npm ci`, `npm run build:portfolio` and `portfolio/out`. Verify a preview before promoting it in Vercel. To roll back, open **groundwork_app → Deployments**, select the last known good production deployment, choose **Instant Rollback** and recheck the public URL. The backend is outside this release.
