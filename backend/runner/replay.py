@@ -72,6 +72,23 @@ def classify(before, accepted, candidate, fail, passed):
     return "preservation_failed" if "F" in vector else "verified"
 
 
+def invalid_group(task, assignments):
+    """Do not drop malformed evaluator entries or silently reduce the denominator."""
+    unavailable = {"state": "invalid_test_ids"}
+    return {
+        "task": digest(task),
+        "tree": task.get("tree_sha256"),
+        "fail": task["fail_to_pass"],
+        "pass": task["pass_to_pass"],
+        "before": unavailable,
+        "accepted": unavailable,
+        "candidates": {
+            key: {"assignments": arms, "after": unavailable, "outcome": "unavailable"}
+            for key, arms in assignments.items()
+        },
+    }
+
+
 def main():
     raw = (corpus.DOCS / "release-locked.jsonl").read_bytes()
     if digest(raw) != REVIEWED:
@@ -149,6 +166,13 @@ def main():
         if case.startswith("sympy"):
             (test_path,) = corpus.paths(r["test_patch"])
             tests = [test_path + "::" + name for name in tests]
+        try:
+            machine.validate_tests(tests)
+        except ValueError:
+            report["cases"][case] = invalid_group(task, assignments[case])
+            (folder / "reviewed.json").write_text(json.dumps(report, indent=2) + "\n")
+            print(case, "invalid_test_ids", flush=True)
+            continue
         original = corpus.snapshot(task, offline=True)
         tree = phase2._tree_digest(original)
         if tree != task.get("tree_sha256", trees.get(case)):

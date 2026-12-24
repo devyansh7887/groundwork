@@ -115,3 +115,22 @@ def test_recorded_replays_reconcile_all_assignments():
 def test_cannot_apply_outside_workspace():
     with pytest.raises(ValueError):
         replay.apply({}, "--- a/file\n+++ b/../file\n@@ -1 +1 @@\n-a\n+b\n")
+
+
+def test_invalid_group_is_recorded_without_filtering():
+    from runner import machine
+
+    with pytest.raises(ValueError, match="test IDs"):
+        machine.validate_tests(["tests/test_ok.py::test_ok", "[100%]"])
+    record = replay.invalid_group(
+        {"fail_to_pass": 1, "pass_to_pass": 1}, {"patch": [["example", 0]]}
+    )
+    assert record["pass"] == 1
+    assert record["before"]["state"] == "invalid_test_ids"
+    assert record["candidates"]["patch"]["outcome"] == "unavailable"
+
+
+def test_both_cohorts_reconcile_and_signatures_match():
+    from bench.outcomes import audit
+
+    assert audit() == json.loads((DOCS / "continuation/outcomes.json").read_text())

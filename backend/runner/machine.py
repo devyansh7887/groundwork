@@ -36,13 +36,17 @@ def read_limited(proc, timeout):
     return json.loads(lines[0][4:])
 
 
-def boot(layers, sources, tests, *, probe=None, timeout=40):
+def validate_tests(tests: list[str]) -> None:
     if (
         not 0 < len(tests) < 16384
         or len(set(tests)) != len(tests)
         or any(not safe(t.split("::")[0]) or t.startswith("-") for t in tests)
     ):
         raise ValueError("invalid or duplicate test IDs")
+
+
+def boot(layers, sources, tests, *, probe=None, timeout=40):
+    validate_tests(tests)
     plan = {"tests": tests}
     if probe:
         plan["probe"] = probe
