@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export { default } from "../../src/app/layout";
 
 const title = "Groundwork • GitHub issue explorer";
-const description = "Trace a public GitHub issue to ranked source lines in your browser. Explore recorded repairs and compare benchmarks.";
+const description = "Browse public GitHub repositories, choose open issues and trace them to ranked source lines. Explore recorded repairs and compare benchmarks.";
 const url = "https://thegroundwork.vercel.app/";
 const image = {
   url: url + "groundwork.png",

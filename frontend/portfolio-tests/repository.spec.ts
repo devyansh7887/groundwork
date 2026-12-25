@@ -1,0 +1,97 @@
+import { createHash } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+
+const repo = "example/demo";
+const url = "https://github.com/" + repo;
+const api = "https://api.github.com/repos/" + repo;
+const sha = "a".repeat(40);
+const tree = "b".repeat(40);
+const path = "src/parser.c";
+const source = "int parse_value(int input) {\n    return input + 1;\n}\n";
+const size = Buffer.byteLength(source);
+const blob = createHash("sha1").update("blob " + size + "\0" + source).digest("hex");
+const raw = "https://raw.githubusercontent.com/" + repo + "/" + sha + "/" + path;
+const issue = {
+  number: 42, title: "parse_value returns the wrong value", body: "See src/parser.c:2",
+  repository_url: api, html_url: url + "/issues/42", state: "open", labels: [], comments: 0,
+  created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-02T12:00:00Z",
+};
+const pull = { ...issue, number: 43, title: "Refactor the parser", html_url: url + "/pull/43", pull_request: {} };
+
+async function explore(page: Page, baseURL: string, empty = false, paginated = false) {
+  const calls: string[] = [];
+  const metadata = new Map<string, object>([
+    [api, {
+      full_name: repo, private: false, visibility: "public", default_branch: "main", has_issues: true,
+      language: "C", description: "A sample C parser", open_issues_count: empty ? 0 : 2, stargazers_count: 10,
+    }],
+    [api + "/issues/42", issue],
+    [api + "/commits/main", { sha, commit: { tree: { sha: tree } } }],
+    [api + "/git/trees/" + tree + "?recursive=1", {
+      sha: tree, truncated: false, tree: [{ type: "blob", mode: "100644", path, size, sha: blob }],
+    }],
+  ]);
+  await page.route("**/*", async route => {
+    const request = route.request();
+    const target = new URL(request.url());
+    expect(request.method()).toBe("GET");
+    if (target.origin === baseURL && !target.pathname.startsWith("/api/") &&
+        !["fetch", "xhr", "eventsource"].includes(request.resourceType())) return route.continue();
+    const headers = await request.allHeaders();
+    expect(headers.authorization).toBeUndefined();
+    expect(headers.cookie).toBeUndefined();
+    calls.push(target.href);
+    const cors = { "access-control-allow-origin": "*" };
+    if (target.origin + target.pathname === api + "/issues") {
+      expect(target.searchParams.get("state")).toBe("open");
+      expect(target.searchParams.get("per_page")).toBe("30");
+      const page = target.searchParams.get("page");
+      expect(paginated ? ["1", "2"] : ["1"]).toContain(page);
+      const rows = paginated && page === "1" ? Array(30).fill(pull) : [pull, issue];
+      return route.fulfill({ json: empty ? [] : rows, headers: cors });
+    }
+    if (target.href === raw) return route.fulfill({ body: source, headers: cors, contentType: "text/plain" });
+    const json = metadata.get(target.href);
+    if (json) return route.fulfill({ json, headers: cors });
+    throw new Error("Unexpected request: " + target.href);
+  });
+  await page.goto("/");
+  await page.getByLabel("GitHub repository or issue URL", { exact: true }).fill(url);
+  await page.getByRole("button", { name: "Explore repository" }).click();
+  return calls;
+}
+
+test("repository exploration excludes pull requests and opens pinned C source for the chosen issue", async ({ page, baseURL }) => {
+  const calls = await explore(page, baseURL!);
+  const choice = page.getByRole("button", { name: new RegExp(issue.title) });
+  await expect(choice).toBeVisible();
+  await expect(page.getByText(pull.title, { exact: false })).toHaveCount(0);
+  await expect(page.getByLabel("Pinned source")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await choice.click();
+  await expect(page.getByLabel("Pinned source")).toContainText("return input + 1;");
+  await expect(page.getByLabel("Open line 2 on GitHub")).toHaveAttribute("href", url + "/blob/" + sha + "/" + path + "#L2");
+  await expect(page.getByLabel("Issue review").getByRole("link", { name: /example\/demo/ })).toHaveAttribute("href", issue.html_url);
+  expect(calls).toContain(raw);
+});
+
+test("a repository with no open issues never triggers an issue analysis", async ({ page, baseURL }) => {
+  const calls = await explore(page, baseURL!, true);
+  await expect(page.getByText(/no open issues/i)).toBeVisible();
+  await expect(page.getByLabel("Pinned source")).toHaveCount(0);
+  expect(calls.some(call => call.startsWith(api + "/issues/"))).toBe(false);
+});
+
+test("a page of pull requests still offers the next page and reuses the pinned tree", async ({ page, baseURL }) => {
+  const calls = await explore(page, baseURL!, false, true);
+  await page.getByRole("button", { name: "Load more issues" }).click();
+  await page.getByLabel("Find a file").fill("parser");
+  await expect(page.getByRole("link", { name: "src/parser.c" })).toHaveAttribute("href", url + "/blob/" + sha + "/" + path);
+  await page.getByRole("button", { name: new RegExp(issue.title) }).click();
+  await expect(page.getByLabel("Pinned source")).toBeVisible();
+  await page.getByText("Back to open issues", { exact: false }).click();
+  await expect(page.getByRole("button", { name: new RegExp(issue.title) })).toBeVisible();
+  expect(calls.filter(call => call.includes("/git/trees/"))).toHaveLength(1);
+  expect(calls.filter(call => call.includes("/issues?"))).toHaveLength(2);
+  expect(calls).not.toContain(api + "/issues/42");
+});

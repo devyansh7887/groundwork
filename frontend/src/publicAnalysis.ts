@@ -3,8 +3,9 @@ import { analysis, github, revision, type Analysis, type Source } from "./snapsh
 
 const digest = z.string().regex(revision);
 const repoInfo = z.object({ full_name: z.string(), default_branch: z.string().min(1),
+  description: z.string().nullish(), language: z.string().nullish(), has_issues: z.boolean().optional(),
   visibility: z.literal("public"), private: z.literal(false) });
-const issueInfo = z.object({ number: z.number(), repository_url: z.string(), title: z.string(), body: z.string().nullable() });
+const issueInfo = z.object({ number: z.number().int().positive(), repository_url: z.string(), title: z.string(), body: z.string().nullable() });
 const commitInfo = z.object({ sha: digest, commit: z.object({ tree: z.object({ sha: digest }) }) });
 const manifest = z.object({ sha: digest, truncated: z.boolean().optional(), tree: z.array(z.object({
   type: z.string(), mode: z.string(), path: z.string(), sha: digest, size: z.number().int().optional(),
@@ -43,7 +44,7 @@ function hex(bytes: ArrayBuffer) {
 
 const skip = /^(?:node_modules|build|dist|venv|vendor|out|target|__pycache__|third_party)$/i;
 function eligible(path: string) {
-  return /^[\w@+./-]{1,240}\.(?:py|[jt]sx?|[mc]js)$/.test(path) &&
+  return /^[\w@+./-]{1,240}\.(?:blood|c|h|cpp|hpp|cc|rs|go|java|py|[jt]sx?|[mc]js)$/.test(path) &&
     !/\.(?:min\.js|d\.ts)$/.test(path) &&
     path.split("/").every(p => p && !/^[.-]|\.$/.test(p) && !skip.test(p));
 }
@@ -56,7 +57,7 @@ function terms(text: string) {
 function ranker(title: string, body: string) {
   const query = (title + "\n" + body).slice(0, 16000).toLowerCase();
   const important = terms(title), hints = terms(query), traces = new Map<string, number>();
-  for (const m of query.matchAll(/([\w.-]+\.(?:py|[jt]sx?|[mc]js))["']?(?:, line |:|#l)(\d{1,7})/g)) {
+  for (const m of query.matchAll(/([\w.-]+\.(?:blood|c|h|cpp|hpp|cc|rs|go|java|py|[jt]sx?|[mc]js))["']?(?:, line |:|#l)(\d{1,7})/g)) {
     traces.set(m[1], Number(m[2]));
   }
   function match(text: string) {
@@ -68,8 +69,8 @@ function ranker(title: string, body: string) {
   }
   function pathScore(path: string) {
     const base = path.split("/").pop()!.toLowerCase();
-    const auxiliary = /(^|\/)(tests?|fixtures|docs?|examples?|benchmarks?|scripts?|test_[^/]+)\//.test(path) || /(^|\/)test_|\.(?:test|spec)\./.test(path);
-    return (query.includes(base) ? 80 : 0) + match(base.replaceAll("_", " ")) * 3 +
+    const auxiliary = /(^|\/)(generated|tests?|fixtures|docs?|examples?|benchmarks?|scripts?|test_[^/]+)\//.test(path) || /(^|\/)test_|\.(?:test|spec)\.|_tests\.blood$/.test(path);
+    return (query.includes(path.toLowerCase()) ? 140 : query.includes(base) ? 80 : 0) + match(base.replaceAll("_", " ")) * 3 +
       match(path) + (auxiliary ? -20 : 0);
   }
   function excerpt(path: string, text: string, sha: string) {
@@ -78,7 +79,7 @@ function ranker(title: string, body: string) {
     let best = -1, index = 0;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].slice(0, 1000);
-      const definition = /^\s*(?:export )?(?:async )?(?:def|function|class|const)\s+([\w$]+)/.exec(line);
+      const definition = /^\s*(?:export )?(?:async )?(?:def|function|class|const|fn|func|struct)\s+([\w$]+)/.exec(line);
       const score = match(line) + (definition ? 5 * match(definition[1]) : 0) + (trace === i + 1 ? 100 : 0);
       if (score > best) { best = score; index = i; }
     }
@@ -93,33 +94,79 @@ function ranker(title: string, body: string) {
   return { pathScore, excerpt };
 }
 
-export async function analyzePublic(url: string, signal: AbortSignal, progress: (message: string) => void): Promise<Analysis> {
-  const input = url.trim().split(/[?#]/, 1)[0];
-  const number = Number(github.exec(input)?.[1]);
-  if (!number) throw new Error("Enter a public GitHub issue URL such as https://github.com/owner/repo/issues/42.");
+const listing = z.array(issueInfo.extend({
+  state: z.string(), pull_request: z.unknown().optional(),
+})).max(30);
+type Progress = (message: string) => void;
+type Issue = z.infer<typeof issueInfo>;
+
+export function target(url: string) {
+  const input = url.trim().split(/[?#]/, 1)[0].replace(/\/issues\/?$/, "");
+  const match = github.exec(input);
+  if (!match) return;
   const repo = input.split("/").slice(3, 5).join("/");
-  const api = "https://api.github.com/repos/" + repo;
-  const timeout = AbortSignal.any([signal, AbortSignal.timeout(45000)]);
-  async function metadata<T>(route: string, schema: z.ZodType<T>, limit = 512 * 1024) {
-    const data = await (await read(api + route, limit, timeout)).text();
-    const parsed: unknown = JSON.parse(data);
-    if (parsed && typeof parsed === "object" && "pull_request" in parsed) throw new Error("Use an issue URL instead of a pull request.");
-    const result = schema.safeParse(parsed);
-    if (!result.success) throw new Error("Cannot read this public GitHub repository within browser limits.");
-    return result.data;
-  }
-  progress("Reading the public issue and resolving the default branch");
-  const info = await metadata("", repoInfo);
+  return { repo, number: match[1] ? Number(match[1]) : undefined };
+}
+
+async function metadata<T>(repo: string, route: string, schema: z.ZodType<T>, signal: AbortSignal, limit = 512 * 1024) {
+  const data = await (await read("https://api.github.com/repos/" + repo + route, limit, signal)).text();
+  const parsed: unknown = JSON.parse(data);
+  if (parsed && typeof parsed === "object" && "pull_request" in parsed) throw new Error("Use an issue URL instead of a pull request.");
+  const result = schema.safeParse(parsed);
+  if (!result.success) throw new Error("Cannot read this public GitHub repository within browser limits.");
+  return result.data;
+}
+
+async function repository(repo: string, signal: AbortSignal) {
+  const info = await metadata(repo, "", repoInfo, signal);
   if (info.full_name.toLowerCase() !== repo.toLowerCase() || /^\.{1,2}$/.test(info.default_branch)) {
     throw new Error("Use the current public repository URL.");
   }
-  const raw = await metadata("/issues/" + number, issueInfo);
-  if (raw.number !== number || raw.repository_url.toLowerCase() !== api.toLowerCase()) throw new Error("GitHub returned a different issue.");
-  const issue = { title: raw.title, body: raw.body ?? "", number };
-  const { sha, commit } = await metadata("/commits/" + encodeURIComponent(info.default_branch), commitInfo, 4 << 20);
-  progress("Selecting source files at " + sha.slice(0, 8));
-  const tree = await metadata("/git/trees/" + commit.tree.sha + "?recursive=1", manifest, 12 << 20);
+  return info;
+}
+
+async function snapshot(repo: string, branch: string, signal: AbortSignal, progress: Progress) {
+  const { sha, commit } = await metadata(repo, "/commits/" + encodeURIComponent(branch), commitInfo, signal, 4 << 20);
+  progress("Reading the file tree at " + sha.slice(0, 8));
+  const tree = await metadata(repo, "/git/trees/" + commit.tree.sha + "?recursive=1", manifest, signal, 12 << 20);
   if (tree.sha !== commit.tree.sha) throw new Error("GitHub returned a different source tree.");
+  return { sha, tree };
+}
+
+function belongs(repo: string, issue: Issue) {
+  return issue.repository_url.toLowerCase() === "https://api.github.com/repos/" + repo.toLowerCase();
+}
+
+export async function openIssues(repo: string, page: number, signal: AbortSignal) {
+  const rows = await metadata(repo, "/issues?state=open&per_page=30&page=" + page, listing, signal, 5 << 20);
+  const issues = rows.filter(row => !row.pull_request && row.state === "open" && belongs(repo, row));
+  return { issues, more: rows.length === 30, page };
+}
+
+export async function explore(repo: string, signal: AbortSignal, progress: Progress) {
+  const timeout = AbortSignal.any([signal, AbortSignal.timeout(45000)]);
+  progress("Reading the public repository");
+  const info = await repository(repo, timeout);
+  const source = await snapshot(repo, info.default_branch, timeout, progress);
+  progress("Finding open issues");
+  const list = info.has_issues === false ? { issues: [], more: false, page: 1 } : await openIssues(repo, 1, timeout);
+  return { repo, info, ...source, ...list };
+}
+
+export type Repository = Awaited<ReturnType<typeof explore>>;
+
+export async function analyzePublic(url: string, signal: AbortSignal, progress: Progress, context?: Repository): Promise<Analysis> {
+  const parsed = target(url);
+  if (!parsed?.number) throw new Error("Enter a public GitHub repository or issue URL such as https://github.com/owner/repo/issues/42.");
+  const { repo, number } = parsed;
+  const timeout = AbortSignal.any([signal, AbortSignal.timeout(45000)]);
+  progress("Reading the public issue and resolving the default branch");
+  const saved = context?.repo === repo ? context : undefined;
+  const info = saved?.info ?? await repository(repo, timeout);
+  const raw = saved?.issues.find(item => item.number === number) ?? await metadata(repo, "/issues/" + number, issueInfo, timeout);
+  if (raw.number !== number || !belongs(repo, raw)) throw new Error("GitHub returned a different issue.");
+  const issue = { title: raw.title, body: raw.body ?? "", number };
+  const { sha, tree } = saved ?? await snapshot(repo, info.default_branch, timeout, progress);
   const { pathScore, excerpt } = ranker(issue.title, issue.body);
   const candidates = tree.tree.filter(row => row.type === "blob" && /^100(?:644|755)$/.test(row.mode) && eligible(row.path))
     .map(row => ({ ...row, score: pathScore(row.path) }))
@@ -153,7 +200,7 @@ export async function analyzePublic(url: string, signal: AbortSignal, progress: 
       } else if (result.value) ranked.push(result.value);
     }
   }
-  if (!selected.length) throw new Error("No eligible Python, JavaScript or TypeScript files under 256 KiB found.");
+  if (!selected.length) throw new Error("No supported source files within the 256 KiB limit. Explore the repository tree on GitHub.");
   if (!ranked.length) throw new Error("No readable source matched the Git blobs. Try another issue or retry later.");
   const warnings = [];
   if (tree.truncated) warnings.push("GitHub truncated the source tree.");
@@ -164,7 +211,7 @@ export async function analyzePublic(url: string, signal: AbortSignal, progress: 
     analysis_id: hex(crypto.getRandomValues(new Uint8Array(24)).buffer),
     repo_url: "https://github.com/" + repo, issue, sha, revision: null, from_cache: false, provider: false,
     arm: "Browser ranking", edges: [], files, warnings,
-    summary: "Ranked " + ranked.length + " sampled files by issue terms, paths, definitions and line references. These are leads for review on the current default branch. No code was executed.",
+    summary: "Ranked " + ranked.length + " sampled files by issue terms, paths, definitions and line references. These are leads for review on the pinned default branch commit. No code was executed.",
     checks: [
       { name: "Source matched", status: "pass", ms: null, reason: "Every displayed excerpt comes from a file checked against the pinned Git tree." },
       { name: "Generated", status: "unavailable", ms: null, reason: "Patch generation requires the local workbench." },

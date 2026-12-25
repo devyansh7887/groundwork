@@ -1,15 +1,21 @@
 import { ArrowRight, GitPullRequest, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { analyzePublic } from "@/publicAnalysis";
+import { RepositoryView } from "./RepositoryView";
+import { analyzePublic, explore, openIssues, target, type Repository } from "@/publicAnalysis";
 import { navigate, type Route } from "@/navigation";
 import type { Analysis } from "@/snapshots";
 import { Review } from "@/components/Review";
 
-type Props = { route: Route; active?: Analysis; onResult: (data: Analysis) => void };
+type Props = { repository?: Repository; setRepository: (data: Repository) => void; route: Route; active?: Analysis; onResult: (data: Analysis) => void };
 
-export function Workbench({ route, active, onResult }: Props) {
+export function Workbench({ repository, setRepository, route, active, onResult }: Props) {
   const current = active && "review-" + active.analysis_id === route.id ? active : undefined;
-  const [url, setUrl] = useState(current ? current.repo_url + "/issues/" + current.issue?.number : "");
+  const browsing = route.id === "repository" ? repository : undefined;
+  const [edited, setEdited] = useState<string>();
+  const url = edited ?? (current ? current.repo_url + "/issues/" + current.issue?.number
+    : browsing ? "https://github.com/" + browsing.repo : "");
+  const input = target(url);
+  const isRepo = input && !input.number;
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
   const request = useRef<AbortController | null>(null);
@@ -18,6 +24,8 @@ export function Workbench({ route, active, onResult }: Props) {
       request.current?.abort();
       request.current = null;
       setProgress("");
+      setEdited(undefined);
+      setError("");
     }
     window.addEventListener("hashchange", cancel);
     return () => {
@@ -26,15 +34,36 @@ export function Workbench({ route, active, onResult }: Props) {
     };
   }, []);
 
-  async function submit() {
+  async function submit(action: "submit" | "more" | number = "submit") {
     if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setError("");
     try {
-      const data = await analyzePublic(url, controller.signal, setProgress);
+      if (action === "more" && browsing) {
+        setProgress("Loading more issues");
+        const next = await openIssues(browsing.repo, browsing.page + 1,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]));
+        if (controller.signal.aborted) return;
+        const seen = new Set(browsing.issues.map(item => item.number));
+        setRepository({ ...browsing, ...next, issues: [...browsing.issues, ...next.issues.filter(item => !seen.has(item.number))] });
+        return;
+      }
+      if (action === "submit" && input && !input.number) {
+        const data = await explore(input.repo, controller.signal, setProgress);
+        if (controller.signal.aborted) return;
+        setRepository(data);
+        setEdited(undefined);
+        navigate("repository");
+        return;
+      }
+      const choice = typeof action === "number" ? browsing : undefined;
+      const issueUrl = choice ? "https://github.com/" + choice.repo + "/issues/" + action : url;
+      const data = await analyzePublic(issueUrl, controller.signal, setProgress, choice);
       if (controller.signal.aborted) return;
+      setEdited(undefined);
       onResult(data);
+      window.scrollTo(0, 0);
       navigate("review-" + data.analysis_id, { view: "source" });
     } catch (e) {
       if (controller.signal.aborted) return;
@@ -50,27 +79,30 @@ export function Workbench({ route, active, onResult }: Props) {
   }
 
   return <>
-    <section className={"intro finder" + (current ? "" : " landing")}>
+    <section className={"intro finder" + (current || browsing ? "" : " landing")}>
       <div className="entry">
-        <p className="eyebrow">Public GitHub issues</p>
-        <h1>Find where an issue needs fixing.</h1>
-        <p>Paste an issue to rank relevant files and inspect source lines at the latest commit.</p>
+        <p className="eyebrow">Public GitHub repositories</p>
+        <h1>Explore a repo. Trace an issue.</h1>
+        <p id="url-help">Paste a repository to browse files and open issues, or paste an issue to find relevant source lines.</p>
         <form noValidate onSubmit={event => { event.preventDefault(); void submit(); }}>
           <div className="query">
             <label><GitPullRequest aria-hidden="true" />
-              <input aria-label="GitHub issue URL" type="url" autoComplete="off" readOnly={!!progress}
-                placeholder="https://github.com/owner/repo/issues/42" value={url}
-                onChange={e => { setUrl(e.target.value); setError(""); }} />
+              <input aria-label="GitHub repository or issue URL" type="url" autoComplete="off" readOnly={!!progress}
+                aria-describedby="url-help" placeholder="https://github.com/owner/repo" value={url}
+                onChange={e => { setEdited(e.target.value); setError(""); }} />
             </label>
             <button type="submit" className="primary" disabled={!!progress}>
-              Analyze issue{progress ? <LoaderCircle className="spin" /> : <ArrowRight />}
+              {isRepo ? "Explore repository" : url.trim() ? "Analyze issue" : "Explore"}{progress ? <LoaderCircle className="spin" /> : <ArrowRight />}
             </button>
           </div>
           {progress ? <div className="aux"><p role="status">{progress}</p>
             <button type="button" onClick={() => request.current?.abort()}>Cancel</button></div>
             : <div className="aux">
               <button className="plain accent" type="button" onClick={() => {
-                setUrl("https://github.com/psf/requests/issues/2316"); setError("");
+                setEdited("https://github.com/anomalyco/blood"); setError("");
+              }}>Try anomalyco/blood</button>
+              <button className="plain accent" type="button" onClick={() => {
+                setEdited("https://github.com/psf/requests/issues/2316"); setError("");
               }}>Try requests #2316</button>
               <button className="plain" type="button" onClick={() => navigate("xarray/0/code/diff")}>View verified repair</button>
             </div>}
@@ -81,10 +113,14 @@ export function Workbench({ route, active, onResult }: Props) {
       </div>
       <div className="drawing" aria-hidden="true" />
     </section>
-    {current && !progress && !error ? <Review key={current.analysis_id} snapshot={current} route={{ ...route, view: "source" }} /> :
+    {current && repository && current.repo_url === "https://github.com/" + repository.repo &&
+      <button className="plain" onClick={() => navigate("repository")}>← Back to open issues</button>}
+    {browsing ? <RepositoryView data={browsing} busy={!!progress}
+      select={number => { window.scrollTo(0, 0); void submit(number); }} more={() => void submit("more")} /> :
+    current && !progress && !error ? <Review key={current.analysis_id} snapshot={current} route={{ ...route, view: "source" }} /> :
       <section className="scope" aria-label="How analysis works">
-        <div><h2>Direct from GitHub</h2><p>Your browser reads the public issue and default branch. No account or API key needed.</p></div>
-        <div><h2>Ranked source</h2><p>Issue terms and line references guide a sample of up to 24 Python, JavaScript or TypeScript files.</p></div>
+        <div><h2>Direct from GitHub</h2><p>Your browser reads public files and issues directly from GitHub. No account or API key needed.</p></div>
+        <div><h2>Ranked source</h2><p>Issue terms and line references guide a sample of up to 24 source files, including Blood, C, Python and TypeScript.</p></div>
         <div><h2>Review the evidence</h2><p>Follow each excerpt to its commit. The <a href="https://github.com/devyansh7887/groundwork#run-locally">local workbench</a> adds hybrid retrieval and optional AI drafts.</p></div>
       </section>}
   </>;

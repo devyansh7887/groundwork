@@ -2,6 +2,7 @@
 
 import { BookOpen, ChartNoAxesColumn, FileDiff } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
+import type { Repository } from "@/publicAnalysis";
 import { Workbench } from "./Workbench";
 import type { Analysis } from "@/snapshots";
 import { Benchmark } from "@/components/Benchmark";
@@ -17,7 +18,8 @@ export default function Portfolio() {
   const hash = useSyncExternalStore(subscribe, () => location.hash, () => "");
   const parsed = hashRoute(hash);
   const [active, setActive] = useState<Analysis>();
-  const work = !hash || hash === "#workbench" || /^review-[a-f0-9]{48}$/.test(parsed.id);
+  const [repository, setRepository] = useState<Repository>();
+  const work = hash === "#repository" || !hash || hash === "#workbench" || /^review-[a-f0-9]{48}$/.test(parsed.id);
   const teaching = parsed.id === "example";
   const results = parsed.id === "benchmark";
   const historical = parsed.id === "recording";
@@ -38,7 +40,7 @@ export default function Portfolio() {
       </nav>
     </div></header>
     <main className="bounds">
-      {work ? <Workbench route={parsed} active={active} onResult={setActive} /> : results ? <Benchmark original={parsed.index === 1} /> : <>
+      {work ? <Workbench repository={repository} setRepository={setRepository} route={parsed} active={active} onResult={setActive} /> : results ? <Benchmark original={parsed.index === 1} /> : <>
         <section className="intro portfolio-intro">
           <div className="entry">
             <p className="eyebrow">Read-only demo</p>

@@ -48,7 +48,7 @@ async function mockGitHub(page: Page, baseURL: string, limited = false) {
 }
 
 async function submit(page: Page, url: string) {
-  await page.getByLabel("GitHub issue URL", { exact: true }).fill(url);
+  await page.getByLabel("GitHub repository or issue URL", { exact: true }).fill(url);
   await page.getByRole("button", { name: "Analyze issue", exact: true }).click();
 }
 

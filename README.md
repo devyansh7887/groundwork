@@ -2,13 +2,15 @@
 
 Groundwork helps developers trace a GitHub issue to the code that needs changing. It ranks files at a pinned commit, shows exact source lines and can draft a Python patch for review.
 
-[**Analyze a GitHub issue**](https://thegroundwork.vercel.app/) · [Verified repair demo](https://thegroundwork.vercel.app/#xarray/0/code/diff) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
+[**Explore a repository or issue**](https://thegroundwork.vercel.app/) · [Verified repair demo](https://thegroundwork.vercel.app/#xarray/0/code/diff) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
 
 In the local hybrid evaluation on 30 historical issues across six Python projects, Groundwork ranked a file changed by the accepted fix in the **top three 24 times (80% Recall@3)**. The larger model produced patches that applied on **13/30 issues**, up from **3/30**. Independent tests confirmed **two repairs** in that comparison.
 
 ![Groundwork showing the recorded xarray repair, source evidence and verification results](frontend/evidence/desktop-portfolio.png)
 
-The public workbench reads a public issue and up to 24 source files (4 MiB total) directly from GitHub. Browser ranking uses paths, issue terms, definitions and traceback hints. The browser checks each displayed file against its Git blob ID. Results stay in memory and disappear on refresh. GitHub’s anonymous limits apply. The benchmark measures the separate local Python pipeline. Run that pipeline locally for hybrid retrieval and optional model drafts. The demo replays recorded runs. [Mobile view](frontend/evidence/mobile-portfolio.png) · [Model comparison](frontend/evidence/desktop-model-results.png)
+Paste a repository such as `https://github.com/anomalyco/blood` to browse its default branch, find files and select an open issue. GitHub returns issues and pull requests together in batches of 30. Groundwork filters out pull requests and lets you load more. You can also paste an individual issue URL.
+
+The public workbench reads up to 24 source files (4 MiB total) directly from GitHub. It supports Blood, C/C++, Go, Java, JavaScript, Python, Rust and TypeScript. Selecting an issue reuses the repository’s pinned tree and issue data. Large trees may be truncated or exceed browser limits. Browser ranking uses paths, issue terms, definitions and traceback hints. The browser checks each displayed file against its Git blob ID. Results stay in memory and disappear on refresh. GitHub’s anonymous limits apply. The benchmark measures the separate local Python pipeline. Run that pipeline locally for hybrid retrieval and optional model drafts. The demo replays recorded runs. [Mobile view](frontend/evidence/mobile-portfolio.png) · [Model comparison](frontend/evidence/desktop-model-results.png)
 
 ## Walk through a verified repair
 

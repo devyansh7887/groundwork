@@ -170,7 +170,8 @@ export function Review({ snapshot, route, live }: Props) {
         <div className="files">
           {files.map((item, index) => <button key={index}
             aria-pressed={selected === index && route.view === "source"} onClick={() => jump(index)} title={item.path}>
-            <FileCode2 /><bdi>{item.path.split("/").pop()}</bdi><span>L{item.start}–{item.end}</span>
+            <FileCode2 />{route.id.startsWith("review-") ? <bdi className="full-path">{item.path}</bdi> :
+              <bdi>{item.path.split("/").pop()}</bdi>}<span>L{item.start}–{item.end}</span>
           </button>)}
           {!files.length && <p>No matches.</p>}
         </div>
