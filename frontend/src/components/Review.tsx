@@ -131,7 +131,8 @@ export function Review({ snapshot, route, live }: Props) {
   const selected = files[route.index] ? route.index : 0;
   const file = files[selected];
   const repoName = snapshot.repo_url.replace("https://github.com/", "");
-  const jump = (index: number) => navigate(id, { index });
+  const destination = !live && !draft ? route.id : id;
+  const jump = (index: number) => navigate(destination, { index });
   return <section className={"review" + (route.id ? " expanded" : "")} aria-label="Issue review">
     <div className="toolbar">
       <div className="crumbs">
@@ -158,7 +159,7 @@ export function Review({ snapshot, route, live }: Props) {
     </details>}
     <div className="mobile-switch" role="group" aria-label="Review panels">
       {(["issue", "code", "checks"] as const).map(pane =>
-        <button key={pane} aria-pressed={route.pane === pane} onClick={() => navigate(id, { ...route, pane })}>{pane}</button>)}
+        <button key={pane} aria-pressed={route.pane === pane} onClick={() => navigate(destination, { ...route, pane })}>{pane}</button>)}
     </div>
     <div className="panels" data-pane={route.pane}>
       <section className="issue">
@@ -176,7 +177,7 @@ export function Review({ snapshot, route, live }: Props) {
       </section>
       <section className="editor" aria-label="Source and draft">
         <Editor downloadUrl={live?.downloadUrl} snapshot={snapshot} file={file} draft={draft} diff={route.view === "diff"}
-          switchView={diff => navigate(id, { index: selected, view: diff ? "diff" : "source" })}
+          switchView={diff => navigate(destination, { index: selected, view: diff ? "diff" : "source" })}
           generate={() => live && generated.start(signal => live.generate(snapshot, signal))} busy={generated.busy} />
         {generated.busy && <button onClick={generated.cancel}>Cancel</button>}
         {generated.error && <p className="error detail" role="alert">{generated.error}</p>}

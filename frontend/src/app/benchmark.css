@@ -98,3 +98,20 @@
 .diagnostic h3 { margin: 22px 0 6px; }
 .diagnostic p a { color: var(--accent); text-decoration: underline; }
 .diagnostic code { font-size: .9em; }
+
+.finder.landing { padding-block: clamp(44px, 10vh, 120px); }
+.finder .entry { min-width: 0; }
+.finder .entry .error { font-size: 14px; }
+.scope { border-top: 1px solid var(--border); padding-block: 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5vw; }
+.scope h2 { font-size: 16px; margin-bottom: 8px; }
+.scope p { color: var(--muted); line-height: 1.65; }
+.scope a { display: inline; color: var(--accent); }
+@media (max-width: 760px) {
+  .scope { grid-template-columns: 1fr; gap: 22px; padding-block: 22px; }
+  .finder.landing { padding-block: 36px 22px; }
+}
+@media (max-width: 390px) {
+  .mast nav { gap: 8px; }
+  .mast nav .plain { font-size: 11px; }
+  .mast .wordmark { font-size: 14px; gap: 4px; }
+}

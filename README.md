@@ -2,13 +2,13 @@
 
 Groundwork helps developers trace a GitHub issue to the code that needs changing. It ranks files at a pinned commit, shows exact source lines and can draft a Python patch for review.
 
-[**Explore the verified repair**](https://thegroundwork.vercel.app/) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
+[**Analyze a GitHub issue**](https://thegroundwork.vercel.app/) · [Verified repair demo](https://thegroundwork.vercel.app/#xarray/0/code/diff) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
 
-On 30 historical issues across six Python projects, Groundwork ranked a file changed by the accepted fix in the **top three 24 times (80% Recall@3)**. The larger model produced patches that applied on **13/30 issues**, up from **3/30**. Independent tests confirmed **two repairs** in that comparison.
+In the local hybrid evaluation on 30 historical issues across six Python projects, Groundwork ranked a file changed by the accepted fix in the **top three 24 times (80% Recall@3)**. The larger model produced patches that applied on **13/30 issues**, up from **3/30**. Independent tests confirmed **two repairs** in that comparison.
 
 ![Groundwork showing the recorded xarray repair, source evidence and verification results](frontend/evidence/desktop-portfolio.png)
 
-The public demo replays recorded runs. It needs no API keys, backend or running model. [Mobile view](frontend/evidence/mobile-portfolio.png) · [Model comparison](frontend/evidence/desktop-model-results.png)
+The public workbench reads a public issue and up to 24 source files (4 MiB total) directly from GitHub. Browser ranking uses paths, issue terms, definitions and traceback hints. The browser checks each displayed file against its Git blob ID. Results stay in memory and disappear on refresh. GitHub’s anonymous limits apply. The benchmark measures the separate local Python pipeline. Run that pipeline locally for hybrid retrieval and optional model drafts. The demo replays recorded runs. [Mobile view](frontend/evidence/mobile-portfolio.png) · [Model comparison](frontend/evidence/desktop-model-results.png)
 
 ## Walk through a verified repair
 
