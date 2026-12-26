@@ -57,7 +57,10 @@ export function RepositoryView({ data, select, more, busy }: Props) {
       <section aria-label="Open issues">
         <h3>Open issues <small>{data.issues.length} loaded</small></h3>
         {data.issues.map(issue => <button key={issue.number} disabled={busy} onClick={() => select(issue.number)}>
-          <small>#{issue.number}</small><bdi>{issue.title}</bdi><ArrowRight />
+          <small>#{issue.number}</small><bdi>{issue.title}
+            {!!issue.assignees?.length && <small> · Assigned</small>}
+            {issue.labels?.some(label => /good first issue/i.test(typeof label === "string" ? label : label.name)) && <small> · Good first issue</small>}
+          </bdi><ArrowRight />
         </button>)}
         {!data.issues.length && <p>{data.info.has_issues === false ? "Issues are disabled for this repository."
           : data.more ? "No open issues in these results. Load more to continue." : "No open issues."}</p>}

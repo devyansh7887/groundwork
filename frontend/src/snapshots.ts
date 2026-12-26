@@ -20,6 +20,12 @@ export const analysis = z.object({
   analysis_id: id.or(z.literal("example")).or(z.literal("recording")).or(z.literal("xarray")), repo_url: z.string().regex(github).refine(url => !github.exec(url)?.[1]),
   sha: z.string().regex(revision), revision: z.string().regex(revision).nullable().optional(), from_cache: z.boolean(),
   issue: z.object({ title: z.string(), body: z.string(), number: z.number().int().positive() }).nullable(),
+  guide: z.object({
+    branch: z.string(), state: z.string(), assignees: z.array(z.string()), labels: z.array(z.string()),
+    paths: z.array(z.string()), archived: z.boolean(),
+    related: z.array(z.object({ mentions: z.array(z.string()), number: z.number(), title: z.string(), merged: z.boolean(), open: z.boolean() })),
+    timelineRead: z.boolean(),
+  }).optional(),
   files: z.array(source), warnings: z.array(z.string()), summary: z.string(),
   provider: z.boolean(), arm: z.string(), checks,
   excluded: z.record(z.string(), z.number().nonnegative()).optional(), edge_count: z.number().int().optional(),

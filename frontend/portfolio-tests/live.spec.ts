@@ -113,3 +113,25 @@ test("results stay in memory across views and refresh never resubmits an issue",
   await expect(page.getByLabel("Pinned source")).toHaveCount(0);
   expect(requests.sort()).toEqual([...metadata.keys(), raw].sort());
 });
+
+test("closed issues show related work and keep practice separate from submission", async ({page,baseURL})=>{
+  await mockGitHub(page,baseURL!);
+  const options={headers:{"access-control-allow-origin":"*"}};
+  await page.route(api+"/issues/42", route=>route.fulfill({...options,json:{...metadata.get(api+"/issues/42"),
+    state:"closed",assignees:[{login:"maintainer"}],body:"**Patch**\n```diff\n--- a/src/parser.py\n+++ b/src/parser.py\n@@ -1 +1 @@\n-a\n+b\n```"}}));
+  await page.route(api+"/issues/42/timeline?per_page=100",route=>route.fulfill({...options,json:[
+    {event:"cross-referenced",source:{issue:{repository_url:api,title:"Correct parser",number:43,state:"closed",
+      body:"See `src/parser.py`",pull_request:{merged_at:"2026-01-01"}}}},
+  ]}));
+  await submit(page,issue);
+  await expect(page.getByText("Practice on a closed issue")).toBeVisible();
+  await expect(page.getByText(/Merged PR #43/)).toHaveAttribute("href","https://github.com/example/demo/pull/43");
+  await page.getByText("Files mentioned in PR #43").click();
+  await expect(page.locator(".lesson details a")).toHaveAttribute("href","https://github.com/example/demo/blob/"+sha+"/src/parser.py");
+  await page.getByText("4. Make a fix",{exact:true}).click();
+  await page.getByText(/Inspect the reporter/).click();
+  await expect(page.getByText("Save proposed patch")).toHaveAttribute("download","reporter.patch");
+  await page.getByText("6. Submit",{exact:true}).click();
+  await expect(page.getByText(/Choose an open issue/)).toBeVisible();
+  await expect(page.locator('a[href*="/compare/"],a[href$="/fork"]')).toHaveCount(0);
+});

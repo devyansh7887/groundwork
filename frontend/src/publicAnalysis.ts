@@ -3,9 +3,12 @@ import { analysis, github, revision, type Analysis, type Source } from "./snapsh
 
 const digest = z.string().regex(revision);
 const repoInfo = z.object({ full_name: z.string(), default_branch: z.string().min(1),
-  description: z.string().nullish(), language: z.string().nullish(), has_issues: z.boolean().optional(),
+  archived: z.boolean().optional(), description: z.string().nullish(), language: z.string().nullish(), has_issues: z.boolean().optional(),
   visibility: z.literal("public"), private: z.literal(false) });
-const issueInfo = z.object({ number: z.number().int().positive(), repository_url: z.string(), title: z.string(), body: z.string().nullable() });
+const issueInfo = z.object({
+  state: z.string().optional(), assignees: z.array(z.object({ login: z.string() })).nullish(),
+  labels: z.array(z.union([z.string(), z.object({ name: z.string() })])).optional(),
+  number: z.number().int().positive(), repository_url: z.string(), title: z.string(), body: z.string().nullable() });
 const commitInfo = z.object({ sha: digest, commit: z.object({ tree: z.object({ sha: digest }) }) });
 const manifest = z.object({ sha: digest, truncated: z.boolean().optional(), tree: z.array(z.object({
   type: z.string(), mode: z.string(), path: z.string(), sha: digest, size: z.number().int().optional(),
@@ -155,6 +158,44 @@ export async function explore(repo: string, signal: AbortSignal, progress: Progr
 
 export type Repository = Awaited<ReturnType<typeof explore>>;
 
+const reference = z.object({
+  event: z.literal("cross-referenced"), source: z.object({ issue: z.object({
+    number: z.number().int().positive(), title: z.string(), body: z.string().nullish(), state: z.string(), repository_url: z.string(),
+    pull_request: z.object({ merged_at: z.string().nullish() }),
+  }) }),
+});
+
+async function relatedPulls(repo: string, number: number, signal: AbortSignal) {
+  const events = await metadata(repo, "/issues/" + number + "/timeline?per_page=100", z.array(z.unknown()),
+    AbortSignal.any([signal, AbortSignal.timeout(7000)]), 4 << 20);
+  const related = events.flatMap(event => {
+    const parsed = reference.safeParse(event);
+    if (!parsed.success) return [];
+    const pr = parsed.data.source.issue;
+    if (pr.repository_url.toLowerCase() !== "https://api.github.com/repos/" + repo.toLowerCase()) return [];
+    const mentions = [...(pr.body ?? "").matchAll(/`([\w./-]+\.\w+)`/g)].map(m => m[1]);
+    return [{ mentions, number: pr.number, title: pr.title, merged: !!pr.pull_request.merged_at, open: pr.state === "open" }];
+  });
+  return { related, timelineRead: events.length < 100 };
+}
+
+export async function checkSubmission(data: Analysis, login: string, head: string, signal: AbortSignal) {
+  const repo = data.repo_url.slice("https://github.com/".length);
+  const number = data.issue!.number;
+  const fork = login + "/" + repo.split("/")[1];
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$/.test(login) || fork.toLowerCase() === repo.toLowerCase())
+    throw new Error("Enter the GitHub username that owns your personal fork.");
+  const issue = await metadata(repo, "/issues/" + number, issueInfo, signal);
+  if (!belongs(repo, issue) || issue.number !== number || issue.state !== "open")
+    throw new Error("The issue is no longer open. Recheck it before contributing.");
+  const info = await repository(repo, signal);
+  if (info.archived || info.default_branch !== data.guide?.branch) throw new Error("The upstream project changed. Analyze the issue again.");
+  const origin = await metadata(fork, "", repoInfo.extend({ parent: z.object({ full_name: z.string() }) }), signal);
+  if (origin.parent.full_name.toLowerCase() !== repo.toLowerCase()) throw new Error("Your fork has a different parent repository.");
+  const ref = await metadata(fork, "/git/ref/heads/fix-" + number, z.object({ object: z.object({ sha: digest }) }), signal);
+  if (ref.object.sha !== head) throw new Error("The pushed branch differs from the tested commit. Retest the new commit or push the tested one.");
+}
+
 export async function analyzePublic(url: string, signal: AbortSignal, progress: Progress, context?: Repository): Promise<Analysis> {
   const parsed = target(url);
   if (!parsed?.number) throw new Error("Enter a public GitHub repository or issue URL such as https://github.com/owner/repo/issues/42.");
@@ -167,6 +208,14 @@ export async function analyzePublic(url: string, signal: AbortSignal, progress: 
   if (raw.number !== number || !belongs(repo, raw)) throw new Error("GitHub returned a different issue.");
   const issue = { title: raw.title, body: raw.body ?? "", number };
   const { sha, tree } = saved ?? await snapshot(repo, info.default_branch, timeout, progress);
+  const links = raw.state ? await relatedPulls(repo, number, timeout).catch(() => ({ related: [], timelineRead: false }))
+    : { related: [], timelineRead: false };
+  timeout.throwIfAborted();
+  const mentions = new Set(links.related.flatMap(pr => pr.mentions));
+  const paths = tree.tree.filter(row => row.type === "blob" && /^100(?:644|755)$/.test(row.mode) &&
+    !row.path.split("/").some(part => !part || part === "." || part === "..") &&
+    (mentions.has(row.path) || /^(?:[^/]+|\.github\/[^/]+|docs\/[^/]+|skills\/blood\/SKILL.md)$/i.test(row.path) ||
+      /(?:tests?[/_.]|[_.]tests?\.|package\.blood$|AGENTS\.md$|CONTRIBUTING\.md$)/i.test(row.path))).map(row => row.path);
   const { pathScore, excerpt } = ranker(issue.title, issue.body);
   const candidates = tree.tree.filter(row => row.type === "blob" && /^100(?:644|755)$/.test(row.mode) && eligible(row.path))
     .map(row => ({ ...row, score: pathScore(row.path) }))
@@ -210,6 +259,10 @@ export async function analyzePublic(url: string, signal: AbortSignal, progress: 
   return analysis.parse({
     analysis_id: hex(crypto.getRandomValues(new Uint8Array(24)).buffer),
     repo_url: "https://github.com/" + repo, issue, sha, revision: null, from_cache: false, provider: false,
+    guide: { branch: info.default_branch, archived: info.archived ?? false, state: raw.state ?? "unknown", paths,
+      labels: (raw.labels ?? []).map(label => typeof label === "string" ? label : label.name),
+      assignees: (raw.assignees ?? []).map(a => a.login), timelineRead: links.timelineRead,
+      related: links.related.map(pr => ({ ...pr, mentions: [...new Set(pr.mentions.filter(path => paths.includes(path)))].slice(0, 6) })) },
     arm: "Browser ranking", edges: [], files, warnings,
     summary: "Ranked " + ranked.length + " sampled files by issue terms, paths, definitions and line references. These are leads for review on the pinned default branch commit. No code was executed.",
     checks: [

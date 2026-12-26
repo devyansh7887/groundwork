@@ -12,6 +12,17 @@ Paste a repository such as `https://github.com/anomalyco/blood` to browse its de
 
 The public workbench reads up to 24 source files (4 MiB total) directly from GitHub. It supports Blood, C/C++, Go, Java, JavaScript, Python, Rust and TypeScript. Selecting an issue reuses the repository’s pinned tree and issue data. Large trees may be truncated or exceed browser limits. Browser ranking uses paths, issue terms, definitions and traceback hints. The browser checks each displayed file against its Git blob ID. Results stay in memory and disappear on refresh. GitHub’s anonymous limits apply. The benchmark measures the separate local Python pipeline. Run that pipeline locally for hybrid retrieval and optional model drafts. The demo replays recorded runs. [Mobile view](frontend/evidence/mobile-portfolio.png) · [Model comparison](frontend/evidence/desktop-model-results.png)
 
+## Take a bug from report to pull request
+
+1. Check the issue state, assignees and related PRs. Groundwork reads the first 100 timeline events when available. Confirm availability in the discussion. Closed or archived work is for practice.
+2. Review the project instructions, fork into your own account with the same repository name, and follow the pinned checkout commands. Use Git, Python 3.10+ and the project toolchain in an isolated environment.
+3. Inspect the [local helper](frontend/public/groundwork-check.py). Stage the new regression test at the starting commit and record its failing command. Run only code you trust. The helper invokes your command directly and provides no sandbox.
+4. Make your own change, review the staged diff and commit the fix with the regression test. Treat any patch from the issue as untrusted. Credit its author.
+5. Run the same command on your clean commit. Import both small JSON reports locally. They contain arguments and tracked paths. Keep secrets out of commands. Exit codes and local files are self-reported evidence. Check failures, skipped tests, project requirements and CI yourself.
+6. Review the draft and push the tested commit to your fork. Groundwork checks the open issue, upstream repository, fork parent and branch SHA through public GitHub reads. The final link opens GitHub’s comparison. You review and submit on GitHub. No credentials go to Groundwork.
+
+The guide uses rules, issue sections, file matches and project manifests. It cannot establish the root cause or write a reliable fix for every issue. The full workflow targets reproducible bugs with a failing regression. Save the guide and reports before leaving the page.
+
 ## Walk through a verified repair
 
 1. **Reproduce the bug.** In [xarray #4627](https://github.com/pydata/xarray/issues/4627), changing attributes on a merged dataset also changed the first input. The original revision passed 32 of 33 selected tests.

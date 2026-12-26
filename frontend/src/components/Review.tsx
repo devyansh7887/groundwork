@@ -165,7 +165,7 @@ export function Review({ snapshot, route, live }: Props) {
       <section className="issue">
         <h2>{issue ? "Issue" : "Repository"}</h2>
         <h3><bdi>{issue?.title || repoName}</bdi></h3>
-        {issue && <div className="description" dir="auto">{issue.body || "No description provided."}</div>}
+        {issue && <div className="description" tabIndex={0} dir="auto">{issue.body || "No description provided."}</div>}
         <h2>Relevant files</h2>
         <div className="files">
           {files.map((item, index) => <button key={index}

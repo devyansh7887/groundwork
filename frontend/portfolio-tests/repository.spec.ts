@@ -26,6 +26,7 @@ async function explore(page: Page, baseURL: string, empty = false, paginated = f
       language: "C", description: "A sample C parser", open_issues_count: empty ? 0 : 2, stargazers_count: 10,
     }],
     [api + "/issues/42", issue],
+    [api + "/issues/42/timeline?per_page=100", []],
     [api + "/commits/main", { sha, commit: { tree: { sha: tree } } }],
     [api + "/git/trees/" + tree + "?recursive=1", {
       sha: tree, truncated: false, tree: [{ type: "blob", mode: "100644", path, size, sha: blob }],
