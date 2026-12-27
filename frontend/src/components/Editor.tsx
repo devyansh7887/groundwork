@@ -34,7 +34,7 @@ export function Excerpt({ snapshot, file }: { snapshot: Analysis; file: Source }
     <pre className="source" tabIndex={0} aria-label="Pinned source"><code>
       {file.quote.split("\n").map((text, offset) => {
         const line = offset + file.start;
-        const focus = (snapshot.analysis_id === "xarray" && file.path === "xarray/core/merge.py" && line === 504) ||
+        const focus = file.focus === line || (snapshot.analysis_id === "xarray" && file.path === "xarray/core/merge.py" && line === 504) ||
           (snapshot.analysis_id === "example" && line === 470) ||
           (snapshot.analysis_id === "recording" && file.path === "src/_pytest/python.py" && line === 289);
         return <span className={"row" + (focus ? " focus" : "")} key={line}>

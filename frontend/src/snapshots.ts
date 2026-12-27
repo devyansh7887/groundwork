@@ -6,6 +6,7 @@ export const github = /^https:\/\/github\.com\/(?![^/]*--)[a-zA-Z0-9](?:[a-zA-Z0
 export const revision = /^[a-f0-9]{40}$/;
 export const id = z.string().regex(/^[a-f0-9]{48}$/);
 export const source = z.object({
+  focus: z.number().int().positive().optional(),
   endsFile: z.boolean().optional(), following: z.string().optional(),
   sha: z.string().regex(revision).optional(),
   path: z.string().min(1).refine(path => path.split("/").every(part => part && part !== ".." && part !== ".")),
@@ -18,6 +19,8 @@ const checks = z.array(z.object({
   status: z.enum(["pass", "fail", "not_run", "unavailable"]),
 }));
 export const overview = z.object({
+  jsTest: z.boolean().optional(),
+  orientation: z.string().optional(),
   summary: z.string(), language: z.string(), readme: z.string(), excerpt: z.boolean(),
   landmarks: z.array(z.object({ path: z.string(), purpose: z.string() })),
 });

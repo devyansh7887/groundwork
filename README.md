@@ -6,22 +6,26 @@ Groundwork helps first-time contributors understand a public GitHub project, cho
 
 **First visit?** Paste `https://github.com/anomalyco/blood`. Read the project introduction and follow the links to the source and contribution instructions. Filter open issues by label or assignment, then select one. You can also paste an issue URL directly. [Blood #6244](https://github.com/anomalyco/blood/issues/6244) is a closed example to practice with. Compare the report with [the merged fix](https://github.com/anomalyco/blood/pull/6357).
 
-The hosted site stays on its previous release. To use the repository overview, patch editor and draft PR command in this checkout, run the [static app locally](#run-locally).
+Choose **Explore the project map** for a reading path through the repository. **Find issues that fit my skills** ranks the loaded issues by your experience, language, time and preferred contribution. Reasons are estimates from public metadata. Check whether a maintainer welcomes the work.
+
+Use **Save on this device** on a personal browser to keep the pinned snapshot, notes, patch versions, test sketch, reports and PR draft. Return through **My contributions**. Recheck availability and reconfirm the results after resuming. The export is a readable JSON backup. Browser storage has a size limit and clearing site data removes saved work.
+
+**What the numbers mean.** The public website uses in-browser search rules. The model scores below measure a separate local pipeline. [Phase 3 validation](docs/phase3/validation.md) covers three new repositories including a focused Tablib regression.
 
 ## Take a bug from report to pull request
 
 1. Check the issue state, assignees and related PRs. Groundwork reads the first 100 timeline events when available. Confirm availability in the discussion. Closed or archived work is for practice.
 2. Review the project instructions, fork into your own account with the same repository name, and follow the pinned checkout commands. Use Git, Python 3.10+ and the project toolchain in an isolated environment.
-3. Inspect the [local helper](frontend/public/groundwork-check.py). Stage the new regression test at the starting commit and record its failing command. Run only code you trust. The helper invokes your command directly and provides no sandbox.
-4. In **Make a fix**, edit one or more source excerpts. Review the diff and download `groundwork.patch`. Put it one folder above your checkout. From the project root, run `git apply --check ../groundwork.patch` before `git apply ../groundwork.patch`. If Git rejects it, edit locally. Review and commit the fix with the regression test. Treat any patch from the issue as untrusted. Credit its author.
-5. Run the same command on your clean commit. Import both small JSON reports locally. They contain arguments and tracked paths. Keep secrets out of commands. Exit codes and local files are self-reported evidence. Check failures, skipped tests, project requirements and CI yourself.
-6. Review the draft and push the tested commit to your fork. Groundwork checks the open issue, upstream repository, fork parent and branch SHA through public GitHub reads. Edit the title and description and save `pull-request.md`. Open the comparison to submit on GitHub, or use the generated `gh pr create --draft` command with an authenticated GitHub CLI in a clean directory containing your saved draft. Running that command publishes a draft PR. Review CI and mark it ready when it passes. No credentials go to Groundwork.
+3. Inspect the [local helper](frontend/public/groundwork-check.py). Adapt the starter test with real inputs and expected values. Stage only the regression at the starting commit and record its failing command. Keep this test unchanged and make the fix in a separate file. Run only code you trust. The helper invokes your command directly and provides no sandbox.
+4. In **Make a fix**, optionally import a one-block patch from the local workbench. Check the original lines, edit one or more source excerpts. Review the diff and download `groundwork.patch`. Put it one folder above your checkout. From the project root, run `git apply --check ../groundwork.patch` before `git apply ../groundwork.patch`. If Git rejects it, edit locally. Review and commit the fix with the regression test. Treat any patch from the issue as untrusted. Credit its author.
+5. Run the same command on your clean commit. Import both small JSON reports locally. They contain arguments, tracked paths and file fingerprints. Pytest, unittest and JUnit reports compare individual outcomes. Scripts and other commands can provide weaker file and exit-status evidence. With a custom JUnit runner, move the first XML aside and reuse the same runner arguments and XML location. Keep secrets out of commands. Exit codes and local files are self-reported evidence. Check failures, skipped tests, project requirements and CI yourself.
+6. Review the draft and push the tested commit to your fork. Groundwork checks the open issue, upstream repository, fork parent and branch SHA through public GitHub reads. Edit the title and description and save `pull-request.md`. Open the comparison to submit on GitHub, or use the generated `gh pr create --draft` command with an authenticated GitHub CLI in a clean directory containing your saved draft. Running that command publishes a draft PR. Review CI and mark it ready when it passes. Use **Track a public PR** to check the latest commit, CI and reviews. No credentials go to Groundwork.
 
 The guide uses rules, issue sections, file matches and project manifests. It cannot establish the root cause or write a reliable fix for every issue. The full workflow targets reproducible bugs with a failing regression. Save the guide and reports before leaving the page.
 
 ### What the browser checks
 
-The project overview uses public metadata, a pinned README when available and links from the file tree. Issues load in pages of 30 GitHub results with pull requests filtered out. Ranking samples up to 24 source files (4 MiB total) by path, terms, definitions and line references. Git blob IDs verify the excerpts. The editor supports ordinary UTF-8 source paths and LF line endings. Keep a local copy of your work. Refreshing clears the analysis. GitHub anonymous request limits apply.
+The project overview uses public metadata, a pinned README when available and links from the file tree. Issues load in pages of 30 GitHub results with pull requests filtered out. Ranking samples up to 24 source files (4 MiB total) by path, terms, definitions and line references. Git blob IDs verify the excerpts. The editor supports ordinary UTF-8 source paths and LF line endings. Keep a local copy of your work. Unsaved work can disappear on refresh. The browser may also check a README, a contribution guide and a package manifest up to 256 KiB each. GitHub anonymous request limits apply.
 
 The [browser test](frontend/portfolio-tests/contribution.spec.ts) uses a real temporary Git repository and a Python regression. It simulates GitHub reads and never publishes a PR. The [private local workbench](frontend/README.md) separately supports optional model drafts.
 
@@ -96,7 +100,7 @@ Use Git, Make, Node.js 24, npm 11 and Python 3.11. Run commands from the reposit
 (cd frontend && npm ci && npm run build:portfolio && npm run preview:portfolio)
 ```
 
-Open the [static portfolio](http://127.0.0.1:3192/). For the interactive [workbench](http://127.0.0.1:3001/), run `make demo` and choose **Open example**. The Click example uses a hand-authored patch.
+Open the [browser contribution app](http://127.0.0.1:3192/). For the interactive [workbench](http://127.0.0.1:3001/), run `make demo` and choose **Open example**. The Click example uses a hand-authored patch.
 
 For the separate model-assisted workbench, start the local API in a second terminal. GitHub may rate-limit anonymous requests.
 
@@ -136,7 +140,7 @@ The small public sample cannot establish performance on unseen repositories or d
 
 ## Licensing
 
-This repository does not include a project-wide license. The bundled source excerpts retain their respective [xarray](frontend/public/xarray-license.txt), [pytest](frontend/public/pytest-license.txt) and [Click](frontend/public/click-license.txt) license notices.
+Original Groundwork code uses the [MIT License](LICENSE). See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md). Third-party materials retain their own terms. The bundled source excerpts retain their respective [xarray](frontend/public/xarray-license.txt), [pytest](frontend/public/pytest-license.txt) and [Click](frontend/public/click-license.txt) license notices.
 
 ## Static releases
 

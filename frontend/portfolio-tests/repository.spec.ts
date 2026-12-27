@@ -22,7 +22,7 @@ const issue = {
 };
 const pull = { ...issue, number: 43, title: "Refactor the parser", html_url: url + "/pull/43", pull_request: {} };
 
-async function explore(page: Page, baseURL: string, empty = false, paginated = false) {
+async function explore(page: Page, baseURL: string, empty = false, paginated = false, matches = false) {
   const calls: string[] = [];
   const metadata = new Map<string, object>([
     [api, {
@@ -56,10 +56,15 @@ async function explore(page: Page, baseURL: string, empty = false, paginated = f
       expect(target.searchParams.get("per_page")).toBe("30");
       const page = target.searchParams.get("page");
       expect(paginated ? ["1", "2"] : ["1"]).toContain(page);
-      const rows = paginated && page === "1" ? Array(30).fill(pull) : [pull, issue];
+      const rows = paginated && page === "1" ? Array(30).fill(pull) : matches ? [
+        { ...issue, number: 41, title: "Compiler migration", labels: ["advanced"], assignees: [{login: "someone"}] },
+        issue,
+        { ...issue, number: 40, title: "Fix spelling in Python tutorial", labels: [{name:"documentation"}], body: "" },
+      ] : [pull, issue];
       return route.fulfill({ json: empty ? [] : rows, headers: cors });
     }
     if (target.href === docURL) return route.fulfill({ body: readme, headers: cors, contentType: "text/plain" });
+    if (target.href === raw.replace(path, "CONTRIBUTING.md")) return route.fulfill({ body: source, headers: cors, contentType: "text/plain" });
     if (target.href === raw) return route.fulfill({ body: source, headers: cors, contentType: "text/plain" });
     const json = metadata.get(target.href);
     if (json) return route.fulfill({ json, headers: cors });
@@ -123,4 +128,32 @@ test("project introduction uses pinned prose, filters issues and stays visible i
   await expect(page.getByLabel("Pinned source")).toBeVisible();
   await expect(intro).toContainText("This parser converts data into typed values");
   expect(calls.filter(call => call === docURL)).toHaveLength(1);
+});
+
+test("reading path links to pinned files and issue fit is optional and explained", async ({ page, baseURL }) => {
+  const calls = await explore(page, baseURL!, false, false, true);
+  await page.getByText("Explore the project map", { exact:true }).click();
+  const map = page.locator(".project-map");
+  await expect(map.getByRole("link", { name: "CONTRIBUTING.md" })).toHaveAttribute("href", url + "/blob/" + sha + "/CONTRIBUTING.md");
+  await map.getByRole("button", {name:/Code$/}).click();
+  await expect(map.getByRole("link", {name:path})).toHaveAttribute("href",url + "/blob/" + sha + "/" + path);
+  const options = page.locator(".issue-choice");
+  await expect(options.first()).toContainText("Compiler migration");
+  await expect(options.first()).toContainText("Assigned");
+  await expect(options.first()).toContainText("Potentially advanced");
+  const count = calls.length;
+  await page.getByText("Find issues that fit my skills", {exact:true}).click();
+  await page.getByLabel("Experience", {exact:true}).selectOption("First contribution");
+  await expect(options.first()).toContainText(issue.title);
+  await page.getByLabel("Preferred language").selectOption("Python");
+  await page.getByLabel("Time available").selectOption("A short session");
+  await page.getByLabel("Contribution type").selectOption("Documentation");
+  await expect(options.first()).toContainText("Python mentioned");
+  await expect(options.first()).toContainText("Small edit suggested");
+  await expect(options.first()).toContainText("Documentation clue");
+  await expect(options.last()).toContainText("Assigned");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button",{name:"Reset preferences"}).click();
+  await expect(options.first()).toContainText("Compiler migration");
+  expect(calls).toHaveLength(count);
 });

@@ -1,6 +1,7 @@
-import { introduction } from "./introduction";
+import { ranker } from "./localize";
+import { introduction, orientation } from "./introduction";
 import { z } from "zod";
-import { analysis, github, revision, type Analysis, type Source } from "./snapshots";
+import { analysis, github, revision, type Analysis } from "./snapshots";
 
 const digest = z.string().regex(revision);
 const repoInfo = z.object({ full_name: z.string(), default_branch: z.string().min(1),
@@ -16,7 +17,7 @@ const manifest = z.object({ sha: digest, truncated: z.boolean().optional(), tree
 })).max(50000) });
 const rateMessage = "GitHub rate limit reached. Wait before retrying or open the demo.";
 
-async function read(url: string, limit: number, signal: AbortSignal) {
+export async function read(url: string, limit: number, signal: AbortSignal) {
   const response = await fetch(url, { signal, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
@@ -51,51 +52,6 @@ function eligible(path: string) {
   return /^[\w@+./-]{1,240}\.(?:blood|c|h|cpp|hpp|cc|rs|go|java|py|[jt]sx?|[mc]js)$/.test(path) &&
     !/\.(?:min\.js|d\.ts)$/.test(path) &&
     path.split("/").every(p => p && !/^[.-]|\.$/.test(p) && !skip.test(p));
-}
-
-const stop = new Set("the and this that for with from are was not can should when have but will you use using error issue bug def const function return import class self".split(" "));
-function terms(text: string) {
-  return new Set((text.toLowerCase().match(/[a-z][a-z0-9_]{2,}/g) ?? []).filter(t => !stop.has(t)));
-}
-
-function ranker(title: string, body: string) {
-  const query = (title + "\n" + body).slice(0, 16000).toLowerCase();
-  const important = terms(title), hints = terms(query), traces = new Map<string, number>();
-  for (const m of query.matchAll(/([\w.-]+\.(?:blood|c|h|cpp|hpp|cc|rs|go|java|py|[jt]sx?|[mc]js))["']?(?:, line |:|#l)(\d{1,7})/g)) {
-    traces.set(m[1], Number(m[2]));
-  }
-  function match(text: string) {
-    let score = 0;
-    for (const t of terms(text)) {
-      if (hints.has(t)) score += (important.has(t) ? 4 : 1) * (t.includes("_") ? 2 : 1);
-    }
-    return score;
-  }
-  function pathScore(path: string) {
-    const base = path.split("/").pop()!.toLowerCase();
-    const auxiliary = /(^|\/)(generated|tests?|fixtures|docs?|examples?|benchmarks?|scripts?|test_[^/]+)\//.test(path) || /(^|\/)test_|\.(?:test|spec)\.|_tests\.blood$/.test(path);
-    return (query.includes(path.toLowerCase()) ? 140 : query.includes(base) ? 80 : 0) + match(base.replaceAll("_", " ")) * 3 +
-      match(path) + (auxiliary ? -20 : 0);
-  }
-  function excerpt(path: string, text: string, sha: string) {
-    const lines = text.split("\n");
-    const trace = traces.get(path.split("/").pop()!.toLowerCase());
-    let best = -1, index = 0;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].slice(0, 1000);
-      const definition = /^\s*(?:export )?(?:async )?(?:def|function|class|const|fn|func|struct)\s+([\w$]+)/.exec(line);
-      const score = match(line) + (definition ? 5 * match(definition[1]) : 0) + (trace === i + 1 ? 100 : 0);
-      if (score > best) { best = score; index = i; }
-    }
-    const start = Math.max(0, index - 7), end = Math.min(lines.length, index + 15);
-    const file: Source = {
-      path, sha, endsFile: end >= lines.length - 1, following: lines[end], start: start + 1, end, quote: lines.slice(start, end).join("\n"), symbol: "",
-      reason: trace === index + 1 ? "Issue line reference" : best ? "Issue terms in source" : "Path and sample priority",
-      status: "observed", detail: "Source matched the Git blob at this commit. Relevance is estimated.",
-    };
-    return { score: pathScore(path) + best, file };
-  }
-  return { pathScore, excerpt };
 }
 
 const listing = z.array(issueInfo.extend({
@@ -137,15 +93,27 @@ async function snapshot(repo: string, info: z.infer<typeof repoInfo>, signal: Ab
   const docs = tree.tree.filter(row => row.type === "blob" && /^100(?:644|755)$/.test(row.mode));
   const readme = docs.filter(row => /^(?:(?:docs|\.github)\/)?readme(?:\.(?:md|rst|txt|markdown))?$/i.test(row.path))
     .sort((a, b) => Number(a.path.includes("/")) - Number(b.path.includes("/")))[0];
-  let excerpt = "";
-  if (readme?.size && readme.size > 0 && readme.size <= 256 << 10) {
+  const contributor = docs.find(row => /^(?:docs\/|\.github\/)?contributing(?:\.(?:md|rst|txt))?$/i.test(row.path));
+  const packageFile = docs.find(row => row.path === "package.json");
+  async function document(row?: typeof readme) {
+    if (!row?.size || row.size < 0 || row.size > 256 << 10) return "";
     try {
-      const blob = await read("https://raw.githubusercontent.com/" + repo + "/" + sha + "/" + readme.path,
-        readme.size, AbortSignal.any([signal, AbortSignal.timeout(4500)]));
-      const framed = new Blob(["blob " + readme.size + "\0", blob]);
-      if (blob.size === readme.size && hex(await crypto.subtle.digest("SHA-1", await framed.arrayBuffer())) === readme.sha)
-        excerpt = introduction(await blob.text());
-    } catch { signal.throwIfAborted(); } // An unavailable README must not block issue analysis.
+      const blob = await read("https://raw.githubusercontent.com/" + repo + "/" + sha + "/" + row.path,
+        row.size, AbortSignal.any([signal, AbortSignal.timeout(4500)]));
+      const framed = new Blob(["blob " + row.size + "\0", blob]);
+      if (blob.size === row.size && hex(await crypto.subtle.digest("SHA-1", await framed.arrayBuffer())) === row.sha)
+        return await blob.text();
+    } catch { signal.throwIfAborted(); }
+    return "";
+  }
+  const [intro, guide, pkg] = await Promise.all([document(readme),document(contributor),document(packageFile)]);
+  const excerpt = introduction(intro);
+  let jsTest = false;
+  if (pkg) {
+    try {
+      const script = JSON.parse(pkg)?.scripts?.test;
+      jsTest = typeof script === "string" && !!script.trim() && !/no test specified/i.test(script);
+    } catch { /* An invalid package file is insufficient evidence for a test command. */ }
   }
   const routes = [
     [/^(?:docs\/|\.github\/)?contributing(?:\.(?:md|rst|txt))?$/i, "Read the contribution rules"],
@@ -159,6 +127,8 @@ async function snapshot(repo: string, info: z.infer<typeof repoInfo>, signal: Ab
     return path ? [{ path: index ? path.split("/")[0] + "/" : path, purpose }] : [];
   });
   return { sha, tree, overview: {
+    orientation: orientation(intro, guide, contributor?.path ?? "", new Set(docs.map(f => f.path))),
+    jsTest,
     summary: excerpt || info.description || "", language: info.language || "",
     readme: readme?.path || "", excerpt: !!excerpt, landmarks,
   } };
@@ -242,11 +212,12 @@ export async function analyzePublic(url: string, signal: AbortSignal, progress: 
   const mentions = new Set(links.related.flatMap(pr => pr.mentions));
   const paths = tree.tree.filter(row => row.type === "blob" && /^100(?:644|755)$/.test(row.mode) &&
     !row.path.split("/").some(part => !part || part === "." || part === "..") &&
-    (mentions.has(row.path) || /^(?:[^/]+|\.github\/[^/]+|docs\/[^/]+|skills\/blood\/SKILL.md)$/i.test(row.path) ||
-      /(?:tests?[/_.]|[_.]tests?\.|package\.blood$|AGENTS\.md$|CONTRIBUTING\.md$)/i.test(row.path))).map(row => row.path);
+    (mentions.has(row.path) || /^(?:[^/]+|\.github\/[^/]+|docs\/[^/]+|skills\/[^/]+\/SKILL\.md)$/i.test(row.path) ||
+      /(?:tests?[/_.]|[_.](?:tests?|spec)\.|package\.blood$|AGENTS\.md$|CONTRIBUTING\.md$)/i.test(row.path))).map(row => row.path);
   const { pathScore, excerpt } = ranker(issue.title, issue.body);
+  const mentioned = new Set([...mentions].filter(path => eligible(path)));
   const candidates = tree.tree.filter(row => row.type === "blob" && /^100(?:644|755)$/.test(row.mode) && eligible(row.path))
-    .map(row => ({ ...row, score: pathScore(row.path) }))
+    .map(row => ({ ...row, score: pathScore(row.path) + (mentioned.has(row.path) ? 45 : 0) }))
     .sort((a, b) => b.score - a.score || (b.size ?? 0) - (a.size ?? 0));
   const selected = [];
   let budget = 4 << 20;
@@ -268,7 +239,12 @@ export async function analyzePublic(url: string, signal: AbortSignal, progress: 
       if (hex(await crypto.subtle.digest("SHA-1", await framed.arrayBuffer())) !== row.sha) return;
       const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await blob.arrayBuffer());
       if (text.includes("\0") || text.split("\n").some(line => line.length > 4000)) return;
-      return excerpt(row.path, text, sha);
+      const result = excerpt(row.path, text, sha);
+      if (mentioned.has(row.path)) {
+        result.score += 45;
+        result.file.reason += " · linked PR mentions this path";
+      }
+      return result;
     }));
     timeout.throwIfAborted();
     for (const result of batch) {
