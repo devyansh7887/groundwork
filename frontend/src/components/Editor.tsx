@@ -66,7 +66,7 @@ export function Editor({ downloadUrl, snapshot, file, draft, diff, switchView, g
   return <>
     <div className="views">
       <button aria-pressed={!diff} onClick={() => switchView(false)}><CodeXml />Source</button>
-      <button aria-pressed={diff} onClick={() => switchView(true)}><FileDiff />Draft diff</button>
+      {(draft || downloadUrl) && <button aria-pressed={diff} onClick={() => switchView(true)}><FileDiff />Draft diff</button>}
     </div>
     {!diff && (file ? <>
       <Excerpt key={file.path + file.start} snapshot={snapshot} file={file} />

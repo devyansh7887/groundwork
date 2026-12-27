@@ -1,0 +1,40 @@
+.contribution { margin: 12px 0 24px; border: 1px solid #393c43; border-radius: 14px; background: var(--surface); overflow: hidden; }
+.guide-head, .stages, .guide-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.guide-head { padding: 22px 26px; justify-content: space-between; }
+.guide-head .eyebrow { margin-bottom: 6px; }
+.guide-head h2 { font-size: 24px; letter-spacing: -.7px; }
+.contribution a { color: var(--accent); overflow-wrap: anywhere; display: inline; }
+.contribution a svg { vertical-align: middle; margin-right: 5px; }
+.stages { padding: 0 20px; gap: 0 12px; background: var(--canvas); border-block: 1px solid var(--border); }
+.stages button { flex: 1; padding: 14px 6px; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; border-radius: 0; }
+.stages [aria-current=step] { color: var(--accent); border-color: currentColor; }
+.guide-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); }
+.guide-body aside, .lesson { padding: 24px 26px; color: var(--muted); min-width: 0; line-height: 1.62; }
+.guide-body aside { border-left: 1px solid var(--border); font-size: 13px; }
+.guide-body aside svg { vertical-align: middle; }
+.guide-body h3 { color: var(--text); font-size: 16px; font-weight: 610; }
+.guide-body h3:not(:first-child) { margin-top: 20px; }
+.guide-body p, .guide-body pre, .guide-links, .guide-body label, .lesson details { margin: 6px 0 14px; }
+.guide-body pre { background: var(--canvas); padding: 15px; color: var(--text); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; border-radius: 6px; }
+.lesson label, .lesson summary { display: block; color: var(--text); }
+.lesson summary { color: var(--accent); list-style: revert; display: list-item; }
+.lesson button { margin: 6px 10px 0 0; white-space: normal; }
+.lesson input:not([type=checkbox]), .lesson textarea { display: block; color: var(--text); background: var(--canvas); border: 1px solid #515761; border-radius: 6px; padding: 12px; margin-top: 8px; font: inherit; width: 100%; }
+.lesson input[type=checkbox] { accent-color: var(--accent); }
+.lesson .success { color: var(--green); }
+.lesson .caution { border-left: 2px solid var(--accent); padding-left: 14px; color: var(--text); }
+@media (max-width: 760px) {
+  .guide-body { grid-template-columns: 100%; }
+  .guide-body aside { border-left: none; border-top: 1px solid var(--border); }
+  .guide-head, .guide-body aside, .lesson { padding: 16px; }
+  .guide-head h2 { font-size: 21px; }
+  .stages { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; gap: 0; }
+  .stages button { padding: 10px 2px; font-size: 12px; white-space: normal; }
+}
+.contribution a, .scope a { text-decoration: underline; text-underline-offset: 3px; }
+.lesson button.source-jump { display: inline; padding: 0; margin: 0; color: var(--accent); text-decoration: underline; overflow-wrap: anywhere; }
+.lesson .command { margin: 10px 0 14px; background: var(--canvas); border: 1px solid var(--border); border-radius: 8px; }
+.lesson .command pre { margin: 0; }
+.lesson button.copy-command { color: var(--accent); font-size: 13px; margin: 0; padding: 9px 15px; }
+.lesson .command button { display: block; width: 100%; text-align: left; border-top: 1px solid var(--border); }
+.lesson textarea { resize: vertical; }

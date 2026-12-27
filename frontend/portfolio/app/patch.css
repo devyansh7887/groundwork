@@ -1,0 +1,4 @@
+.patch-editor { padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.patch-editor select { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 8px; border: 1px solid #515761; border-radius: 6px; background: var(--canvas); color: var(--text); }
+.lesson .patch-editor textarea { font: 14px/1.55 monospace; tab-size: 4; resize: vertical; }
+.patch-editor [role=status] { font-size: 14px; }

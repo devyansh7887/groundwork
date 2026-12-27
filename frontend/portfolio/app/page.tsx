@@ -1,7 +1,10 @@
 "use client";
 
 import { BookOpen, ChartNoAxesColumn, FileDiff } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
+import type { Repository } from "@/publicAnalysis";
+import { Workbench } from "./Workbench";
+import type { Analysis } from "@/snapshots";
 import { Benchmark } from "@/components/Benchmark";
 import { Review } from "@/components/Review";
 import { example, recording } from "@/snapshots";
@@ -14,6 +17,9 @@ const home = "#xarray/0/code/diff";
 export default function Portfolio() {
   const hash = useSyncExternalStore(subscribe, () => location.hash, () => "");
   const parsed = hashRoute(hash);
+  const [active, setActive] = useState<Analysis>();
+  const [repository, setRepository] = useState<Repository>();
+  const work = hash === "#repository" || !hash || hash === "#workbench" || /^review-[a-f0-9]{48}$/.test(parsed.id);
   const teaching = parsed.id === "example";
   const results = parsed.id === "benchmark";
   const historical = parsed.id === "recording";
@@ -22,10 +28,11 @@ export default function Portfolio() {
   const snapshot = teaching ? example.analysis : historical ? recording.analysis : xarray.analysis;
   return <>
     <header className="mast"><div className="bounds">
-      <button className="wordmark" onClick={() => navigate(home.slice(1))}>Groundwork</button>
-      <nav aria-label="Portfolio">
-        <button className="plain" onClick={() => navigate(home.slice(1))} aria-current={!results && !teaching ? "page" : undefined}>
-          <FileDiff />Replay
+      <button className="wordmark" onClick={() => navigate("workbench")}>Groundwork</button>
+      <nav aria-label="Main">
+        <button className="plain" aria-current={work ? "page" : undefined} onClick={() => navigate("workbench")}>Analyze</button>
+        <button className="plain" onClick={() => navigate(home.slice(1))} aria-current={!results && !work ? "page" : undefined}>
+          <FileDiff />Demo
         </button>
         <button className="plain" onClick={() => navigate("benchmark")} aria-current={results ? "page" : undefined}>
           <ChartNoAxesColumn />Benchmark
@@ -33,7 +40,7 @@ export default function Portfolio() {
       </nav>
     </div></header>
     <main className="bounds">
-      {results ? <Benchmark original={parsed.index === 1} /> : <>
+      {work ? <Workbench repository={repository} setRepository={setRepository} route={parsed} active={active} onResult={setActive} /> : results ? <Benchmark original={parsed.index === 1} /> : <>
         <section className="intro portfolio-intro">
           <div className="entry">
             <p className="eyebrow">Read-only demo</p>

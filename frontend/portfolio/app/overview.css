@@ -1,0 +1,22 @@
+.project-intro { overflow-wrap: anywhere; padding: 22px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+main > .project-intro, .finder ~ .project-intro { margin-top: 12px; border: 1px solid var(--border); border-radius: 14px; }
+.project-intro .eyebrow { color: var(--accent); margin: 0 0 6px; }
+.project-name, .landmarks, .issue-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.project-name > a { font: 12px var(--mono); color: var(--muted); }
+.project-name + p, .repo-grid section > p { color: var(--muted); line-height: 1.6; max-width: 84ch; margin: 8px 0 14px; }
+.landmarks { gap: 8px; align-items: stretch; }
+.landmarks a { display: block; font-size: 13px; color: var(--muted); padding: 11px 14px; background: var(--canvas); border: 1px solid var(--border); border-radius: 8px; }
+.landmarks strong { display: block; color: var(--accent); font: 13px var(--mono); margin-bottom: 5px; }
+.landmarks a:hover { border-color: var(--accent); }
+.issue-filters { color: var(--muted); font-size: 13px; gap: 8px; margin-bottom: 8px; }
+.repo-grid .issue-filters button { font-size: 13px; padding: 9px 12px; width: auto; border-radius: 20px; border: 1px solid var(--border); }
+.repo-grid .issue-filters button[aria-pressed=true] { color: var(--accent); background: var(--tint); border-color: currentColor; }
+.finder:not(.landing) .drawing, .finder:not(.landing) .eyebrow, .finder:not(.landing) #url-help { display: none; }
+.finder:not(.landing) { padding-block: 18px; }
+.finder:not(.landing) .entry { width: 100%; }
+@media (max-width: 760px) {
+  .project-intro { padding: 16px; }
+  .landmarks a { width: 100%; padding: 9px; }
+  .landmarks strong { display: inline; margin-right: 8px; }
+}
+.finder:not(.landing) h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }

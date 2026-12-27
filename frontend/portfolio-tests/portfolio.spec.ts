@@ -47,7 +47,7 @@ async function inspect(page: Page, info: TestInfo, name: string) {
 }
 
 test("verified xarray replay links the exact 7B diff to isolated controls and source", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/#xarray/0/code/diff");
   await expect(page.getByText(/33\/33 tests passed/)).toBeVisible();
   await expect(page.getByRole("link", { name: /pydata/ })).toHaveAttribute("href", verifiedReplay.issue);
   await expect(page.getByLabel("Unified diff")).toBeInViewport();
@@ -112,7 +112,7 @@ test("read-only replay exposes a genuine patch, pinned source, measured timing a
 });
 
 test("benchmark compares all three arms, exposes misses and restores from history", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/#xarray/0/code/diff");
   await button(page, "Benchmark").focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#benchmark$/);
@@ -187,7 +187,7 @@ test("Vercel headers permit the exported app and narrow screens reflow", async (
     await route.fulfill({ response: original, headers: { ...original.headers(), ...headers } });
   });
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto("/");
+  await page.goto("/#xarray/0/code/diff");
   await button(page, "Source").click();
   await expect(page.getByLabel("Pinned source")).toBeVisible();
   await fits(page);

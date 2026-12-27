@@ -131,7 +131,8 @@ export function Review({ snapshot, route, live }: Props) {
   const selected = files[route.index] ? route.index : 0;
   const file = files[selected];
   const repoName = snapshot.repo_url.replace("https://github.com/", "");
-  const jump = (index: number) => navigate(id, { index });
+  const destination = !live && !draft ? route.id : id;
+  const jump = (index: number) => navigate(destination, { index });
   return <section className={"review" + (route.id ? " expanded" : "")} aria-label="Issue review">
     <div className="toolbar">
       <div className="crumbs">
@@ -158,25 +159,26 @@ export function Review({ snapshot, route, live }: Props) {
     </details>}
     <div className="mobile-switch" role="group" aria-label="Review panels">
       {(["issue", "code", "checks"] as const).map(pane =>
-        <button key={pane} aria-pressed={route.pane === pane} onClick={() => navigate(id, { ...route, pane })}>{pane}</button>)}
+        <button key={pane} aria-pressed={route.pane === pane} onClick={() => navigate(destination, { ...route, pane })}>{pane}</button>)}
     </div>
     <div className="panels" data-pane={route.pane}>
       <section className="issue">
         <h2>{issue ? "Issue" : "Repository"}</h2>
         <h3><bdi>{issue?.title || repoName}</bdi></h3>
-        {issue && <div className="description" dir="auto">{issue.body || "No description provided."}</div>}
+        {issue && <div className="description" tabIndex={0} dir="auto">{issue.body || "No description provided."}</div>}
         <h2>Relevant files</h2>
         <div className="files">
           {files.map((item, index) => <button key={index}
             aria-pressed={selected === index && route.view === "source"} onClick={() => jump(index)} title={item.path}>
-            <FileCode2 /><bdi>{item.path.split("/").pop()}</bdi><span>L{item.start}–{item.end}</span>
+            <FileCode2 />{route.id.startsWith("review-") ? <bdi className="full-path">{item.path}</bdi> :
+              <bdi>{item.path.split("/").pop()}</bdi>}<span>L{item.start}–{item.end}</span>
           </button>)}
           {!files.length && <p>No matches.</p>}
         </div>
       </section>
       <section className="editor" aria-label="Source and draft">
         <Editor downloadUrl={live?.downloadUrl} snapshot={snapshot} file={file} draft={draft} diff={route.view === "diff"}
-          switchView={diff => navigate(id, { index: selected, view: diff ? "diff" : "source" })}
+          switchView={diff => navigate(destination, { index: selected, view: diff ? "diff" : "source" })}
           generate={() => live && generated.start(signal => live.generate(snapshot, signal))} busy={generated.busy} />
         {generated.busy && <button onClick={generated.cancel}>Cancel</button>}
         {generated.error && <p className="error detail" role="alert">{generated.error}</p>}

@@ -1,14 +1,36 @@
 # Groundwork
 
-Groundwork helps developers trace a GitHub issue to the code that needs changing. It ranks files at a pinned commit, shows exact source lines and can draft a Python patch for review.
+Groundwork helps first-time contributors understand a public GitHub project, choose a bug, turn an edit into a Git patch and prepare a tested pull request. The browser reads public GitHub data. You keep control of your code, tests and GitHub account.
 
-[**Explore the verified repair**](https://thegroundwork.vercel.app/) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
+[**Explore a repository or issue**](https://thegroundwork.vercel.app/) · [Verified repair demo](https://thegroundwork.vercel.app/#xarray/0/code/diff) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
 
-On 30 historical issues across six Python projects, Groundwork ranked a file changed by the accepted fix in the **top three 24 times (80% Recall@3)**. The larger model produced patches that applied on **13/30 issues**, up from **3/30**. Independent tests confirmed **two repairs** in that comparison.
+**First visit?** Paste `https://github.com/anomalyco/blood`. Read the project introduction and follow the links to the source and contribution instructions. Filter open issues by label or assignment, then select one. You can also paste an issue URL directly. [Blood #6244](https://github.com/anomalyco/blood/issues/6244) is a closed example to practice with. Compare the report with [the merged fix](https://github.com/anomalyco/blood/pull/6357).
+
+The hosted site stays on its previous release. To use the repository overview, patch editor and draft PR command in this checkout, run the [static app locally](#run-locally).
+
+## Take a bug from report to pull request
+
+1. Check the issue state, assignees and related PRs. Groundwork reads the first 100 timeline events when available. Confirm availability in the discussion. Closed or archived work is for practice.
+2. Review the project instructions, fork into your own account with the same repository name, and follow the pinned checkout commands. Use Git, Python 3.10+ and the project toolchain in an isolated environment.
+3. Inspect the [local helper](frontend/public/groundwork-check.py). Stage the new regression test at the starting commit and record its failing command. Run only code you trust. The helper invokes your command directly and provides no sandbox.
+4. In **Make a fix**, edit one or more source excerpts. Review the diff and download `groundwork.patch`. Put it one folder above your checkout. From the project root, run `git apply --check ../groundwork.patch` before `git apply ../groundwork.patch`. If Git rejects it, edit locally. Review and commit the fix with the regression test. Treat any patch from the issue as untrusted. Credit its author.
+5. Run the same command on your clean commit. Import both small JSON reports locally. They contain arguments and tracked paths. Keep secrets out of commands. Exit codes and local files are self-reported evidence. Check failures, skipped tests, project requirements and CI yourself.
+6. Review the draft and push the tested commit to your fork. Groundwork checks the open issue, upstream repository, fork parent and branch SHA through public GitHub reads. Edit the title and description and save `pull-request.md`. Open the comparison to submit on GitHub, or use the generated `gh pr create --draft` command with an authenticated GitHub CLI in a clean directory containing your saved draft. Running that command publishes a draft PR. Review CI and mark it ready when it passes. No credentials go to Groundwork.
+
+The guide uses rules, issue sections, file matches and project manifests. It cannot establish the root cause or write a reliable fix for every issue. The full workflow targets reproducible bugs with a failing regression. Save the guide and reports before leaving the page.
+
+### What the browser checks
+
+The project overview uses public metadata, a pinned README when available and links from the file tree. Issues load in pages of 30 GitHub results with pull requests filtered out. Ranking samples up to 24 source files (4 MiB total) by path, terms, definitions and line references. Git blob IDs verify the excerpts. The editor supports ordinary UTF-8 source paths and LF line endings. Keep a local copy of your work. Refreshing clears the analysis. GitHub anonymous request limits apply.
+
+The [browser test](frontend/portfolio-tests/contribution.spec.ts) uses a real temporary Git repository and a Python regression. It simulates GitHub reads and never publishes a PR. The [private local workbench](frontend/README.md) separately supports optional model drafts.
+
+## Recorded model evaluation
+
+In the local hybrid evaluation on 30 historical issues across six Python projects, Groundwork ranked a file changed by the accepted fix in the **top three 24 times (80% Recall@3)**. The larger model produced patches that applied on **13/30 issues**, up from **3/30**. Independent tests confirmed **two repairs** in that comparison.
 
 ![Groundwork showing the recorded xarray repair, source evidence and verification results](frontend/evidence/desktop-portfolio.png)
 
-The public demo replays recorded runs. It needs no API keys, backend or running model. [Mobile view](frontend/evidence/mobile-portfolio.png) · [Model comparison](frontend/evidence/desktop-model-results.png)
 
 ## Walk through a verified repair
 
@@ -76,7 +98,7 @@ Use Git, Make, Node.js 24, npm 11 and Python 3.11. Run commands from the reposit
 
 Open the [static portfolio](http://127.0.0.1:3192/). For the interactive [workbench](http://127.0.0.1:3001/), run `make demo` and choose **Open example**. The Click example uses a hand-authored patch.
 
-To analyze public repositories, start the local API in a second terminal. GitHub may rate-limit anonymous requests.
+For the separate model-assisted workbench, start the local API in a second terminal. GitHub may rate-limit anonymous requests.
 
 ```sh
 python3.11 -m venv .venv

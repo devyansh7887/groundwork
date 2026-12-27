@@ -6,6 +6,7 @@ export const github = /^https:\/\/github\.com\/(?![^/]*--)[a-zA-Z0-9](?:[a-zA-Z0
 export const revision = /^[a-f0-9]{40}$/;
 export const id = z.string().regex(/^[a-f0-9]{48}$/);
 export const source = z.object({
+  endsFile: z.boolean().optional(), following: z.string().optional(),
   sha: z.string().regex(revision).optional(),
   path: z.string().min(1).refine(path => path.split("/").every(part => part && part !== ".." && part !== ".")),
   claim: z.string().optional(), symbol: z.string(), start: z.number().int().positive(), end: z.number().int().positive(),
@@ -16,10 +17,22 @@ const checks = z.array(z.object({
   name: z.string(), reason: z.string(), ms: z.number().nonnegative().nullable(),
   status: z.enum(["pass", "fail", "not_run", "unavailable"]),
 }));
+export const overview = z.object({
+  summary: z.string(), language: z.string(), readme: z.string(), excerpt: z.boolean(),
+  landmarks: z.array(z.object({ path: z.string(), purpose: z.string() })),
+});
+export type Overview = z.infer<typeof overview>;
 export const analysis = z.object({
   analysis_id: id.or(z.literal("example")).or(z.literal("recording")).or(z.literal("xarray")), repo_url: z.string().regex(github).refine(url => !github.exec(url)?.[1]),
   sha: z.string().regex(revision), revision: z.string().regex(revision).nullable().optional(), from_cache: z.boolean(),
   issue: z.object({ title: z.string(), body: z.string(), number: z.number().int().positive() }).nullable(),
+  overview: overview.optional(),
+  guide: z.object({
+    branch: z.string(), state: z.string(), assignees: z.array(z.string()), labels: z.array(z.string()),
+    paths: z.array(z.string()), archived: z.boolean(),
+    related: z.array(z.object({ mentions: z.array(z.string()), number: z.number(), title: z.string(), merged: z.boolean(), open: z.boolean() })),
+    timelineRead: z.boolean(),
+  }).optional(),
   files: z.array(source), warnings: z.array(z.string()), summary: z.string(),
   provider: z.boolean(), arm: z.string(), checks,
   excluded: z.record(z.string(), z.number().nonnegative()).optional(), edge_count: z.number().int().optional(),

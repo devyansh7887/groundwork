@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 export { default } from "../../src/app/layout";
 
-const title = "Groundwork • Recorded issue review";
-const description = "Inspect an AI-generated xarray fix and its independent test results. Compare models and explore failed repairs on real GitHub issues.";
+const title = "Groundwork • GitHub issue explorer";
+const description = "Choose a GitHub issue, find relevant code, test a change locally and prepare a pull request with a six-step guide.";
 const url = "https://thegroundwork.vercel.app/";
 const image = {
   url: url + "groundwork.png",
