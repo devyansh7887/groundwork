@@ -1,6 +1,8 @@
+import { declaration } from "./localize";
 import type { Analysis } from "./snapshots";
 
 type Guide = {
+  testPaths: string[]; scaffold: string;
   summary: string; skills: string[]; difficulty: string; cause: string; strategy: string;
   reproduction: string; expected: string; tests: string[]; patch: string; docs: string[]; steps: string[];
 };
@@ -46,7 +48,7 @@ function sections(body: string) {
   return { text, patch };
 }
 
-function toolchain(path: string, paths: Set<string>) {
+function toolchain(path: string, paths: Set<string>, jsTest?: boolean) {
   const has = (file: string) => paths.has(file);
   const commands = (language: string, setup: string, ...tests: string[]) => ({ language, setup, tests });
   if (/\.blood$/.test(path) || (!path && has("package.blood"))) {
@@ -63,26 +65,84 @@ function toolchain(path: string, paths: Set<string>) {
     const manager = has("pnpm-lock.yaml") ? "pnpm" : has("yarn.lock") ? "yarn" : has("bun.lock") ? "bun" : "npm";
     return commands(path.endsWith("ts") || path.endsWith("tsx") ? "TypeScript" : "JavaScript",
       "Check the Node or Bun version and the test script in package.json. Review install scripts before installing dependencies with the project’s package manager.",
-      ...(has("package.json") ? [manager + " test"] : []));
+      ...(has("package.json") && jsTest ? [manager + " test"] : []));
   }
   if (path.endsWith(".rs")) return commands("Rust", "Check the Rust toolchain and workspace members in Cargo.toml.", ...(has("Cargo.toml") ? ["cargo test"] : []));
   if (path.endsWith(".go")) return commands("Go", "Use the Go version in go.mod and check the required services.", ...(has("go.mod") ? ["go test ./..."] : []));
-  return commands(/\.(c|h|cc|cpp|hpp)$/.test(path) ? "C/C++" : path.endsWith(".java") ? "Java" : "Source navigation",
+  if (path.endsWith(".java")) return commands("Java", "Match your JDK to the project and inspect its build configuration before running the unit tests.",
+    ...has("pom.xml") ? ["mvn test"] : has("build.gradle") || has("build.gradle.kts") ? ["gradle test"] : []);
+  return commands(/\.(c|h|cc|cpp|hpp)$/.test(path) ? "C/C++" : "Source navigation",
     "Find the supported toolchain and test command in the contributor guide or CI configuration. Check any required services and versions before building.");
+}
+
+// A link can contain any validated path. Only simple relative file names are
+// allowed in suggested runner arguments. Issue text is never part of a command.
+function nearby(a: Analysis, path: string, paths: Set<string>) {
+  const base = path.split("/").pop()!.replace(/\.[^.]+$/, "").toLowerCase();
+  const folder = path.slice(0, path.lastIndexOf("/") + 1);
+  const mentioned = new Set(a.guide?.related.flatMap(pr => pr.mentions));
+  const stem = path.split("/").slice(0,-1).filter(x => !["src","lib","pkg","app"].includes(x));
+  const tests = [...paths].filter(p => /(?:^|\/)(?:tests?\/|__tests__\/|test_)|[_.](?:tests?|spec)\.|Test\.java$/.test(p) &&
+    /\.(blood|py|[cm]?[jt]sx?|rs|go|java|cpp|cc|c)$/i.test(p));
+  return tests.map(p => {
+    const parts = p.split("/");
+    const name = parts.pop()!.toLowerCase();
+    return {p, score: (mentioned.has(p) ? 100 : 0) + (base && name.includes(base) ? 30 : 0) +
+      (folder && p.startsWith(folder) ? 15 : 0) + stem.filter(x => parts.includes(x)).length * 8};
+  }).filter(x => x.score > 0 || tests.length === 1)
+    .sort((a,b) => b.score - a.score || a.p.localeCompare(b.p)).slice(0,4).map(x => x.p);
+}
+
+function starterTest(language: string, name: string, issue: number, pytest: boolean) {
+  const call = name || "FUNCTION_UNDER_TEST";
+  switch (language) {
+    case "Python": return pytest
+      ? `def test_issue_${issue}():\n    actual = ${call}(FAILING_INPUT)\n    assert actual == EXPECTED_RESULT`
+      : `class Regression(unittest.TestCase):\n    def test_issue_${issue}(self):\n        self.assertEqual(${call}(FAILING_INPUT), EXPECTED_RESULT)`;
+    case "TypeScript":
+    case "JavaScript": return `test("issue ${issue}", () => {\n  const actual = ${call}(FAILING_INPUT);\n  expect(actual).toEqual(EXPECTED_RESULT);\n});`;
+    case "Rust": return `#[test]\nfn issue_${issue}() {\n    assert_eq!(${call}(FAILING_INPUT), EXPECTED_RESULT);\n}`;
+    case "Go": return `func TestIssue${issue}(t *testing.T) {\n    got := ${call}(FAILING_INPUT)\n    if got != EXPECTED_RESULT { t.Errorf("unexpected result: %v", got) }\n}`;
+    case "Java": return `@Test void issue${issue}() {\n    assertEquals(EXPECTED_RESULT, ${call}(FAILING_INPUT));\n}`;
+    case "C/C++": return `void test_issue_${issue}(void) {\n    assert(${call}(FAILING_INPUT) == EXPECTED_RESULT);\n}`;
+    default: return `Case #${issue}\nGiven FAILING_INPUT from the smallest example\nWhen you call ${call} once\nThen compare the actual value with EXPECTED_RESULT`;
+  }
+}
+
+function traceHint(a: Analysis, symbol: string) {
+  if (symbol) {
+    // Require a literal call, exclude the definition itself. Similar names
+    // can still refer to different objects, so ask the contributor to verify.
+    const call = new RegExp("\\b" + symbol + "\\s*\\(");
+    for (const file of a.files) {
+      const offset = file.quote.split("\n").findIndex(line =>
+        !/^\s*(?:#|\/\/|\*)/.test(line) && call.test(line) && declaration(line) !== symbol);
+      if (offset >= 0) return "Check whether " + file.path + " line " + (file.start + offset) +
+        " calls this same " + symbol + ". Compare its arguments with the report.";
+    }
+  }
+  return "Follow the input from the caller and note the first unexpected value.";
 }
 
 export function guideFor(a: Analysis): Guide {
   const title = a.issue?.title ?? "", body = a.issue?.body ?? "";
   const { patch, text } = sections(body);
   const paths = new Set(a.guide?.paths ?? []);
-  const docs = [...paths].filter(p => /^(?:(?:\.github\/|docs\/)?(?:contributing|readme|agents|pull_request_template)(?:\.(?:md|rst|txt))?|docs\/(?:style|invariants|compiler-workflow)\.md|skills\/blood\/SKILL\.md)$/i.test(p));
+  const docs = [...paths].filter(p => /^(?:(?:\.github\/|docs\/)?(?:contributing|readme|agents|pull_request_template)(?:\.(?:md|rst|txt))?|docs\/(?:style|invariants|compiler-workflow)\.md)$/i.test(p));
   const file = a.files[0]?.path ?? "";
-  const { language, setup, tests } = toolchain(file, paths);
+  const { language, setup, tests } = toolchain(file, paths, a.overview?.jsTest);
+  const testPaths = nearby(a, file, paths);
   const steps = [setup];
-  const folder = file.slice(0, file.lastIndexOf("/") + 1);
-  const adjacent = [...paths].find(p => p.startsWith(folder) && !p.slice(folder.length).includes("/") &&
-    /^(?:test_.+|.+(?:_tests?|\.test|\.spec))\.\w+$/.test(p.slice(folder.length)));
-  if (adjacent) steps.push("Read " + adjacent + " for a nearby test example. Add one failing case before changing the implementation.");
+  const adjacent = testPaths[0];
+  const pytest = tests[0] === "python -m pytest";
+  if (adjacent) {
+    steps.push("Inspect " + adjacent + " for test setup, fixtures and assertions. Confirm that it covers the same behavior before adding your case.");
+    if (pytest && /^[\w][\w./-]{0,239}\.py$/.test(adjacent)) tests.unshift("python -m pytest " + adjacent);
+  }
+  if (!tests.length) steps.push("There is no confirmed runner here. Check the contributor guide and CI workflow before replacing YOUR_TEST_COMMAND.");
+  const source = a.files[0], line = source?.focus ?? source?.start;
+  const symbol = source?.symbol && /^[A-Za-z_]\w{0,75}$/.test(source.symbol) ? source.symbol : "";
+  const scaffold = starterTest(language, symbol, a.issue?.number ?? 0, pytest);
   const skills = [language, "Regression testing"];
   const problem = text(/^(?:description|summary|problem|bug description|what happened\??|introduction)$/);
   const cause = text(/^(?:root cause|cause|diagnosis|analysis)$/);
@@ -90,33 +150,29 @@ export function guideFor(a: Analysis): Guide {
   const repro = text(/reproduc|^steps$|^how to trigger/);
   const expected = text(/^expected|^desired/);
   const summary = problem || title.replace(/`/g, "") || "Read the report and clarify the behavior with the maintainer.";
-  const details = title + "\n" + body.split(/^`{3,}(?:diff|patch)/im, 1)[0];
-  const subscription = /PSUBSCRIBE/i.test(details) && /RESP3/i.test(details) &&
-    /RESP2/i.test(details) && /push/i.test(cause) && /confirm/i.test(cause) && /Redis/i.test(details) && /(?:timeout|never returns|hang)/i.test(details) && /(?:leftover|multi-channel|two-channel)/i.test(details);
-  if (subscription) {
-    skills.push("Redis Pub/Sub", "Network protocols");
-    steps.push("Use a disposable local Redis instance bound to loopback. Compare the server and client versions with the report. Set a short read timeout so a broken subscription cannot hang your session.");
-    return {
-      summary: "Redis confirms every channel subscription. The reporter saw the client wait forever for a confirmation it had already received, or return an earlier channel’s confirmation for the next command.",
-      skills, difficulty: "Advanced · two protocol versions and reply ordering",
-      cause: "The report says the RESP3 reader queues every push as a background message, including the confirmation the caller needs. On RESP2, a multi-channel subscribe reads only one reply. Trace the command sender into the reply reader and check whether the pinned revision still behaves this way.",
-      strategy: "Compare the generic command path with the dedicated subscription helper. Test consuming one matching confirmation per named channel, returning the first and queuing the rest. Preserve unrelated messages. Check empty unsubscribe and pipeline behavior separately.",
-      reproduction: "In an isolated checkout of the affected version, try PSUBSCRIBE with a pattern such as news:* under RESP3. Then subscribe to a and b together, followed by c, on one connection. Repeat on RESP2. Record timeouts, returned channels and the queue length.",
-      expected: "The pattern subscription should return a confirmation promptly. The second command should confirm c, with b still available in the inbox. Check both protocol modes and a normal command afterward.",
-      docs, steps, tests, patch,
-    };
-  }
-  const starter = a.guide?.labels.some(label => /good first issue|beginner|starter/i.test(label));
+  const starter = a.guide?.labels.some(label => /good[ _-]first[ _-]issue|beginner|starter/i.test(label));
+  const location = file ? file + " line " + line : "the first call in the report";
+  const target = symbol || "the affected operation";
+  const cases = [
+    [/\b(null|undefined|none|missing|empty|blank)\b/i, "Compare an absent value, an empty value and a normal input. Check validation before the first conversion."],
+    [/\b(timeout|hangs?|hangs? indefinitely|never returns|deadlock)\b/i, "Set a short timeout in the test. Trace where execution stops and verify a normal request still completes."],
+    [/\b(unicode|utf-?8|encoding|emoji|characters?)\b/i, "Compare one ASCII input with one affected character. Check where the text is encoded or measured."],
+    [/\b(order|sorted|duplicate|twice|cache|mutat\w*)\b/i, "Run the operation twice. Compare outputs and check whether the first input or shared state changed."],
+    [/\b(index|offset|boundary|off.by.one|overflow)\b/i, "Try values just below, at and just above the boundary. Check the last included element."],
+  ] as const;
+  const investigation = cases.find(([pattern]) => pattern.test(title + " " + problem))?.[1] ??
+    "Compare one failing input with one working input. Change a single condition at a time.";
+  const start = source?.reason === "Path and sample priority" ? "Only a path or sample hint is available. Confirm the match before editing." :
+    (source?.reason ?? "No matched source") + ".";
   return {
     summary, skills, difficulty: starter ? "Beginner candidate · labeled by the project" : "Unrated · check the scope with maintainers",
-    cause: cause ? "Reported hypothesis — " + cause :
-      (file ? "Start in " + file + ". Trace the input from its caller to the first value that differs from the expected behavior. The ranking alone cannot identify the cause."
-        : "No source match yet. Trace the smallest failing example to the first unexpected result."),
-    strategy: fix ? "Reporter’s proposal — " + fix :
-      "Add a failing test alongside the closest existing example. Change the smallest responsible function, then check one neighboring case that should stay unchanged.",
-    reproduction: repro ? "From the report — " + repro :
-      "Use the issue’s smallest example on a clean checkout. Record the inputs, versions and exact failure. Ask the reporter for missing details before guessing.",
-    expected: expected || "Write down the result you expect for that input. Confirm it against documentation or with the maintainer before adding an assertion.",
-    tests, patch, docs, steps,
+    cause: (cause ? "Reporter’s hypothesis — " + cause + " " : "") + start + " Inspect " + location +
+      (symbol ? " near " + symbol : "") + ". " + traceHint(a, symbol),
+    strategy: (fix ? "Reporter’s proposal — " + fix + " " : "") + "Check " + location + " against the failing test. " +
+      investigation + " Change only the branch that produces the wrong result.",
+    reproduction: (repro ? "From the report — " + repro + " " : "") +
+      "Isolate the smallest example that reaches " + target + ". " + investigation,
+    expected: expected || "Look up the documented behavior of " + target + ". If the report is ambiguous, ask the maintainer which value the test should assert.",
+    tests, patch, docs, steps, testPaths, scaffold,
   };
 }

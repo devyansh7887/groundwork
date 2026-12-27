@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight, FileCode2, Folder, GitBranch } from "lucide-react";
 import type { Overview } from "@/snapshots";
+import { defaults, fit, IssueFit, order, starter } from "./IssueFit";
+import { ProjectMap } from "./ProjectMap";
 import "./overview.css";
 import type { Repository } from "@/publicAnalysis";
 
@@ -57,6 +59,7 @@ export function ProjectIntro({ info, base, sha, branch }: {
       <a href={base + "/tree/" + sha} target="_blank" rel="noreferrer"><GitBranch />{branch} · {sha.slice(0, 8)}</a>
     </div>
     <p>{info.summary || "No project description was available. Check the project documentation before choosing an issue."}</p>
+    {info.orientation && <p className="project-orientation">{info.orientation}</p>}
     <div className="landmarks">
       {info.readme && <a href={link(info.readme)} target="_blank" rel="noreferrer">
         <strong>README</strong>{info.excerpt ? "Read the full introduction" : "Start with the documentation"}</a>}
@@ -66,35 +69,38 @@ export function ProjectIntro({ info, base, sha, branch }: {
   </section>;
 }
 
-const starter = (issue: Repository["issues"][number]) =>
-  issue.labels?.some(label => /^good[ _-]+first[ _-]+issue$/i.test(typeof label === "string" ? label : label.name));
-
 export function RepositoryView({ data, select, more, busy }: Props) {
   const [query, setQuery] = useState("");
   const [first, setFirst] = useState(false);
   const [available, setAvailable] = useState(false);
+  const [preferences, setPreferences] = useState(defaults);
+  const personalize = Object.values(preferences).some(Boolean);
   const results = data.issues.filter(issue => (!first || starter(issue)) && (!available || !issue.assignees?.length) &&
     ["#" + issue.number, issue.title, ...(issue.labels ?? []).map(label => typeof label === "string" ? label : label.name)]
-      .some(value => value.toLowerCase().includes(query.trim().toLowerCase())));
+      .some(value => value.toLowerCase().includes(query.trim().toLowerCase())))
+    .map(issue => fit(issue, preferences));
+  if (personalize) results.sort(order);
   return <article className="explorer">
     <ProjectIntro info={data.overview} base={"https://github.com/" + data.repo} branch={data.info.default_branch} sha={data.sha} />
+    <ProjectMap data={data} />
     <div className="repo-grid">
       <section aria-label="Open issues">
         <h3>Open issues <small>{data.issues.length} loaded</small></h3>
         {!!data.issues.length && <>
-          <p>Choose a bug you can reproduce. Look for a good first issue and check the discussion before starting.</p>
+          <p>Choose a bug you can reproduce. Check the discussion before starting. The test workflow is for bug fixes. For documentation, follow the contributor guide and <a style={{textDecoration:"underline"}} href={"https://github.com/"+data.repo+"/issues"} target="_blank" rel="noreferrer">open the issue on GitHub</a>.</p>
+          <IssueFit value={preferences} update={setPreferences} />
           <input type="search" aria-label="Search loaded issues" placeholder="Search by title, number or label"
             value={query} onChange={event => setQuery(event.target.value)} />
           <div className="issue-filters">
             <button aria-pressed={first} onClick={() => setFirst(!first)}>Good first issue</button>
             <button aria-pressed={available} onClick={() => setAvailable(!available)}>Unassigned</button>
-            <span role="status">{results.length ? results.length + " shown" : "No matches. Clear a filter or try another search."}</span>
+            <span role="status">{results.length ? results.length + (personalize ? " shown · Sorted by fit" : " shown") : "No matches. Clear a filter or try another search."}</span>
           </div>
         </>}
-        {results.map(issue => <button key={issue.number} disabled={busy} onClick={() => select(issue.number)}>
+        {results.map(({issue, reasons, warnings}) => <button className="issue-choice" key={issue.number} disabled={busy} onClick={() => select(issue.number)}>
           <small>#{issue.number}</small><bdi>{issue.title}
-            {!!issue.assignees?.length && <small> · Assigned</small>}
-            {starter(issue) && <small> · Good first issue</small>}
+            {!!reasons.length && <span>{reasons.join(" · ")}</span>}
+            {!!warnings.length && <span className="fit-caution">{warnings.join(" · ")}</span>}
           </bdi><ArrowRight />
         </button>)}
         {!data.issues.length && <p>{data.info.has_issues === false ? "Issues are disabled for this repository."

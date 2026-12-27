@@ -20,3 +20,26 @@ main > .project-intro, .finder ~ .project-intro { margin-top: 12px; border: 1px 
   .landmarks strong { display: inline; margin-right: 8px; }
 }
 .finder:not(.landing) h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.project-orientation { color: var(--muted); margin: 0 0 16px; max-width: 84ch; }
+.project-map { padding: 8px 24px; border-bottom: 1px solid var(--border); }
+.issue-fit summary, .project-map summary { min-height: 44px; color: var(--accent); font-weight: 580; }
+.project-map[open] svg:first-child, .issue-fit[open] svg:first-child { transform: rotate(90deg); }
+.project-map [role=group] { display: flex; flex-wrap: wrap; gap: 8px; }
+.project-map [aria-pressed=true] { color: var(--accent); background: var(--tint); border-color: currentColor; }
+.project-map p, .issue-fit p { margin: 4px 0 14px; }
+.project-map [aria-live] { padding: 12px 14px; background: var(--canvas); border-radius: 8px; margin: 12px 0; }
+.project-map [aria-live] a { color: var(--accent); font: 13px var(--mono); min-height: 32px; margin-right: 18px; }
+.issue-fit { margin: 0 0 12px; padding: 0 14px; border-radius: 8px; background: var(--canvas); }
+.issue-fit > div { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.issue-fit label { font-size: 13px; color: var(--muted); }
+.issue-fit select { width: 100%; display: block; margin-top: 4px; font: inherit; color: var(--text); background: var(--raised); padding: 10px 8px; border: 1px solid var(--border); border-radius: 6px; }
+.issue-fit select:focus-visible { outline: 2px solid var(--accent); }
+.issue-fit button.plain { margin-top: 6px; min-height: 40px; }
+.issue-choice bdi { min-width: 0; }
+.issue-choice span { font-size: 13px; display: block; margin-top: 5px; font-weight: 420; color: var(--green); }
+.issue-choice .fit-caution { color: var(--accent); }
+@media (max-width: 550px) {
+  .issue-fit > div { grid-template-columns: 100%; }
+  .issue-fit select { font-size: 16px; }
+  .project-map { padding-inline: 16px; }
+}

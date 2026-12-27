@@ -135,3 +135,56 @@ test("closed issues show related work and keep practice separate from submission
   await expect(page.getByText(/Choose an open issue/)).toBeVisible();
   await expect(page.locator('a[href*="/compare/"],a[href$="/fork"]')).toHaveCount(0);
 });
+
+test("opted-in progress survives refresh, retains edits and never replays GitHub requests", async ({page,baseURL})=>{
+  const calls = await mockGitHub(page,baseURL!);
+  await submit(page,issue);
+  const btn = (name:string)=>page.getByRole("button",{name,exact:true});
+  await btn("Save on this device").click();
+  await page.getByLabel("Private notes").fill("Try an empty input");
+  await btn("3. Reproduce").click();
+  await page.getByLabel("Regression test sketch").fill("my regression");
+  await page.getByText(/Stuck\?/).click();
+  await page.getByLabel(/Paste a short error/).fill("ModuleNotFoundError: private detail");
+  await expect(page.getByText(/missing a dependency/)).toBeVisible();
+  await btn("4. Make a fix").click();
+  await page.getByText("Review a candidate patch").click();
+  const patch="--- a/src/parser.py\n+++ b/src/parser.py\n@@ -2 +2 @@\n-    return text.strip()\n+    return text\n";
+  await page.getByLabel("Load a local patch").setInputFiles({name:"fix.patch",mimeType:"text/plain",buffer:Buffer.from(patch)});
+  await expect(page.getByLabel("Edit source excerpt")).toHaveValue(source.replace("text.strip()","text"));
+  await page.getByLabel("Edit source excerpt").fill("first draft");
+  await btn("Keep this version").click();
+  await page.getByLabel("Edit source excerpt").fill("next draft");
+  const count=calls.length;
+  await page.reload();
+  await expect(page.getByLabel("Edit source excerpt")).toHaveValue("next draft");
+  await expect(page.getByLabel("Private notes")).toHaveValue("Try an empty input");
+  expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain("private detail");
+  page.once("dialog",d=>d.accept());
+  await btn("Restore latest").click();
+  await expect(page.getByLabel("Edit source excerpt")).toHaveValue("first draft");
+  await btn("Groundwork").click();
+  await btn("Resume").click();
+  await btn("3. Reproduce").click();
+  await expect(page.getByLabel("Regression test sketch")).toHaveValue("my regression");
+  expect(calls).toHaveLength(count);
+  await btn("Groundwork").click();
+  page.once("dialog",d=>d.accept());
+  await btn("Remove").click();
+  await expect(btn("Resume")).toHaveCount(0);
+});
+
+test("follow-up separates check runs from local claims and shows commit-specific reviews",async({page,baseURL})=>{
+  await mockGitHub(page,baseURL!);
+  const fixture = (url:string,json:object)=>page.route(api+url,r=>r.fulfill({json,headers:{"access-control-allow-origin":"*"}}));
+  await fixture("/pulls/12",{number:12,state:"open",merged:false,head:{sha}});
+  await fixture("/pulls/12/reviews?per_page=100",[{state:"CHANGES_REQUESTED",commit_id:sha,body:"Add a negative case."}]);
+  await fixture("/commits/"+sha+"/check-runs?per_page=100",{total_count:2,check_runs:[{name:"lint",conclusion:"success"},{name:"tests",conclusion:"failure"}]});
+  await submit(page,issue);
+  await page.getByText("Track a public PR").click();
+  await page.getByLabel("PR number").fill("12");
+  await page.getByText("Check reviews and CI").click();
+  await expect(page.getByText(/1 of 2 GitHub checks succeeded/)).toBeVisible();
+  await expect(page.getByText(/Add a negative case/)).toBeVisible();
+  await expect(page.getByText(/tests · failure/)).toBeVisible();
+});

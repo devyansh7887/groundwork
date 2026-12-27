@@ -2,12 +2,14 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Download, ExternalLink } from "lucide-react";
 import { guideFor } from "@/contribution";
 import { checkSubmission } from "@/publicAnalysis";
-import { readProof, type Proof } from "@/proof";
+import { Save, restore, stages } from "./Workspace";
+import { FollowUp, Troubleshoot } from "./Support";
+import { proofLabel, readProof, type Proof } from "@/proof";
 import { permalink, type Analysis } from "@/snapshots";
 import { PatchEditor } from "./PatchEditor";
 import "./guide.css";
 
-const stages = ["Understand", "Set up", "Reproduce", "Make a fix", "Test", "Submit"];
+
 const download = (text: string) => "data:text/plain;charset=utf-8," + encodeURIComponent(new TextDecoder().decode(new TextEncoder().encode(text)));
 const repoName = (data: Analysis) => data.repo_url.slice("https://github.com/".length);
 const validLogin = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$/;
@@ -60,7 +62,7 @@ function Submit({ data, after, login, change, edits, edit }: {
   const compare = data.repo_url + "/compare/" + encodeURIComponent(upstream) + "..." + head + "?expand=1";
   const title = edits.title ?? [...change.split("\n")[0]].slice(0,90).join("");
   const body = edits.body ?? "Related to #" + data.issue!.number + "\n\n## Change\n" + change +
-    "\n\n## Local checks\nI reproduced the reported failure before the change. The same test command exited successfully on " +
+    "\n\n## Local checks (self-reported)\n" + proofLabel(after) + "\nI reproduced the reported failure before the change. The same test command exited successfully on " +
     after.head + ".\n\n## Review\nChanged " + after.changed.length + " file(s). See the diff and CI results.";
   const complete = !!(title.trim() && body.trim());
   const command = "gh pr create --draft --repo=" + quote("github.com/" + repoName(data)) + " --base=" + quote(upstream) +
@@ -107,19 +109,26 @@ function Submit({ data, after, login, change, edits, edit }: {
 
 export function Contribution({ data }: { data: Analysis }) {
   const guide = useMemo(() => guideFor(data), [data]);
-  const [stage, setStage] = useState(0);
+  const [resume] = useState(()=>restore(data.analysis_id));
+  const [notes,setNotes] = useState(resume?.notes ?? "");
+  const [pr,setPR] = useState(resume?.pr ?? "");
+  const [testFile,setTestFile] = useState(resume?.testFile ?? "");
+  const [starter,setStarter] = useState(resume?.starter ?? guide.scaffold);
+  const [patches,setPatches] = useState<Record<string,string>>(resume?.patches ?? {});
+  const [history,setHistory] = useState<Record<string,string>[]>(resume?.history ?? []);
+  const [stage, setStage] = useState(resume?.stage ?? 0);
   const panel = useRef<HTMLElement>(null);
   function go(index: number) {
     setStage(index);
     panel.current?.scrollIntoView({ block: "start" });
     panel.current?.focus({ preventScroll: true });
   }
-  const [login, setLogin] = useState("");
-  const [before, setBefore] = useState<Proof>();
-  const [after, setAfter] = useState<Proof>();
+  const [login, setLogin] = useState(resume?.login ?? "");
+  const [before, setBefore] = useState<Proof | undefined>(resume?.before);
+  const [after, setAfter] = useState<Proof | undefined>(resume?.after);
   const [confirmed, setConfirmed] = useState(false);
-  const [edits, edit] = useState<Draft>({});
-  const [change, setChange] = useState("");
+  const [edits, edit] = useState<Draft>(resume?.edits ?? {});
+  const [change, setChange] = useState(resume?.change ?? "");
   const [permission, setPermission] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const issue = data.issue!, info = data.guide!;
@@ -131,10 +140,13 @@ export function Contribution({ data }: { data: Analysis }) {
   const setup = ["git clone " + clone + ".git " + branch, "cd " + branch,
     ...practice ? [] : ["git remote add upstream " + data.repo_url + ".git", "git fetch upstream"],
     "git switch -c " + branch + " " + data.sha].join("\n");
+  const structured = guide.tests[0]?.startsWith("python -m ");
+  const validPath = /^[a-zA-Z0-9_][a-zA-Z0-9_./-]{0,239}$/.test(testFile) &&
+    testFile.split("/").every(part=>part && part !== "." && part !== "..");
+  const proofOption = structured ? "" : " --test-file " + testFile;
   const command = (phase: Proof["phase"]) => "python3 -I ../groundwork-check.py --repo " + repo + " --issue " + issue.number +
-    " --base " + data.sha + " --phase " + phase + " --out ../" + phase + ".json -- " + (guide.tests[0] ?? "YOUR_TEST_COMMAND");
-  const testPaths = [...new Set([...info.related.flatMap(pr => pr.mentions), ...info.paths])].filter(path => /(^|[/_.-])tests?([/_.-]|$)/i.test(path) &&
-    path.startsWith(data.files[0].path.split("/").slice(0,-1).join("/"))).slice(0, 4);
+    " --base " + data.sha + " --phase " + phase + " --out ../" + phase + ".json" + proofOption + " -- " + (guide.tests[0] ?? "YOUR_TEST_COMMAND");
+  const testPaths = guide.testPaths;
   const link = (path: string) => <a key={path} href={data.repo_url + "/blob/" + data.sha + "/" + path.split("/").map(encodeURIComponent).join("/")} target="_blank" rel="noreferrer">{path}</a>;
   const ready = before && after && confirmed && permission && reviewed && change.trim().length >= 12 && user;
   const plan = [issueUrl, "Revision " + data.sha, guide.summary, "Investigate", guide.cause, ...data.files.slice(0,3).map(file => permalink(data,file)),
@@ -155,6 +167,7 @@ export function Contribution({ data }: { data: Analysis }) {
           <h3>What went wrong?</h3><p>{guide.summary}</p>
           <h3>Where to start</h3><p>{guide.cause}</p>
           <p>Inspect <button className="plain source-jump" onClick={() => document.querySelector(".review")?.scrollIntoView()}>{data.files[0].path}</button> below. The ranking suggests a starting point. A source match only confirms the file contents.</p>
+          {!practice && info.related.some(pr=>pr.open) && <p className="caution">Someone may already be working on this. Read the linked PR before starting. Offer a missing test or ask the author how you can help.</p>}
           {info.related.map(pr => <div key={pr.number}><p><a target="_blank" rel="noreferrer" href={data.repo_url + "/pull/" + pr.number}>{pr.merged ? "Merged" : pr.open ? "Open" : "Closed"} PR #{pr.number} · {pr.title}</a></p>
             {pr.mentions.length > 0 && <details><summary>Files mentioned in PR #{pr.number}</summary>
               <p>Follow the implementation into its tests. These links open the current pinned files.</p>
@@ -178,18 +191,29 @@ export function Contribution({ data }: { data: Analysis }) {
           <h3>Make the bug happen first</h3>
           <p>{guide.reproduction}</p><h3>Expected behavior</h3><p>{guide.expected}</p>
           {practice && <p className="caution">This revision may already be fixed. A passing test here is useful evidence. Do not introduce a failure to unlock submission.</p>}
+          <div className="tip"><h3>Adapt this starter test</h3>
+            <p>Use the nearby tests to fill in the imports, input and expected result. This sketch has not run. Replace every placeholder before adding it to your project.</p>
+            <label>Regression test sketch<textarea rows={7} spellCheck={false} value={starter} onChange={e=>setStarter(e.target.value)} /></label>
+            <Copy text={starter} label="Copy test sketch" />
+          </div>
           <details><summary>How to write the test</summary>
             <p>Open a nearby test and copy its setup into a new case. Give it a name describing the expected result. Call the affected function once with the smallest failing input, then assert the expected value. For a hang, set a timeout and assert the response arrives before it.</p>
             <p>Check that your new case actually runs. A missing dependency, syntax error or empty suite is a setup problem. Stop and fix that first.</p>
           </details>
           <p>Add a regression test that asserts the expected result. Stage new test files with git add, but leave the test uncommitted for this run. Choose a command that runs that test. Replace the example below if needed.</p>
           <div className="guide-links">{testPaths.map(link)}</div>
-          <Command text={command("before")} label="Copy before command" />
+          <p>Run git add on the test file and git diff --cached to check that only the regression is staged. Keep the regression file unchanged for both runs. Put the fix in a separate file. For pytest, unittest or a Python script the helper collects evidence automatically.</p>
+          <details><summary>Other test runners</summary><p>For a runner that produces JUnit XML, add <code>--junit ../results.xml</code> before the separator <code>--</code> and configure the test runner to write that file. Remove the --test-file option when using JUnit. Move the first XML aside after recording it and reuse the same runner arguments. Otherwise, use the file field below for command-only evidence. Confirm actual case results yourself.</p></details>
+          {!structured && <label>Staged regression file path<input placeholder="tests/test_example.go" value={testFile}
+            onChange={e=>{setTestFile(e.target.value);setBefore(undefined);setAfter(undefined);setConfirmed(false);setReviewed(false);edit({});}} /></label>}
+          {structured || validPath ? <Command text={command("before")} label="Copy before command" /> :
+            <p>Use the relative path of the test you changed. For the copy button use letters, numbers, slashes, dots, underscores and hyphens. No spaces or parent folders.</p>}
           <p>The helper runs your command locally. It records the commit, tracked changes, arguments and exit code. Avoid secrets. Use a new output filename for each retry.</p>
-          <Report data={data} phase="before" accept={run => { setBefore(run); edit({}); setAfter(undefined); setConfirmed(false); }} />
+          <Report data={data} phase="before" accept={run => { setBefore(run); edit({}); setAfter(undefined); setConfirmed(false); setReviewed(false); }} />
           {before && <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I saw the reported bug fail the test, and ruled out setup errors.</label>}
         </>}
-        <div hidden={stage !== 3}><PatchEditor data={data} /></div>
+        {stage === 3 && <PatchEditor data={data} history={history} save={setHistory} edits={patches}
+          setEdits={next=>{setPatches(next);setAfter(undefined);setReviewed(false);}} />}
         {stage === 3 && <>
           <h3>What to change</h3><p>{guide.strategy}</p>
           <p>Read the caller and the tests before editing. Make one focused change. Keep the regression test and avoid unrelated formatting changes.</p>
@@ -205,8 +229,9 @@ export function Contribution({ data }: { data: Analysis }) {
         </>}
         {stage === 4 && <>
           <h3>Run the regression again</h3>
-          <p>Use the same command after committing. A zero exit code only tells you the command succeeded. Check the output for missing or skipped tests.</p>
-          <Command text={command("after")} label="Copy after command" />
+          <p>Use exactly the same test arguments after committing, including any changes you made to the example in step 3. A zero exit code only tells you the command succeeded. Check the output for missing or skipped tests.</p>
+          {structured || validPath ? <Command text={command("after")} label="Copy after command" /> :
+            <p>Use the same staged test path from step 3.</p>}
           {before ? <Report data={data} phase="after" before={before} accept={run => {edit({}); setAfter(run); setReviewed(false);}} /> :
             <p>Import the failing baseline in step 3 to compare results.</p>}
           {after && <p className="success">Local command exited 0 at {after.head.slice(0,8)} · {after.changed.length} changed files</p>}
@@ -225,9 +250,11 @@ export function Contribution({ data }: { data: Analysis }) {
           {change.trim().length < 12 && <button onClick={() => go(3)}>4. Describe your change</button>}
           {(!after || !reviewed) && <button onClick={() => go(4)}>5. Verify the fix</button>}
         </>)}
+        {stage >= 1 && stage <= 4 && <Troubleshoot />}
         {stage < 5 && <button className="primary" onClick={() => go(stage+1)}>Next · {stages[stage+1]} <ArrowRight /></button>}
       </div>
       <aside>
+        {resume && <p>Resumed snapshot · {data.sha.slice(0,8)}. Reconfirm availability, failure and review before submitting.</p>}
         <h3>Is this a fit?</h3><p>{guide.difficulty}</p><p>{guide.skills.join(" · ")}</p>
         <p>{info.archived ? "Archived" : info.state} · {info.assignees.length ? "Assigned to " + info.assignees.join(", ") : "No assignee listed"}</p>
         <a target="_blank" rel="noreferrer" href={issueUrl}>Read the issue <ExternalLink /></a>
@@ -235,7 +262,11 @@ export function Contribution({ data }: { data: Analysis }) {
         <h3>Local evidence</h3>
         <p>{before && <CheckCircle2 />} Before · {before ? "exit " + before.exitCode : "no report"}</p>
         <p>{after && <CheckCircle2 />} After · {after ? "exit 0" : "no report"}</p>
-        <p>Imported reports are self-reported. Refreshing or leaving this analysis clears your progress.</p>
+        <p>Self-reported on your machine. Only a separate CI run can show what passed on GitHub.</p>
+        {before && <p>{proofLabel(before)}</p>}{after && <p>{proofLabel(after)}</p>}
+        <label>Private notes<textarea rows={3} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="What I tried, what to do next…" /></label>
+        <Save resumed={!!resume} work={{data,stage,notes,login,change,pr,edits,patches,history,before,after,starter,testFile}} />
+        <FollowUp key={after?.head} repo={repo} pr={pr} setPR={setPR} tested={after?.head} />
       </aside>
     </div>
   </section>;

@@ -1,5 +1,6 @@
 import { ArrowRight, GitPullRequest, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Library, restore } from "./Workspace";
 import { Contribution } from "./Contribution";
 import { ProjectIntro, RepositoryView } from "./RepositoryView";
 import { analyzePublic, explore, openIssues, target, type Repository } from "@/publicAnalysis";
@@ -14,6 +15,12 @@ type Props = { repository?: Repository; setRepository: (data: Repository) => voi
 export function Workbench({ repository, setRepository, route, active, onResult }: Props) {
   // Ignore input until React can receive the first paste and update the submit action.
   const ready = useSyncExternalStore(subscribeReady, () => true, () => false);
+  useEffect(() => {
+    if (route.id.startsWith("review-") && "review-" + active?.analysis_id !== route.id) {
+      const work = restore(route.id.slice(7));
+      if (work) onResult(work.data);
+    }
+  },[active,route.id,onResult]);
   const current = active && "review-" + active.analysis_id === route.id ? active : undefined;
   const browsing = route.id === "repository" ? repository : undefined;
   const [edited, setEdited] = useState<string>();
@@ -118,6 +125,10 @@ export function Workbench({ repository, setRepository, route, active, onResult }
       </div>
       <div className="drawing" aria-hidden="true" />
     </section>
+    {!current && !browsing && !progress && <Library resume={data=>{
+      setEdited(undefined); setError(""); onResult(data);
+      navigate("review-"+data.analysis_id,{view:"source"}); window.scrollTo(0,0);
+    }} />}
     {current && repository && current.repo_url === "https://github.com/" + repository.repo &&
       <button className="plain" onClick={() => navigate("repository")}>← Back to open issues</button>}
     {browsing ? <RepositoryView key={browsing.repo} data={browsing} busy={!!progress}
@@ -130,7 +141,7 @@ export function Workbench({ repository, setRepository, route, active, onResult }
       <section className="scope" aria-label="How analysis works">
         <div><h2>Direct from GitHub</h2><p>Your browser reads public files and issues directly from GitHub. No account or API key needed.</p></div>
         <div><h2>Ranked source</h2><p>Issue terms and line references guide a sample of up to 24 source files, including Blood, C, Python and TypeScript.</p></div>
-        <div><h2>Review the evidence</h2><p>Save a guide and check your changes locally. The <a href="https://github.com/devyansh7887/groundwork#run-locally">local workbench</a> adds hybrid retrieval and optional AI drafts.</p></div>
+        <div><h2>Review the evidence</h2><p>Save your workspace and test locally. Browser ranking uses search rules. Benchmark scores measure a separate Python pipeline. The <a href="https://github.com/devyansh7887/groundwork#run-locally">local workbench</a> adds hybrid retrieval and optional AI drafts.</p></div>
       </section>}
   </>;
 }

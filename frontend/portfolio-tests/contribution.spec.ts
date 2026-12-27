@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import {parseProof, proofLabel} from "../src/proof";
+import type {Analysis} from "../src/snapshots";
 import AxeBuilder from "@axe-core/playwright";
 
 test("a real local regression and fix unlock only the matching fork comparison", async ({page, baseURL}, testInfo) => {
@@ -90,6 +92,10 @@ test("a real local regression and fix unlock only the matching fork comparison",
   const wrong = {...JSON.parse(readFileSync(after,"utf8")),command:["true"]};
   await control.setInputFiles({name:"other.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(wrong))});
   await expect(page.locator(".lesson [role=alert]")).toContainText("same regression command");
+  const missingTest = JSON.parse(readFileSync(after,"utf8"));
+  missingTest.files.find((f:{path:string})=>f.path==="test_case.py").sha256 = "0".repeat(64);
+  await control.setInputFiles({name:"modified.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(missingTest))});
+  await expect(page.locator(".lesson [role=alert]")).toContainText("regression file changed");
   await control.setInputFiles(after);
   await expect(page.getByText(/Local command exited 0/)).toBeVisible();
   await page.getByLabel(/I verified the regression/).check();
@@ -130,4 +136,28 @@ test("a real local regression and fix unlock only the matching fork comparison",
   const submission = await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();
   expect(submission.violations.map(v => v.id)).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test("local evidence rejects missing, renamed, skipped or modified regressions", () => {
+  const base = "1".repeat(40), head = "2".repeat(40);
+  const data = {repo_url:"https://github.com/sample/test",issue:{number:42},sha:base} as Analysis;
+  const testFile = {path:"test_case.py",sha256:"a".repeat(64)};
+  const source = {path:"core.py",sha256:"b".repeat(64)};
+  const before = parseProof({
+    version:1,repo:"sample/test",issue:42,base,head:base,phase:"before",clean:false,branch:"fix-42",
+    command:["python","-m","pytest"],exitCode:1,changed:[testFile.path],files:[testFile],diffSha256:"c".repeat(64),
+    evidence:{mode:"junit",testFile:null,cases:[{id:"regression",result:"failed"},{id:"control",result:"passed"}]},
+  },data,"before");
+  const regression = {id:"regression",result:"passed"};
+  const control = {id:"control",result:"passed"};
+  const after = {...before,phase:"after",head,clean:true,exitCode:0,diffSha256:"d".repeat(64),
+    files:[testFile,source],changed:[testFile.path,source.path],evidence:{...before.evidence,cases:[regression,control]}};
+  const validate = (value:unknown) => parseProof(value,data,"after",before);
+  expect(proofLabel(validate(after))).toContain("2 passed");
+  for (const cases of [
+    [control], [regression,regression], [control,{...regression,id:"other"}],
+    [control,{...regression,result:"skipped"}], [control,{...regression,result:"failed"}],[],
+  ]) expect(() => validate({...after,evidence:{...after.evidence,cases}})).toThrow();
+  expect(()=>validate({...after,files:[source],changed:[source.path]})).toThrow(/regression file/);
+  expect(()=>validate({...after,files:[testFile],changed:[testFile.path]})).toThrow(/separate fix/);
 });

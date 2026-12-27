@@ -32,7 +32,14 @@ def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     return git("rev-parse", "HEAD")
 
 
-def run(base: str, phase: str, *args: str, out: str = "", repo: str = "owner/project"):
+def run(
+    base: str,
+    phase: str,
+    *args: str,
+    out: str = "",
+    repo: str = "owner/project",
+    options: tuple[str, ...] = (),
+):
     return subprocess.run(
         [
             sys.executable,
@@ -48,6 +55,7 @@ def run(base: str, phase: str, *args: str, out: str = "", repo: str = "owner/pro
             phase,
             "--out",
             out or f"../{phase}.json",
+            *options,
             "--",
             sys.executable,
             "-B",
@@ -132,3 +140,72 @@ def test_detached_head_and_unrelated_base_are_rejected(checkout: str):
     git("switch", "--detach", "-q")
     assert "named branch" in run(checkout, "after", "-c", "pass").stderr
     assert not Path("../after.json").exists()
+
+
+@pytest.mark.parametrize("runner", ["pytest", "unittest"])
+def test_case_ids_counts_and_skips(checkout: str, runner: str):
+    Path("test_answer.py").write_text(
+        "import unittest, answer\n"
+        "class Check(unittest.TestCase):\n"
+        "    def test_value(self): self.assertEqual(answer.value, 42)\n"
+        "    @unittest.skip('offline')\n"
+        "    def test_other(self): pass\n"
+    )
+    git("add", "test_answer.py")
+    red = run(checkout, "before", "-m", runner, "test_answer.py")
+    assert red.returncode == 1, (red.stderr, red.stdout)
+    before = json.loads(Path("../before.json").read_text())
+    Path("answer.py").write_text("value = 42\n")
+    git("commit", "-qam", "Repair")
+    green = run(checkout, "after", "-m", runner, "test_answer.py")
+    assert green.returncode == 0, green.stderr
+    after = json.loads(Path("../after.json").read_text())
+    assert before["files"][0] in after["files"]
+    old = {v["id"]: v["result"] for v in before["evidence"]["cases"]}
+    new = {v["id"]: v["result"] for v in after["evidence"]["cases"]}
+    assert old.keys() == new.keys() and len(old) == 2
+    assert set(old.values()) == {"failed", "skipped"}
+    assert set(new.values()) == {"passed", "skipped"}
+
+
+def test_empty_collection_blocked(checkout: str):
+    Path("test_nothing.py").write_text("x = 1\n")
+    git("add", "test_nothing.py")
+    result = run(checkout, "before", "-m", "pytest", "test_nothing.py")
+    assert "No tests ran" in result.stderr
+    assert not Path("../before.json").exists()
+
+
+def test_untracked_script_blocked(checkout: str):
+    Path("test_untracked.py").write_text("assert False\n")
+    result = run(checkout, "before", "test_untracked.py")
+    assert "git add" in result.stderr
+    assert not Path("../before.json").exists()
+
+
+def test_command_only_does_not_claim_case_counts(checkout: str):
+    Path("test.demo").write_text("expect 42")
+    git("add", "test.demo")
+    result = run(
+        checkout, "before", "-c", "assert False", options=("--test-file", "test.demo")
+    )
+    assert result.returncode == 1
+    before = json.loads(Path("../before.json").read_text())
+    assert before["evidence"] == {
+        "mode": "command",
+        "testFile": "test.demo",
+        "cases": [],
+    }
+
+
+def test_junit_requires_fresh_file_and_rejects_duplicates(checkout: str):
+    Path("test.demo").write_text("expect 42")
+    git("add", "test.demo")
+    options = ("--junit", "../suite.xml")
+    xml = '<testcase classname="suite" name="value"><failure/></testcase>'
+    command = f"open('../suite.xml','w').write('<testsuite>{xml}{xml}</testsuite>');raise SystemExit(1)"
+    invalid = run(checkout, "before", "-c", command, options=options)
+    assert "distinct test names" in invalid.stderr
+    stale = run(checkout, "before", "-c", "pass", options=options)
+    assert "new .xml" in stale.stderr
+    assert not Path("../before.json").exists()
