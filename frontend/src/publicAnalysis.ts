@@ -1,3 +1,4 @@
+import { introduction } from "./introduction";
 import { z } from "zod";
 import { analysis, github, revision, type Analysis, type Source } from "./snapshots";
 
@@ -88,7 +89,7 @@ function ranker(title: string, body: string) {
     }
     const start = Math.max(0, index - 7), end = Math.min(lines.length, index + 15);
     const file: Source = {
-      path, sha, start: start + 1, end, quote: lines.slice(start, end).join("\n"), symbol: "",
+      path, sha, endsFile: end >= lines.length - 1, following: lines[end], start: start + 1, end, quote: lines.slice(start, end).join("\n"), symbol: "",
       reason: trace === index + 1 ? "Issue line reference" : best ? "Issue terms in source" : "Path and sample priority",
       status: "observed", detail: "Source matched the Git blob at this commit. Relevance is estimated.",
     };
@@ -128,12 +129,39 @@ async function repository(repo: string, signal: AbortSignal) {
   return info;
 }
 
-async function snapshot(repo: string, branch: string, signal: AbortSignal, progress: Progress) {
-  const { sha, commit } = await metadata(repo, "/commits/" + encodeURIComponent(branch), commitInfo, signal, 4 << 20);
+async function snapshot(repo: string, info: z.infer<typeof repoInfo>, signal: AbortSignal, progress: Progress) {
+  const { sha, commit } = await metadata(repo, "/commits/" + encodeURIComponent(info.default_branch), commitInfo, signal, 4 << 20);
   progress("Reading the file tree at " + sha.slice(0, 8));
   const tree = await metadata(repo, "/git/trees/" + commit.tree.sha + "?recursive=1", manifest, signal, 12 << 20);
   if (tree.sha !== commit.tree.sha) throw new Error("GitHub returned a different source tree.");
-  return { sha, tree };
+  const docs = tree.tree.filter(row => row.type === "blob" && /^100(?:644|755)$/.test(row.mode));
+  const readme = docs.filter(row => /^(?:(?:docs|\.github)\/)?readme(?:\.(?:md|rst|txt|markdown))?$/i.test(row.path))
+    .sort((a, b) => Number(a.path.includes("/")) - Number(b.path.includes("/")))[0];
+  let excerpt = "";
+  if (readme?.size && readme.size > 0 && readme.size <= 256 << 10) {
+    try {
+      const blob = await read("https://raw.githubusercontent.com/" + repo + "/" + sha + "/" + readme.path,
+        readme.size, AbortSignal.any([signal, AbortSignal.timeout(4500)]));
+      const framed = new Blob(["blob " + readme.size + "\0", blob]);
+      if (blob.size === readme.size && hex(await crypto.subtle.digest("SHA-1", await framed.arrayBuffer())) === readme.sha)
+        excerpt = introduction(await blob.text());
+    } catch { signal.throwIfAborted(); } // An unavailable README must not block issue analysis.
+  }
+  const routes = [
+    [/^(?:docs\/|\.github\/)?contributing(?:\.(?:md|rst|txt))?$/i, "Read the contribution rules"],
+    [/^(examples?|samples?)\//i, "See how people use it"],
+    [/^(src|lib|pkg|packages|app|core|compiler|backend|frontend)\//i, "Explore the implementation"],
+    [/^(tests?|specs?|__tests__)\//i, "Find tests to build on"],
+    [/^docs?\//i, "Learn the project conventions"],
+  ] as const;
+  const landmarks = routes.flatMap(([pattern, purpose], index) => {
+    const path = docs.find(row => pattern.test(row.path))?.path;
+    return path ? [{ path: index ? path.split("/")[0] + "/" : path, purpose }] : [];
+  });
+  return { sha, tree, overview: {
+    summary: excerpt || info.description || "", language: info.language || "",
+    readme: readme?.path || "", excerpt: !!excerpt, landmarks,
+  } };
 }
 
 function belongs(repo: string, issue: Issue) {
@@ -150,7 +178,7 @@ export async function explore(repo: string, signal: AbortSignal, progress: Progr
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(45000)]);
   progress("Reading the public repository");
   const info = await repository(repo, timeout);
-  const source = await snapshot(repo, info.default_branch, timeout, progress);
+  const source = await snapshot(repo, info, timeout, progress);
   progress("Finding open issues");
   const list = info.has_issues === false ? { issues: [], more: false, page: 1 } : await openIssues(repo, 1, timeout);
   return { repo, info, ...source, ...list };
@@ -207,7 +235,7 @@ export async function analyzePublic(url: string, signal: AbortSignal, progress: 
   const raw = saved?.issues.find(item => item.number === number) ?? await metadata(repo, "/issues/" + number, issueInfo, timeout);
   if (raw.number !== number || !belongs(repo, raw)) throw new Error("GitHub returned a different issue.");
   const issue = { title: raw.title, body: raw.body ?? "", number };
-  const { sha, tree } = saved ?? await snapshot(repo, info.default_branch, timeout, progress);
+  const { sha, tree, overview } = saved ?? await snapshot(repo, info, timeout, progress);
   const links = raw.state ? await relatedPulls(repo, number, timeout).catch(() => ({ related: [], timelineRead: false }))
     : { related: [], timelineRead: false };
   timeout.throwIfAborted();
@@ -259,6 +287,7 @@ export async function analyzePublic(url: string, signal: AbortSignal, progress: 
   return analysis.parse({
     analysis_id: hex(crypto.getRandomValues(new Uint8Array(24)).buffer),
     repo_url: "https://github.com/" + repo, issue, sha, revision: null, from_cache: false, provider: false,
+    overview,
     guide: { branch: info.default_branch, archived: info.archived ?? false, state: raw.state ?? "unknown", paths,
       labels: (raw.labels ?? []).map(label => typeof label === "string" ? label : label.name),
       assignees: (raw.assignees ?? []).map(a => a.login), timelineRead: links.timelineRead,

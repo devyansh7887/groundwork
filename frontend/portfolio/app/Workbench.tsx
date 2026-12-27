@@ -1,7 +1,7 @@
 import { ArrowRight, GitPullRequest, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Contribution } from "./Contribution";
-import { RepositoryView } from "./RepositoryView";
+import { ProjectIntro, RepositoryView } from "./RepositoryView";
 import { analyzePublic, explore, openIssues, target, type Repository } from "@/publicAnalysis";
 import { navigate, type Route } from "@/navigation";
 import type { Analysis } from "@/snapshots";
@@ -88,7 +88,7 @@ export function Workbench({ repository, setRepository, route, active, onResult }
       <div className="entry">
         <p className="eyebrow">Public GitHub repositories</p>
         <h1>Go from issue to pull request.</h1>
-        <p id="url-help">Paste a GitHub repository or issue. Get a plan, test your fix locally and prepare a pull request.</p>
+        <p id="url-help">Paste a public GitHub link. Learn what the project does, choose a bug and prepare a tested fix.</p>
         <form noValidate onSubmit={event => { event.preventDefault(); void submit(); }}>
           <div className="query">
             <label><GitPullRequest aria-hidden="true" />
@@ -120,9 +120,11 @@ export function Workbench({ repository, setRepository, route, active, onResult }
     </section>
     {current && repository && current.repo_url === "https://github.com/" + repository.repo &&
       <button className="plain" onClick={() => navigate("repository")}>← Back to open issues</button>}
-    {browsing ? <RepositoryView data={browsing} busy={!!progress}
+    {browsing ? <RepositoryView key={browsing.repo} data={browsing} busy={!!progress}
       select={number => { window.scrollTo(0, 0); void submit(number); }} more={() => void submit("more")} /> :
     current && !progress && !error ? <>
+      {current.overview && current.guide && <ProjectIntro info={current.overview} base={current.repo_url}
+        branch={current.guide.branch} sha={current.sha} />}
       <Contribution key={current.analysis_id} data={current} />
       <Review key={"source-" + current.analysis_id} snapshot={current} route={{ ...route, view: "source" }} /></> :
       <section className="scope" aria-label="How analysis works">

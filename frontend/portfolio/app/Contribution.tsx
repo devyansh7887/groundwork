@@ -4,6 +4,7 @@ import { guideFor } from "@/contribution";
 import { checkSubmission } from "@/publicAnalysis";
 import { readProof, type Proof } from "@/proof";
 import { permalink, type Analysis } from "@/snapshots";
+import { PatchEditor } from "./PatchEditor";
 import "./guide.css";
 
 const stages = ["Understand", "Set up", "Reproduce", "Make a fix", "Test", "Submit"];
@@ -31,27 +32,54 @@ function Report({ data, before, phase, accept }: {
   </div>;
 }
 
-function Submit({ data, after, login, change }: { data: Analysis; after: Proof; login: string; change: string }) {
+function Copy({ text, label }: { text: string; label: string }) {
+  const [result, setResult] = useState("");
+  return <button type="button" className="plain copy-command" onClick={async () => {
+    try { await navigator.clipboard.writeText(text); setResult("Copied"); }
+    catch { setResult("Select the text and copy manually"); }
+  }}><span aria-live="polite">{result || label}</span></button>;
+}
+
+function Command({ text, label }: { text: string; label: string }) {
+  return <div className="command"><pre tabIndex={0}>{text}</pre>
+    <Copy key={text} label={label} text={text} /></div>;
+}
+
+type Draft = { title?: string; body?: string };
+const quote = (value: string) => "'" + value.replaceAll("'", "'\"'\"'") + "'";
+
+function Submit({ data, after, login, change, edits, edit }: {
+  data: Analysis; after: Proof; login: string; change: string; edits: Draft; edit: (draft: Draft) => void;
+}) {
   const [verified, setVerified] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const branch = "fix-" + data.issue!.number;
   const upstream = data.guide!.branch;
-  const compare = data.repo_url + "/compare/" + encodeURIComponent(upstream) + "..." + login + ":" + branch + "?expand=1";
-  const title = change.split("\n")[0].slice(0, 90);
-  const body = "Related to #" + data.issue!.number + "\n\n## Change\n" + change +
+  const head = login + ":" + branch;
+  const compare = data.repo_url + "/compare/" + encodeURIComponent(upstream) + "..." + head + "?expand=1";
+  const title = edits.title ?? [...change.split("\n")[0]].slice(0,90).join("");
+  const body = edits.body ?? "Related to #" + data.issue!.number + "\n\n## Change\n" + change +
     "\n\n## Local checks\nI reproduced the reported failure before the change. The same test command exited successfully on " +
     after.head + ".\n\n## Review\nChanged " + after.changed.length + " file(s). See the diff and CI results.";
+  const complete = !!(title.trim() && body.trim());
+  const command = "gh pr create --draft --repo=" + quote("github.com/" + repoName(data)) + " --base=" + quote(upstream) +
+    " --head=" + quote(head) + " --title=" + quote(title.trim()) + " --body-file=./pull-request.md";
   return <>
+    <h3>Prepare the pull request</h3>
+    <p>Add the test command, observed behavior, remaining risks and credit for borrowed ideas. Follow the project’s PR template. Keep tokens, personal paths and raw logs out of your post.</p>
+    <label>PR title<input type="text" maxLength={200} value={title} onChange={e=>edit({...edits,title:e.target.value})}/></label>
+    <label>PR description (Markdown)<textarea rows={10} maxLength={60000} value={body} onChange={e=>edit({...edits,body:e.target.value})}/></label>
+    {complete ? <div className="guide-links">
+      <a href={download(body)} download="pull-request.md"><Download />Save PR draft</a>
+      <Copy key={"title"+title} text={title.trim()} label="Copy title" />
+      <Copy key={"body"+body} text={body} label="Copy description" />
+    </div> : <p role="alert">Enter a title and description to finish your draft.</p>}
     <h3>Publish your branch to your fork</h3>
     <p>Authenticate Git only after you leave the disposable test environment. Use a trusted checkout of the same tested commit. Never put credentials in this page.</p>
     <p>Confirm that origin is your fork, review every file and check for secrets. Your push will be public. If HEAD changed, rerun the after check.</p>
-    <pre tabIndex={0}>{'git remote -v\ngit log -1 --oneline\ngit push -u origin ' + after.head + ':refs/heads/' + branch}</pre>
-    <h3>Prepare the pull request</h3>
-    <p>Suggested title · {title}</p>
-    <pre tabIndex={0}>{body}</pre>
-    <a href={download(body)} download="pull-request.md"><Download />Save PR draft</a>
-    <p>Add the test command, observed behavior, remaining risks and credit for borrowed ideas. Follow the project’s PR template. Keep tokens, personal paths and raw logs out of your post.</p>
+    <pre tabIndex={0}>{'git remote -v\ngit log -1 --oneline'}</pre>
+    <Command label="Copy push command" text={'git push -u origin ' + after.head + ':refs/heads/' + branch} />
     <button disabled={busy || !validLogin.test(login)} onClick={async () => {
       setBusy(true); setMessage(""); setVerified(false);
       try {
@@ -61,8 +89,19 @@ function Submit({ data, after, login, change }: { data: Analysis; after: Proof; 
       finally { setBusy(false); }
     }}>{busy ? "Checking GitHub…" : "Check published commit"}</button>
     {message && <p role="alert" className="error">{message}</p>}
-    {verified && <p className="success">Fork branch matches the local report. <a href={compare} target="_blank" rel="noreferrer">Open GitHub comparison <ExternalLink /></a></p>}
-    <p>On GitHub, verify the base is {upstream} and the head is {login}:{branch}. Read the diff, choose Create pull request, paste your edited draft and submit. Watch CI, respond to review and push follow-up commits to the same branch.</p>
+    {verified && complete && <>
+      <h3>Create your PR</h3>
+      <p className="success">Fork branch matches the local report. <a href={compare} target="_blank" rel="noreferrer">Open GitHub comparison <ExternalLink /></a></p>
+      <p>Review the diff from {head} into {upstream}. Choose Create pull request on GitHub and paste the title and description above, or use the terminal option below.</p>
+      <details><summary>Create a draft with GitHub CLI</summary>
+        <p>Save the latest draft as pull-request.md in a new, empty folder. Open Bash in that folder and check your account with gh auth status. Read the file before running this command.</p>
+        <p className="caution">Running this command publishes a public draft. Check the branch again if it changed. Use only one submission method.</p>
+        {/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title+upstream)
+          ? <p>Use the GitHub comparison above. The title or branch contains invisible characters.</p>
+          : <Command label="Copy draft PR command" text={command} />}
+      </details>
+      <p>Watch CI, respond to review and push follow-up commits to the same branch. Mark a draft ready for review when your checks pass.</p>
+    </>}
   </>;
 }
 
@@ -79,6 +118,7 @@ export function Contribution({ data }: { data: Analysis }) {
   const [before, setBefore] = useState<Proof>();
   const [after, setAfter] = useState<Proof>();
   const [confirmed, setConfirmed] = useState(false);
+  const [edits, edit] = useState<Draft>({});
   const [change, setChange] = useState("");
   const [permission, setPermission] = useState(false);
   const [reviewed, setReviewed] = useState(false);
@@ -129,7 +169,7 @@ export function Contribution({ data }: { data: Analysis }) {
           <div className="guide-links">{guide.docs.map(link)}</div>
           {!practice && <><p><a href={data.repo_url + "/fork"} target="_blank" rel="noreferrer">Fork on GitHub <ExternalLink /></a> to your personal account. Keep the original repository name.</p>
             <label>GitHub username<input type="text" autoComplete="off" value={login} placeholder="Your username" onChange={e => setLogin(e.target.value.trim())}/></label></>}
-          {(practice || user) && <pre tabIndex={0}>{setup}</pre>}
+          {(practice || user) && <Command text={setup} label="Copy setup commands" />}
           <p>Run the commands from a fresh parent directory. The last command creates your branch. If the directory already exists, use a fresh location instead of overwriting your work.</p>
           {guide.steps.map(step => <p key={step}>{step}</p>)}
           <p><a href="/groundwork-check.py" download><Download />Download the test helper</a> and save it beside the {branch} folder. Inspect it first. Run the next commands from inside the folder.</p>
@@ -144,11 +184,12 @@ export function Contribution({ data }: { data: Analysis }) {
           </details>
           <p>Add a regression test that asserts the expected result. Stage new test files with git add, but leave the test uncommitted for this run. Choose a command that runs that test. Replace the example below if needed.</p>
           <div className="guide-links">{testPaths.map(link)}</div>
-          <pre tabIndex={0}>{command("before")}</pre>
+          <Command text={command("before")} label="Copy before command" />
           <p>The helper runs your command locally. It records the commit, tracked changes, arguments and exit code. Avoid secrets. Use a new output filename for each retry.</p>
-          <Report data={data} phase="before" accept={run => { setBefore(run); setAfter(undefined); setConfirmed(false); }} />
+          <Report data={data} phase="before" accept={run => { setBefore(run); edit({}); setAfter(undefined); setConfirmed(false); }} />
           {before && <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I saw the reported bug fail the test, and ruled out setup errors.</label>}
         </>}
+        <div hidden={stage !== 3}><PatchEditor data={data} /></div>
         {stage === 3 && <>
           <h3>What to change</h3><p>{guide.strategy}</p>
           <p>Read the caller and the tests before editing. Make one focused change. Keep the regression test and avoid unrelated formatting changes.</p>
@@ -158,15 +199,15 @@ export function Contribution({ data }: { data: Analysis }) {
             <p>Check applicability without changing files from the checkout root.</p><pre tabIndex={0}>git apply --check ../reporter.patch</pre>
           </details>}
           <p>For the commit message, describe the behavior you corrected in one line. Reference #{issue.number} in the body. Mention any code or suggestions you adapted.</p>
-          <label>Explain your change and why it works<textarea rows={3} value={change} onChange={e => setChange(e.target.value)} placeholder="I changed … because …" /></label>
+          <label>Explain your change and why it works<textarea rows={3} value={change} onChange={e => { setChange(e.target.value); edit({}); }} placeholder="I changed … because …" /></label>
           <p>A hunk is one block of changes. Review each hunk. Stage any new test file explicitly with git add, then review the staged diff before committing.</p>
           <pre tabIndex={0}>{'git diff --check\ngit add -p\ngit diff --cached\ngit commit'}</pre>
         </>}
         {stage === 4 && <>
           <h3>Run the regression again</h3>
           <p>Use the same command after committing. A zero exit code only tells you the command succeeded. Check the output for missing or skipped tests.</p>
-          <pre tabIndex={0}>{command("after")}</pre>
-          {before ? <Report data={data} phase="after" before={before} accept={run => {setAfter(run); setReviewed(false);}} /> :
+          <Command text={command("after")} label="Copy after command" />
+          {before ? <Report data={data} phase="after" before={before} accept={run => {edit({}); setAfter(run); setReviewed(false);}} /> :
             <p>Import the failing baseline in step 3 to compare results.</p>}
           {after && <p className="success">Local command exited 0 at {after.head.slice(0,8)} · {after.changed.length} changed files</p>}
           <h3>Check for side effects</h3><p>Run the project’s full required checks and review the final diff. Suggested commands depend on the detected toolchain.</p>
@@ -176,7 +217,7 @@ export function Contribution({ data }: { data: Analysis }) {
         {stage === 5 && (practice ? <>
           <h3>Practice complete? Choose an open issue.</h3>
           <p>This issue is unavailable for a new PR. <a href={data.repo_url + "/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee"} target="_blank" rel="noreferrer">Find unassigned issues</a> and paste one into Groundwork.</p>
-        </> : ready ? <Submit data={data} after={after} login={login} change={change.trim()}/> : <>
+        </> : ready ? <Submit data={data} after={after} login={login} change={change.trim()} edits={edits} edit={edit}/> : <>
           <h3>Before you submit</h3><p>Complete the remaining steps. Your changes and test results stay on your machine.</p>
           {!permission && <button onClick={() => go(0)}>1. Check availability</button>}
           {!user && <button onClick={() => go(1)}>2. Identify your fork</button>}

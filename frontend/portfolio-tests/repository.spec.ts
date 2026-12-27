@@ -11,9 +11,13 @@ const source = "int parse_value(int input) {\n    return input + 1;\n}\n";
 const size = Buffer.byteLength(source);
 const blob = createHash("sha1").update("blob " + size + "\0" + source).digest("hex");
 const raw = "https://raw.githubusercontent.com/" + repo + "/" + sha + "/" + path;
+const readme = "# Parser\n\n![Image](https://images.invalid/track)\n\nThis parser converts [data](https://example.com) into typed values for embedded systems.";
+const docSize = Buffer.byteLength(readme);
+const docHash = createHash("sha1").update("blob " + docSize + "\0" + readme).digest("hex");
+const docURL = raw.replace(path, "README.md");
 const issue = {
   number: 42, title: "parse_value returns the wrong value", body: "See src/parser.c:2",
-  repository_url: api, html_url: url + "/issues/42", state: "open", labels: [], comments: 0,
+  repository_url: api, html_url: url + "/issues/42", state: "open", labels: ["good first issue"], comments: 0,
   created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-02T12:00:00Z",
 };
 const pull = { ...issue, number: 43, title: "Refactor the parser", html_url: url + "/pull/43", pull_request: {} };
@@ -29,7 +33,11 @@ async function explore(page: Page, baseURL: string, empty = false, paginated = f
     [api + "/issues/42/timeline?per_page=100", []],
     [api + "/commits/main", { sha, commit: { tree: { sha: tree } } }],
     [api + "/git/trees/" + tree + "?recursive=1", {
-      sha: tree, truncated: false, tree: [{ type: "blob", mode: "100644", path, size, sha: blob }],
+      sha: tree, truncated: false, tree: [
+        { type: "blob", mode: "100644", path, size, sha: blob },
+        { type: "blob", mode: "100644", path: "README.md", size: docSize, sha: empty ? sha : docHash },
+        { type: "blob", mode: "100644", path: "CONTRIBUTING.md", size, sha: blob },
+      ],
     }],
   ]);
   await page.route("**/*", async route => {
@@ -51,6 +59,7 @@ async function explore(page: Page, baseURL: string, empty = false, paginated = f
       const rows = paginated && page === "1" ? Array(30).fill(pull) : [pull, issue];
       return route.fulfill({ json: empty ? [] : rows, headers: cors });
     }
+    if (target.href === docURL) return route.fulfill({ body: readme, headers: cors, contentType: "text/plain" });
     if (target.href === raw) return route.fulfill({ body: source, headers: cors, contentType: "text/plain" });
     const json = metadata.get(target.href);
     if (json) return route.fulfill({ json, headers: cors });
@@ -78,6 +87,7 @@ test("repository exploration excludes pull requests and opens pinned C source fo
 
 test("a repository with no open issues never triggers an issue analysis", async ({ page, baseURL }) => {
   const calls = await explore(page, baseURL!, true);
+  await expect(page.getByLabel("Repository overview")).toContainText("A sample C parser");
   await expect(page.getByText(/no open issues/i)).toBeVisible();
   await expect(page.getByLabel("Pinned source")).toHaveCount(0);
   expect(calls.some(call => call.startsWith(api + "/issues/"))).toBe(false);
@@ -95,4 +105,22 @@ test("a page of pull requests still offers the next page and reuses the pinned t
   expect(calls.filter(call => call.includes("/git/trees/"))).toHaveLength(1);
   expect(calls.filter(call => call.includes("/issues?"))).toHaveLength(2);
   expect(calls).not.toContain(api + "/issues/42");
+});
+
+test("project introduction uses pinned prose, filters issues and stays visible in the guide", async ({ page, baseURL }) => {
+  const calls = await explore(page, baseURL!);
+  const intro = page.getByLabel("Repository overview");
+  await expect(intro).toContainText("This parser converts data into typed values");
+  await expect(intro.getByRole("link", {name: /CONTRIBUTING/})).toHaveAttribute("href", url + "/blob/" + sha + "/CONTRIBUTING.md");
+  await expect(intro.getByRole("link", {name: /Explore the implementation/})).toHaveAttribute("href", url + "/tree/" + sha + "/src/");
+  await page.getByRole("button", { name: "Good first issue", exact: true }).click();
+  await page.getByRole("button", { name: "Unassigned" }).click();
+  const query = page.getByLabel("Search loaded issues");
+  await query.fill("other");
+  await expect(page.getByText(/No matches/)).toBeVisible();
+  await query.fill("#42");
+  await page.getByRole("button", { name: new RegExp(issue.title) }).click();
+  await expect(page.getByLabel("Pinned source")).toBeVisible();
+  await expect(intro).toContainText("This parser converts data into typed values");
+  expect(calls.filter(call => call === docURL)).toHaveLength(1);
 });

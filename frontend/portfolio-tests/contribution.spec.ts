@@ -73,7 +73,14 @@ test("a real local regression and fix unlock only the matching fork comparison",
   await page.getByLabel(/I saw the reported bug/).check();
   await button("4. Make a fix").click();
   await page.getByLabel(/Explain your change/).fill("Increment the argument before returning.");
-  writeFileSync(resolve(cwd,path),source.replace("return n","return n + 1"));
+  await page.getByLabel("Edit source excerpt").fill(source.replace("return n","return n + 1"));
+  const patch = testInfo.outputPath("groundwork.patch");
+  const started = page.waitForEvent("download");
+  await page.getByText("Download my patch",{exact:true}).click();
+  await (await started).saveAs(patch);
+  git("apply","--check",patch);
+  git("apply",patch);
+  expect(readFileSync(resolve(cwd,path),"utf8")).toBe(source.replace("return n","return n + 1"));
   git("commit","-qam","Add one and cover it with a regression");
   await button("5. Test").click();
   const after=run("after");
@@ -87,12 +94,40 @@ test("a real local regression and fix unlock only the matching fork comparison",
   await expect(page.getByText(/Local command exited 0/)).toBeVisible();
   await page.getByLabel(/I verified the regression/).check();
   await button("6. Submit").click();
+  const title = "Fix user's value $(printf injection) --help";
+  const description = "Regression for #42 with private notes for review";
+  await page.getByLabel("PR title").fill(title);
+  await page.getByLabel("PR description").fill(description);
+  await button("5. Test").click();
+  await button("6. Submit").click();
+  await expect(page.getByLabel("PR title")).toHaveValue(title);
+  await expect(page.getByLabel("PR description")).toHaveValue(description);
   metadata.set(ref,{object:{sha}});
   await button("Check published commit").click();
   await expect(page.locator(".lesson [role=alert]")).toContainText("differs");
   await expect(page.locator('a[href*="/compare/"]')).toHaveCount(0);
+  await expect(page.getByText("Create a draft with GitHub CLI")).toHaveCount(0);
   metadata.set(ref,{object:{sha:git("rev-parse","HEAD")}});
   await button("Check published commit").click();
   await expect(page.getByText("Open GitHub comparison")).toHaveAttribute("href",url+"/compare/main...helper:fix-42?expand=1");
+  const saving = page.waitForEvent("download");
+  await page.getByText("Save PR draft",{exact:true}).click();
+  const draft = await saving;
+  expect(draft.suggestedFilename()).toBe("pull-request.md");
+  await draft.saveAs(testInfo.outputPath("pull-request.md"));
+  expect(readFileSync(testInfo.outputPath("pull-request.md"),"utf8")).toBe(description);
+  await page.getByText("Create a draft with GitHub CLI").click();
+  const draftCommand = page.locator(".lesson details pre");
+  const line = await draftCommand.innerText();
+  // Substitute a shell function for gh. No network, credentials, or external executables.
+  const args = execFileSync("/bin/bash",["--noprofile","--norc","-c",'gh() { printf "%s\\n" "$@"; }\n'+line],
+    {cwd,env:{PATH:"/nonexistent",NODE_ENV:"test"},encoding:"utf8"}).trimEnd().split("\n");
+  expect(args).toEqual(["pr","create","--draft","--repo=github.com/example/demo","--base=main","--head=helper:fix-42",
+    "--title="+title,"--body-file=./pull-request.md"]);
+  await page.getByLabel("PR title").fill("hidden\u202echaracters");
+  await expect(draftCommand).toHaveCount(0);
+  await page.getByLabel("PR title").fill(title);
+  const submission = await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();
+  expect(submission.violations.map(v => v.id)).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

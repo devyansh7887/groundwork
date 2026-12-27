@@ -2,7 +2,9 @@
 
 For a developer new to a Python project, the first useful result is a line of code they can inspect alongside the issue. The simplest baseline is a direct link to a GitHub file. The workbench adds ranked alternatives, an exact pinned excerpt, a reviewable draft and separate outcomes for each check.
 
-## Acceptance criteria
+The separate [public browser app](portfolio/app/Workbench.tsx) introduces the repository, filters issues and offers a [patch editor](portfolio/app/PatchEditor.tsx) and [PR composer](portfolio/app/Contribution.tsx). Run `npm ci && npm run build:portfolio && npm run preview:portfolio` and visit [port 3192](http://127.0.0.1:3192). See the [contribution workflow](../README.md#take-a-bug-from-report-to-pull-request).
+
+## Local workbench acceptance criteria
 
 - The initial page and one-click example show a pinned issue, file evidence, diff and checks without any backend or model calls. Measure time to usable content in a production build at desktop and 390px.
 - Follow an issue URL or a repository URL with an optional issue number and pinned revision through progress and result. Distinguish partial data, errors and cancelled work. Never assume any repository test passed.
@@ -30,7 +32,7 @@ Open [the local app](http://127.0.0.1:3001). Choose **Open example**, then **Dra
 
 - [Page](src/app/page.tsx) owns the input, stream cancellation, progress and loaded snapshot. [Navigation](src/navigation.ts) uses fragments for analysis ID, file position, mobile panel and source or diff selection. The tab can restore an analysis on reload. Draft text and question responses are held in component memory. Save a draft before leaving the review.
 - [API](src/api.ts) validates response types, IDs, line spans and revision identity. [Review](src/components/Review.tsx) merges draft checks with source checks. [Editor](src/components/Editor.tsx) renders untrusted content as text, with simple syntax highlighting and encoded commit links.
-- The old analysis URL redirects home. Removing the mutable URL workflow, token prompts, PR wizard, streaming terminal, animated graphs and unsupported accuracy claims keeps attention on review, preserves keyless use and avoids rendering generated HTML. Static connections and source lookup are secondary tools. No browser code posts to GitHub.
+- The local workbench redirects the old analysis URL home. Both interfaces keep GitHub writes outside the browser. Only the user runs the optional publishing command.
 - [Styles](src/app/globals.css) use a three-column layout above 940px and a single panel below. All fonts and graphics are local. Long code wraps on small screens. JavaScript and TypeScript support source review only.
 
 ## Reproduce checks
