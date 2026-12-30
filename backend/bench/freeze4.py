@@ -28,12 +28,12 @@ def select(data):
                 continue
             seen.add(key)
             rows.append(
-                dict(
-                    case=case,
-                    repo=repo,
-                    sha=row["base_commit"],
-                    query_sha256=corpus.digest(query[:16000].encode()),
-                )
+                {
+                    "case": case,
+                    "repo": repo,
+                    "sha": row["base_commit"],
+                    "query_sha256": corpus.digest(query[:16000].encode()),
+                }
             )
             remaining -= 1
             if not remaining:
