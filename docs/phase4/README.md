@@ -6,6 +6,8 @@ Opening the right file still leaves work. Among 89 tasks where a fix removed or 
 
 [Protocol frozen before ranking](https://github.com/devyansh7887/groundwork/blob/7201f3a072a3a5afb5c2ceb04d28d0ebfc38b011/docs/phase4/protocol.md) · [Task manifest](manifest.json) · [Predictions](run/predictions.jsonl) · [Reference paths](run/targets.json) · [Scores](run/summary.json)
 
+[Read the separate field example of a merged JudgeSense contribution](#judgesense-from-issue-to-merged-patch).
+
 ## What we tested
 
 The primary experiment measures file discovery in the **local Python workbench**. The [public app](https://thegroundwork.vercel.app/) has separate browser rules and a smaller file budget. Neither model generation nor user completion was measured in the 108-task run.
@@ -66,11 +68,34 @@ The 7B model produced ten more applicable patches at about 3.3 times the median 
 
 On those same 30 IDs, published mini-SWE-agent with Qwen2.5-Coder 32B, OpenHands with Qwen3-Coder 30B-A3B and SWE-agent with Claude Sonnet 4 reported 2, 15 and 23 resolutions respectively. Their [pinned submissions](agents.md#published-coding-agent-baselines) also cover the 108 new IDs. These are retrospective comparisons. Different prompts, tools, compute budgets and test harnesses prevent a controlled repair comparison.
 
-## From a live issue to a local patch
+## JudgeSense from issue to merged patch
 
-On [JudgeSense #18](https://github.com/rohithreddybc/judgeSense/issues/18), malformed prediction JSON obscured which input line failed. The issue named the scorer. The public app ranked it first and showed lines 157–184. Inspecting the caller led to the [parser at lines 85–89](https://github.com/rohithreddybc/judgeSense/blob/e67f5df6b0648e0501384a44eb2e12c47ea88926/scripts/judgesense_score.py#L85-L89). A regression put invalid JSON on line three after a blank line. Counting physical lines before skipping blanks produced the expected diagnostic. The same five focused tests went from **4 passing to 5 passing**. Groundwork imported both JUnit reports. The wider [contributor suite](https://github.com/rohithreddybc/judgeSense/blob/e67f5df6b0648e0501384a44eb2e12c47ea88926/CONTRIBUTING.md) passed 706 tests with 9 skips using the four documented exclusions. Its mock server ran on loopback with external networking blocked.
+Groundwork’s author used the public app with an AI coding assistant while working on [JudgeSense #89](https://github.com/rohithreddybc/judgeSense/issues/89). A spreadsheet could add spaces around a prediction ID. The scorer checked whether the trimmed ID was empty, then searched the benchmark with the original string. It counted a valid prediction as unknown and skipped it. If a later row contained the same ID without spaces, that row could determine the score.
 
-This was one AI-assisted local walkthrough. The patch and logs remain local pending contributor review. This walkthrough cannot be replicated from the public checkout alone. No submission, maintainer acceptance, independent developer completion or time saving is claimed. The [earlier Tablib walkthrough and human pilot plan](../phase3/validation.md) describe how to measure those separately. The [automated workflow test](../../frontend/portfolio-tests/contribution.spec.ts) exercises real local Git and Python with simulated GitHub responses.
+### What the browser showed
+
+The report already named `scripts/judgesense_score.py`. Groundwork ranked it first and displayed [lines 197–224](https://github.com/rohithreddybc/judgeSense/blob/6698f10dfea4752050838b50093f3f7acc6fe237/scripts/judgesense_score.py#L197-L224) near the command-line entry point. The contributor needed to look beyond that excerpt. The bug was in [the scoring loop at lines 114–126](https://github.com/rohithreddybc/judgeSense/blob/92d1e1ddf4a7cc86908fdbcd65e4250e5c2ffb0a/scripts/judgesense_score.py#L114-L126).
+
+The contributor used an AI coding assistant to trace the lookup, prepare the Python change and write the test. The [fix](https://github.com/rohithreddybc/judgeSense/commit/9b0b816b4918a8b720875f398e4a5aa32d18be41) trims the ID once. Blank or absent IDs still count as missing. Lookup and duplicate detection use the same key.
+
+### Why the test uses conflicting predictions
+
+The [regression](https://github.com/rohithreddybc/judgeSense/blob/9b0b816b4918a8b720875f398e4a5aa32d18be41/tests/test_scorer_duplicates.py#L71-L87) gives the padded ID two agreeing decisions and the unpadded duplicate two conflicting decisions. A third ID contains only spaces. Both the buggy and corrected versions can score exactly one row. Checking the row count alone would miss the bug. Checking the score as well shows which prediction survived.
+
+| Evidence | Result | What it establishes |
+|---|---|---|
+| Browser walkthrough at `6698f10d` | In an automated walkthrough, Groundwork imported local helper reports with JUnit results for the same 14 tests, from 13 passing to 14 passing. | The app displayed the changed outcome on the earlier checkout. |
+| Submitted [commit](https://github.com/rohithreddybc/judgeSense/commit/215acf665d6dc76934fd66b2e3a6f344c0aa9cfd) based on `92d1e1d` | The regression failed on the original scorer. The contributor reran the tests locally. All 14 focused tests passed. | The submitted change reproduced the fix on the newer base. |
+| [Upstream CI](https://github.com/rohithreddybc/judgeSense/actions/runs/52729313980) | All four jobs passed. The [unit test job](https://github.com/rohithreddybc/judgeSense/actions/runs/52729313980/job/163195522350) recorded 775 passes and 9 skips using the four [documented exclusions](https://github.com/rohithreddybc/judgeSense/blob/92d1e1ddf4a7cc86908fdbcd65e4250e5c2ffb0a/CONTRIBUTING.md#change-the-code-or-the-docs). | GitHub independently ran the contributor suite, two data audits and a counts check. |
+| [PR #94](https://github.com/rohithreddybc/judgeSense/pull/94) | The maintainer merged the patch into `main`, closed #89 and [credited the contributor](https://github.com/rohithreddybc/judgeSense/blob/0dd2f8135e2725c25e8e8ad7b35f85ce859c3dfd/community/CONTRIBUTORS.md#L11). | The [maintainer’s feedback](https://github.com/rohithreddybc/judgeSense/pull/94#issuecomment-8217777567) specifically highlighted the conflicting duplicate test. |
+
+**Limits.** This is one assisted contribution by Groundwork’s author. The assistant prepared the code and PR description. The author submitted the PR through GitHub, where the maintainer decided to merge it. The browser observations come from a local walkthrough. The PR, code and CI are public. This example is outside the 108 retrieval tasks and 60 model assignments. It cannot establish how often a beginner working alone would finish, or how much time the app saves.
+
+**What to measure next.** Can a new contributor follow the command-line entry point to the scoring function, write a failing test and prepare a correct patch without coaching? The [human pilot plan](../phase3/validation.md#measuring-beginner-outcomes) compares GitHub alone with Groundwork. The [automated workflow test](../../frontend/portfolio-tests/contribution.spec.ts) exercises real local Git and Python with simulated GitHub responses.
+
+### An earlier walkthrough stopped before submission
+
+For [JudgeSense #18](https://github.com/rohithreddybc/judgeSense/issues/18), Groundwork also showed a caller instead of the [parsing loop](https://github.com/rohithreddybc/judgeSense/blob/e67f5df6b0648e0501384a44eb2e12c47ea88926/scripts/judgesense_score.py#L85-L89). A local regression for malformed JSON went from four of five tests passing to five of five. Another contributor resolved that issue in [PR #46](https://github.com/rohithreddybc/judgeSense/pull/46). Our local patch stayed unsubmitted.
 
 ## Reproduce the evidence
 
