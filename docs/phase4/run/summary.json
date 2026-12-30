@@ -1,0 +1,214 @@
+{
+  "n": 108,
+  "errors": [],
+  "sample_hits": 104,
+  "no_python_target": 0,
+  "scores": {
+    "hybrid": {
+      "hit1": 74,
+      "hit3": 93,
+      "hit5": 97,
+      "mrr8": 0.775948,
+      "median_ms": 515.233,
+      "p95_ms": 733.438
+    },
+    "lexical": {
+      "hit1": 64,
+      "hit3": 85,
+      "hit5": 91,
+      "mrr8": 0.696759,
+      "median_ms": 511.0,
+      "p95_ms": 717.842,
+      "hybrid_minus_arm": {
+        "wins": 9,
+        "losses": 1,
+        "delta_pp": 7.407,
+        "interval_pp": [
+          1.852,
+          12.963
+        ]
+      }
+    },
+    "bm25": {
+      "hit1": 43,
+      "hit3": 70,
+      "hit5": 76,
+      "mrr8": 0.526411,
+      "median_ms": 40.56,
+      "p95_ms": 64.966,
+      "hybrid_minus_arm": {
+        "wins": 25,
+        "losses": 2,
+        "delta_pp": 21.296,
+        "interval_pp": [
+          12.963,
+          29.63
+        ]
+      }
+    },
+    "tfidf": {
+      "hit1": 44,
+      "hit3": 77,
+      "hit5": 87,
+      "mrr8": 0.575584,
+      "median_ms": 16.25,
+      "p95_ms": 21.622,
+      "hybrid_minus_arm": {
+        "wins": 18,
+        "losses": 2,
+        "delta_pp": 14.815,
+        "interval_pp": [
+          7.407,
+          22.222
+        ]
+      }
+    },
+    "full_bm25": {
+      "hit1": 38,
+      "hit3": 61,
+      "hit5": 74,
+      "mrr8": 0.481261,
+      "median_ms": 69.817,
+      "p95_ms": 225.224,
+      "hybrid_minus_arm": {
+        "wins": 35,
+        "losses": 3,
+        "delta_pp": 29.63,
+        "interval_pp": [
+          19.444,
+          39.815
+        ]
+      }
+    }
+  },
+  "by_repo": {
+    "django/django": {
+      "hybrid": {
+        "hit1": 21,
+        "hit3": 25,
+        "hit5": 27,
+        "mrr8": 0.775317
+      },
+      "lexical": {
+        "hit1": 22,
+        "hit3": 22,
+        "hit5": 27,
+        "mrr8": 0.779167
+      },
+      "bm25": {
+        "hit1": 15,
+        "hit3": 21,
+        "hit5": 22,
+        "mrr8": 0.601111
+      },
+      "tfidf": {
+        "hit1": 16,
+        "hit3": 23,
+        "hit5": 26,
+        "mrr8": 0.673611
+      },
+      "full_bm25": {
+        "hit1": 12,
+        "hit3": 19,
+        "hit5": 23,
+        "mrr8": 0.553095
+      }
+    },
+    "astropy/astropy": {
+      "hybrid": {
+        "hit1": 14,
+        "hit3": 19,
+        "hit5": 19,
+        "mrr8": 0.816667
+      },
+      "lexical": {
+        "hit1": 12,
+        "hit3": 17,
+        "hit5": 17,
+        "mrr8": 0.716667
+      },
+      "bm25": {
+        "hit1": 6,
+        "hit3": 12,
+        "hit5": 14,
+        "mrr8": 0.478452
+      },
+      "tfidf": {
+        "hit1": 7,
+        "hit3": 15,
+        "hit5": 19,
+        "mrr8": 0.578333
+      },
+      "full_bm25": {
+        "hit1": 7,
+        "hit3": 12,
+        "hit5": 15,
+        "mrr8": 0.490833
+      }
+    },
+    "matplotlib/matplotlib": {
+      "hybrid": {
+        "hit1": 13,
+        "hit3": 21,
+        "hit5": 23,
+        "mrr8": 0.593432
+      },
+      "lexical": {
+        "hit1": 10,
+        "hit3": 20,
+        "hit5": 20,
+        "mrr8": 0.498563
+      },
+      "bm25": {
+        "hit1": 7,
+        "hit3": 15,
+        "hit5": 18,
+        "mrr8": 0.387931
+      },
+      "tfidf": {
+        "hit1": 5,
+        "hit3": 14,
+        "hit5": 16,
+        "mrr8": 0.338916
+      },
+      "full_bm25": {
+        "hit1": 6,
+        "hit3": 12,
+        "hit5": 16,
+        "mrr8": 0.318391
+      }
+    },
+    "scikit-learn/scikit-learn": {
+      "hybrid": {
+        "hit1": 26,
+        "hit3": 28,
+        "hit5": 28,
+        "mrr8": 0.931034
+      },
+      "lexical": {
+        "hit1": 20,
+        "hit3": 26,
+        "hit5": 27,
+        "mrr8": 0.795977
+      },
+      "bm25": {
+        "hit1": 15,
+        "hit3": 22,
+        "hit5": 22,
+        "mrr8": 0.62069
+      },
+      "tfidf": {
+        "hit1": 16,
+        "hit3": 25,
+        "hit5": 26,
+        "mrr8": 0.708949
+      },
+      "full_bm25": {
+        "hit1": 13,
+        "hit3": 18,
+        "hit5": 20,
+        "mrr8": 0.563218
+      }
+    }
+  }
+}

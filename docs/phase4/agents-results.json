@@ -1,0 +1,164 @@
+{
+  "revision": "40f164d5b8f1d249bf95a6df8b74b577fd8e519d",
+  "historical_local": {
+    "1.5b": {
+      "calls": 55,
+      "model_call_median_s": 1.59949,
+      "model_call_p95_s": 3.75987,
+      "issue_median_s": 3.742025,
+      "issue_p95_s": 6.95922,
+      "server_rss_sample_max_mib": 2659.9,
+      "system_free_sample_min_pct": 49,
+      "tokens": 102634,
+      "api_usd": 0,
+      "summary": {
+        "verified": 0,
+        "regression_failed": 1,
+        "preservation_failed": 0,
+        "preflight_failed": 1,
+        "unavailable": 1,
+        "assigned": 30,
+        "no_patch": 27,
+        "applicable": 3,
+        "unknown": 2,
+        "adjudicated": 1,
+        "preserved": 1
+      },
+      "historical_decisions": {
+        "pytest-dev__pytest-7324": "no_patch",
+        "sympy__sympy-11618": "no_patch",
+        "sphinx-doc__sphinx-8056": "no_patch",
+        "pydata__xarray-4629": "no_patch",
+        "pallets__flask-5014": "no_patch",
+        "mwaskom__seaborn-3187": "no_patch",
+        "pytest-dev__pytest-7432": "no_patch",
+        "sympy__sympy-12096": "no_patch",
+        "sphinx-doc__sphinx-8120": "no_patch",
+        "pydata__xarray-4695": "no_patch",
+        "pytest-dev__pytest-7490": "no_patch",
+        "sympy__sympy-12419": "no_patch",
+        "sphinx-doc__sphinx-8269": "preflight_failed",
+        "pydata__xarray-4966": "no_patch",
+        "pytest-dev__pytest-7521": "no_patch",
+        "sympy__sympy-12481": "no_patch",
+        "sphinx-doc__sphinx-8459": "no_patch",
+        "pydata__xarray-6461": "unavailable",
+        "pytest-dev__pytest-7571": "no_patch",
+        "sympy__sympy-12489": "no_patch",
+        "sphinx-doc__sphinx-8551": "no_patch",
+        "pydata__xarray-6599": "no_patch",
+        "pytest-dev__pytest-7982": "no_patch",
+        "sympy__sympy-13031": "no_patch",
+        "sphinx-doc__sphinx-8593": "regression_failed",
+        "pydata__xarray-6721": "no_patch",
+        "pytest-dev__pytest-8399": "no_patch",
+        "sympy__sympy-13372": "no_patch",
+        "sphinx-doc__sphinx-8621": "no_patch",
+        "pydata__xarray-6744": "no_patch"
+      }
+    },
+    "7b": {
+      "calls": 44,
+      "model_call_median_s": 8.04628,
+      "model_call_p95_s": 13.2376,
+      "issue_median_s": 12.41621,
+      "issue_p95_s": 23.29582,
+      "server_rss_sample_max_mib": 4962.8,
+      "system_free_sample_min_pct": 20,
+      "tokens": 83645,
+      "api_usd": 0,
+      "summary": {
+        "verified": 2,
+        "regression_failed": 4,
+        "preservation_failed": 0,
+        "preflight_failed": 0,
+        "unavailable": 7,
+        "assigned": 30,
+        "no_patch": 17,
+        "applicable": 13,
+        "adjudicated": 6,
+        "preserved": 6,
+        "unknown": 7
+      },
+      "historical_decisions": {
+        "pytest-dev__pytest-7324": "no_patch",
+        "sympy__sympy-11618": "no_patch",
+        "sphinx-doc__sphinx-8056": "no_patch",
+        "pydata__xarray-4629": "verified",
+        "pallets__flask-5014": "unavailable",
+        "mwaskom__seaborn-3187": "no_patch",
+        "pytest-dev__pytest-7432": "unavailable",
+        "sympy__sympy-12096": "verified",
+        "sphinx-doc__sphinx-8120": "no_patch",
+        "pydata__xarray-4695": "no_patch",
+        "pytest-dev__pytest-7490": "unavailable",
+        "sympy__sympy-12419": "no_patch",
+        "sphinx-doc__sphinx-8269": "no_patch",
+        "pydata__xarray-4966": "unavailable",
+        "pytest-dev__pytest-7521": "unavailable",
+        "sympy__sympy-12481": "no_patch",
+        "sphinx-doc__sphinx-8459": "regression_failed",
+        "pydata__xarray-6461": "unavailable",
+        "pytest-dev__pytest-7571": "unavailable",
+        "sympy__sympy-12489": "no_patch",
+        "sphinx-doc__sphinx-8551": "no_patch",
+        "pydata__xarray-6599": "no_patch",
+        "pytest-dev__pytest-7982": "regression_failed",
+        "sympy__sympy-13031": "regression_failed",
+        "sphinx-doc__sphinx-8593": "regression_failed",
+        "pydata__xarray-6721": "no_patch",
+        "pytest-dev__pytest-8399": "no_patch",
+        "sympy__sympy-13372": "no_patch",
+        "sphinx-doc__sphinx-8621": "no_patch",
+        "pydata__xarray-6744": "no_patch"
+      }
+    }
+  },
+  "external": {
+    "phase2": {
+      "mini_qwen25_32b": {
+        "denominator": 30,
+        "resolved": 2,
+        "missing_log_or_generation": [],
+        "also_historically_verified_7b": [
+          "pydata__xarray-4629"
+        ]
+      },
+      "openhands_qwen3_30b": {
+        "denominator": 30,
+        "resolved": 15,
+        "missing_log_or_generation": [],
+        "also_historically_verified_7b": [
+          "pydata__xarray-4629",
+          "sympy__sympy-12096"
+        ]
+      },
+      "swe_agent_sonnet4": {
+        "denominator": 30,
+        "resolved": 23,
+        "missing_log_or_generation": [],
+        "also_historically_verified_7b": [
+          "pydata__xarray-4629",
+          "sympy__sympy-12096"
+        ]
+      }
+    },
+    "phase4": {
+      "mini_qwen25_32b": {
+        "denominator": 108,
+        "resolved": 11,
+        "missing_log_or_generation": []
+      },
+      "openhands_qwen3_30b": {
+        "denominator": 108,
+        "resolved": 59,
+        "missing_log_or_generation": []
+      },
+      "swe_agent_sonnet4": {
+        "denominator": 108,
+        "resolved": 67,
+        "missing_log_or_generation": []
+      }
+    }
+  }
+}
