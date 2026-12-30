@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title description" viewBox="0 0 900 394">
+<title id="title">Retrieval accuracy across five methods</title>
+<desc id="description">Share of tasks with a changed Python file among the first three. Exact counts follow in the table.</desc>
+<rect width="900" height="394" rx="16" fill="#111317"/>
+<g font-family="system-ui, sans-serif" fill="#f7f7f8">
+<text x="30" y="44" font-size="25" font-weight="650">How often did a changed file appear in the top three?</text>
+<text x="30" y="75" font-size="17" fill="#bac0cc">108 SWE-bench Verified tasks · Four repositories · Local retrieval</text>
+<text x="30" y="125" font-size="19">Hybrid</text>
+<rect x="220" y="105" width="460" height="24" rx="4" fill="#272d36"/>
+<rect x="220" y="105" width="396.11" height="24" rx="4" fill="#ff9b61"/>
+<text x="705" y="125" font-size="19">93/108 · 86.1%</text>
+<text x="30" y="173" font-size="19">Lexical</text>
+<rect x="220" y="153" width="460" height="24" rx="4" fill="#272d36"/>
+<rect x="220" y="153" width="362.04" height="24" rx="4" fill="#839aba"/>
+<text x="705" y="173" font-size="19">85/108 · 78.7%</text>
+<text x="30" y="221" font-size="19">TF-IDF cosine</text>
+<rect x="220" y="201" width="460" height="24" rx="4" fill="#272d36"/>
+<rect x="220" y="201" width="327.96" height="24" rx="4" fill="#839aba"/>
+<text x="705" y="221" font-size="19">77/108 · 71.3%</text>
+<text x="30" y="269" font-size="19">BM25 · sampled</text>
+<rect x="220" y="249" width="460" height="24" rx="4" fill="#272d36"/>
+<rect x="220" y="249" width="298.15" height="24" rx="4" fill="#839aba"/>
+<text x="705" y="269" font-size="19">70/108 · 64.8%</text>
+<text x="30" y="317" font-size="19">BM25 · full tree</text>
+<rect x="220" y="297" width="460" height="24" rx="4" fill="#272d36"/>
+<rect x="220" y="297" width="259.81" height="24" rx="4" fill="#839aba"/>
+<text x="705" y="317" font-size="19">61/108 · 56.5%</text>
+<text x="30" y="363" font-size="16" fill="#bac0cc">Each task counts once. Finding a file leaves diagnosis and repair untested.</text>
+</g></svg>

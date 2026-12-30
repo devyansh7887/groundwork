@@ -1,0 +1,9 @@
+{
+  "seconds": 99.36338833300397,
+  "cpu_s": 94.417897,
+  "peak_mib": 433.734375,
+  "machine": "arm64",
+  "os": "Darwin",
+  "python": "3.11.18",
+  "cache": "CacheInfo(hits=124418, misses=48045, maxsize=4500, currsize=4500)"
+}

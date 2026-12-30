@@ -4,6 +4,8 @@ Groundwork helps first-time contributors understand a public GitHub project, cho
 
 [**Explore a repository or issue**](https://thegroundwork.vercel.app/) · [Verified repair demo](https://thegroundwork.vercel.app/#xarray/0/code/diff) · [Benchmark dashboard](https://thegroundwork.vercel.app/#benchmark) · [Engineering deep dive](ENGINEERING_DEEP_DIVE.md)
 
+**[Engineering case study · 108 new tasks](docs/phase4/README.md)** — The local Python ranker found a changed file in the top three on **93/108** tasks (86.1%), compared with 85/108 for lexical search. On the 89 tasks that changed existing Python lines, the excerpts showed at least one changed line on **41/89**. These are navigation results. The browser uses a separate ranking method.
+
 **First visit?** Paste `https://github.com/anomalyco/blood`. Read the project introduction and follow the links to the source and contribution instructions. Filter open issues by label or assignment, then select one. You can also paste an issue URL directly. [Blood #6244](https://github.com/anomalyco/blood/issues/6244) is a closed example to practice with. Compare the report with [the merged fix](https://github.com/anomalyco/blood/pull/6357).
 
 Choose **Explore the project map** for a reading path through the repository. **Find issues that fit my skills** ranks the loaded issues by your experience, language, time and preferred contribution. Reasons are estimates from public metadata. Check whether a maintainer welcomes the work.
@@ -86,11 +88,13 @@ Both models received the same issues, cached inputs and two-call limit. The **60
 | 1.5B | 3/30 (10%) | 0 | 1 | 2 | 3.74 s |
 | 7B | 13/30 (43.3%) | 2 | 4 | 7 | 12.42 s |
 
+**[Follow-up verification](docs/phase4/verification.md)** resolved three of the nine historical unknowns as regression failures. The current totals across the 16 applicable patches are **2 verified, 8 failed and 6 unknown**. See [model costs and published coding-agent comparisons](docs/phase4/agents.md). The table above preserves the original run.
+
 The three outcome columns partition the applicable patches. The other 44 assignments produced no applicable patch. Both runs incurred **$0 in API fees**. Hardware and electricity costs were unmeasured. [Protocol, timings and token counts](docs/phase2/continuation/README.md)
 
 - **Verified.** The 7B patches for xarray and [SymPy #12092](https://github.com/sympy/sympy/issues/12092) passed 33/33 and 44/44 checks. A separate historical 1.5B patch for [pytest #6189](https://github.com/pytest-dev/pytest/issues/6189) passed 73/73. That third repair is outside the paired comparison.
 - **Applied but failed.** On [Sphinx #8452](https://github.com/sphinx-doc/sphinx/issues/8452), the 7B patch preserved all 17 existing tests but failed the regression. The accepted fix passed all 18.
-- **Unresolved.** For xarray PR 6461, controls skipped 89 tests. The 7B candidate also failed test collection. Neither model received a valid functional verdict.
+- **Partial evidence.** For xarray PR 6461, controls originally skipped 89 tests. With Dask installed, the 1.5B patch failed the regression and the 7B candidate still failed collection.
 
 ## Run locally
 
@@ -136,7 +140,7 @@ See the [retrieval protocol](docs/phase2/retrieval.md) and [historical baseline]
 
 ## Limitations and next steps
 
-The small public sample cannot establish performance on unseen repositories or developer time saved. Priorities are to improve within-file selection, reduce repeated rejected edits, reproduce incomplete test environments and evaluate on untouched issues. A [developer study](docs/phase2/usability.md) remains pending.
+The [108-task evaluation](docs/phase4/README.md) covers four Python repositories. Performance on other projects, end-to-end repair accuracy on the new tasks and developer time saved remain open questions. Priorities are to improve within-file selection, resolve incomplete test environments and run the [developer study](docs/phase3/validation.md#measuring-beginner-outcomes).
 
 ## Licensing
 

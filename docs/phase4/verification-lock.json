@@ -1,0 +1,24 @@
+{
+  "wheels": {
+    "phase4/PyYAML-6.0.1-cp39-cp39-manylinux_2_17_aarch64.manylinux2014_aarch64.whl": "5773183b6446b2c99bb77e77595dd486303b4faab2b086e7b17bc6bef28865f6",
+    "phase4/cloudpickle-2.2.1-py3-none-any.whl": "61f594d1f4c295fa5cd9014ceb3a1fc4a70b0de1164b94fbc2d854ccba056f9f",
+    "phase4/dask-2022.5.2-py3-none-any.whl": "ecd0e8cd00802c2f684369f907e5ab9fbdc3ea0c0b4ebc1239da899f8d79cefb",
+    "phase4/fsspec-2022.5.0-py3-none-any.whl": "2c198c50eb541a80bbd03540b07602c4a957366f3fb416a1f270d34bd4ff0926",
+    "phase4/locket-1.0.0-py2.py3-none-any.whl": "b6c819a722f7b6bd955b80781788e4a66a55628b858d347536b7e81325a3a5e3",
+    "phase4/partd-1.4.1-py3-none-any.whl": "27e766663d36c161e2827aa3e28541c992f0b9527d3cca047e13fb3acdb989e6",
+    "phase4/setuptools-65.5.1-py3-none-any.whl": "d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+    "phase4/toolz-0.12.1-py3-none-any.whl": "d22731364c07d72eea0a0ad45bafb2c2937ab6fd38a3507bf55eae8744aa7d85"
+  },
+  "expand": [
+    "testing/test_skipping.py::TestXFail::test_xfail_raises[TypeError-TypeError-*1 xfailed*]",
+    "testing/test_skipping.py::TestXFail::test_xfail_raises[(AttributeError, TypeError)-TypeError-*1 xfailed*]",
+    "testing/test_skipping.py::TestXFail::test_xfail_raises[TypeError-IndexError-*1 failed*]",
+    "testing/test_skipping.py::TestXFail::test_xfail_raises[(AttributeError, TypeError)-IndexError-*1 failed*]",
+    "testing/test_skipping.py::TestSkipif::test_skipif_reporting[\"hasattr(sys, 'platform')\"]",
+    "testing/test_skipping.py::TestSkipif::test_skipif_reporting[True, reason=\"invalid platform\"]"
+  ],
+  "inputs": {
+    "runtime-reviewed.json": "5697e88c603e885a793a651c1255de12cccf6200c89350e3418f7125d172f148",
+    "runtime-continuation.json": "3fd860167d1855b8aab2225c68596fc7de0bd6376e347834574be2aa04f74c08"
+  }
+}
